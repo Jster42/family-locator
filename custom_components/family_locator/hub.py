@@ -738,7 +738,8 @@ class FamilyLocator:
             async_dispatcher_send(self.hass, SIGNAL_MEMBER_UPDATED.format(mid))
         out = self._reply(mid)
         if out and key and m.get("enc_on"):
-            out = [{"_type": "encrypted", "data": encrypt_payload(key, json.dumps(out, separators=(",", ":")))}]
+            # OwnTracks (iOS and the Recorder) expect ONE {"_type":"encrypted"} object here, not a list holding it.
+            return web.json_response({"_type": "encrypted", "data": encrypt_payload(key, json.dumps(out, separators=(",", ":")))})
         return web.json_response(out)
 
     async def _add_point(self, mid: str, msg: dict[str, Any]) -> bool:
