@@ -219,47 +219,68 @@ class FamilyLocator:
             async_dispatcher_send(self.hass, SIGNAL_MEMBER_UPDATED.format(mid))
 
     # ---------- the Home Assistant app on the same phone ----------
-    def _companion(self, m: dict[str, Any]) -> tuple[str | None, float | None, int | None, float | None]:
-        """The member's Home Assistant app on the same phone: (notify service, last time it reported).
-
-        OwnTracks can't be asked for a location from outside, but the Home Assistant app can be
-        woken up. If it answers, the phone is on and working, so a parked phone stays "at home".
-        """
+    def _companion_tracker(self, m: dict[str, Any]) -> tuple[str, er.RegistryEntry] | None:
+        """Select the same registered Companion tracker for status and push commands."""
         st = self.hass.states.get(m.get("person") or "")
         if st is None:
-            return None, None, None, None
+            return None
         ent_reg = er.async_get(self.hass)
-        dev_reg = dr.async_get(self.hass)
         for trk in st.attributes.get("device_trackers", []):
             e = ent_reg.async_get(trk)
-            if not e or e.platform != "mobile_app" or not e.device_id:
+            if e and e.platform == "mobile_app" and e.device_id:
+                return trk, e
+        return None
+
+    def _companion_recheck_command(self, m: dict[str, Any]) -> str | None:
+        """Use the Companion registration, not the OwnTracks platform or device name."""
+        selected = self._companion_tracker(m)
+        if selected is None:
+            return None
+        _trk, entity = selected
+        entry = self.hass.config_entries.async_get_entry(entity.config_entry_id) if entity.config_entry_id else None
+        if entry is None or entry.domain != "mobile_app":
+            return None
+        os_name = str(entry.data.get("os_name") or "").strip().casefold()
+        if os_name == "android":
+            return "command_update_sensors"
+        if os_name in ("ios", "ipados", "iphone os"):
+            return "request_location_update"
+        # Unsupported commands can appear as ordinary push notifications.
+        return None
+
+    def _companion(self, m: dict[str, Any]) -> tuple[str | None, float | None, int | None, float | None]:
+        """The member's Companion app: notify service, last report and battery data."""
+        selected = self._companion_tracker(m)
+        if selected is None:
+            return None, None, None, None
+        trk, e = selected
+        ent_reg = er.async_get(self.hass)
+        dev_reg = dr.async_get(self.hass)
+        alive = batt = batt_t = None
+        for ent in er.async_entries_for_device(ent_reg, e.device_id):
+            if ent.domain != "sensor" or not ent.entity_id.endswith(
+                ("_battery_level", "_battery_state", "_wifi_connection", "_last_update_trigger")
+            ):
                 continue
-            alive = batt = batt_t = None
-            for ent in er.async_entries_for_device(ent_reg, e.device_id):
-                if ent.domain != "sensor" or not ent.entity_id.endswith(
-                    ("_battery_level", "_battery_state", "_wifi_connection", "_last_update_trigger")
-                ):
-                    continue
-                s = self.hass.states.get(ent.entity_id)
-                if s is None or s.state == "unavailable":
-                    continue
-                t = s.last_reported.timestamp()
-                if t <= self._started + 120:
-                    continue  # restored at startup, not a real report
-                alive = max(alive or 0.0, t)
-                if ent.entity_id.endswith("_battery_level"):
-                    try:
-                        batt, batt_t = int(float(s.state)), s.last_updated.timestamp()
-                    except ValueError:
-                        pass
-            svc = None
-            dev = dev_reg.async_get(e.device_id)
-            for cand in (trk.split(".", 1)[1], slugify(dev.name_by_user or dev.name or "") if dev else ""):
-                if cand and self.hass.services.has_service("notify", f"mobile_app_{cand}"):
-                    svc = f"mobile_app_{cand}"
-                    break
-            return svc, alive, batt, batt_t
-        return None, None, None, None
+            s = self.hass.states.get(ent.entity_id)
+            if s is None or s.state == "unavailable":
+                continue
+            t = s.last_reported.timestamp()
+            if t <= self._started + 120:
+                continue  # restored at startup, not a real report
+            alive = max(alive or 0.0, t)
+            if ent.entity_id.endswith("_battery_level"):
+                try:
+                    batt, batt_t = int(float(s.state)), s.last_updated.timestamp()
+                except ValueError:
+                    pass
+        svc = None
+        dev = dev_reg.async_get(e.device_id)
+        for cand in (trk.split(".", 1)[1], slugify(dev.name_by_user or dev.name or "") if dev else ""):
+            if cand and self.hass.services.has_service("notify", f"mobile_app_{cand}"):
+                svc = f"mobile_app_{cand}"
+                break
+        return svc, alive, batt, batt_t
 
     def _checked_at(self, mid: str) -> float | None:
         """Latest sign of life from this phone: an OwnTracks report or the Home Assistant app."""
@@ -296,12 +317,13 @@ class FamilyLocator:
         if now - checked < RECHECK_SECONDS or (sent and now - sent < RECHECK_SECONDS):
             return
         svc, _alive, _b, _bt = self._companion(m)
-        if not svc:
+        command = self._companion_recheck_command(m)
+        if not svc or not command:
             return
         self._rechecked[mid] = now
         _LOGGER.debug("Rechecking %s through %s", mid, svc)
         self.hass.async_create_task(
-            self.hass.services.async_call("notify", svc, {"message": "command_update_sensors"}, blocking=False)
+            self.hass.services.async_call("notify", svc, {"message": command}, blocking=False)
         )
 
     # ---------- drive home by road ----------
