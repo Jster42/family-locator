@@ -473,5 +473,6 @@
  "Give it a name.": "Bir ad ver.",
  "Pick a tracker.": "Bir takip cihazı seç.",
  "Version {v} is available": "{v} sürümü çıktı",
- "You have {a}, the latest version.": "Son sürüm olan {a} sürümündesin."
+ "You have {a}, the latest version.": "Son sürüm olan {a} sürümündesin.",
+ "Cancel Find My link": "Bul bağlantısını iptal et"
 }

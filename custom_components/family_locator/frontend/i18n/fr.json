@@ -473,5 +473,6 @@
  "Give it a name.": "Donnez-lui un nom.",
  "Pick a tracker.": "Choisissez un traceur.",
  "Version {v} is available": "La version {v} est disponible",
- "You have {a}, the latest version.": "Vous avez la {a}, la dernière version."
+ "You have {a}, the latest version.": "Vous avez la {a}, la dernière version.",
+ "Cancel Find My link": "Annuler le lien Localiser"
 }
