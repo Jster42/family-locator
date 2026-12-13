@@ -1,4 +1,4 @@
-// Family Locator card v2.16.2  https://github.com/hurrell87/family-locator
+// Family Locator card v2.16.3  https://github.com/hurrell87/family-locator
 // custom:people-map-card -> live family map (Map / Satellite / 3D), trips, alerts, saved places, phones
 (() => {
   const ML_VER = '4.7.1';
@@ -18,8 +18,9 @@
   const GUIDE_URL = 'https://github.com/hurrell87/family-locator/blob/main/docs/troubleshooting.md';
   const ISSUES_URL = 'https://github.com/hurrell87/family-locator/issues';
   const RELEASES_URL = 'https://github.com/hurrell87/family-locator/releases';
-  const NEW_VERSION = '0.7.2';
+  const NEW_VERSION = '0.7.3';
   const NEW_IN = [
+    'In a driving report, tapping Speeding, Hard braking or Rapid accel now lists only the drives that had them.',
     'Phones go back to battery saver after parking, instead of showing No signal after every drive.',
     'Android phones are no longer offered Find My (it only finds iPhones), and an unused Find My link can be cancelled.',
     'Speeding: set the speed it starts at for your family (⋮ → Settings), with how it\u2019s checked, and a new "Is speeding" alert.',
@@ -783,6 +784,8 @@
   .evm.on{transform:scale(1.25)}
   .evpop{position:absolute;transform:translate(-50%,calc(-100% - 22px));background:#0f1726;color:#e9f1ff;border:1px solid rgba(255,255,255,.14);border-radius:12px;padding:9px 12px;font-size:13px;line-height:1.35;white-space:nowrap;box-shadow:0 8px 24px rgba(0,0,0,.55);pointer-events:none;z-index:5}
   .evpop b{display:block;font-size:14px;margin-bottom:2px}.evpop b.r{color:#ff6b75}.evpop b.o{color:#fbbf24}
+  .dfilter{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:14px 0 2px;padding:10px 12px;border-radius:12px;background:rgba(79,209,255,.08);border:1px solid rgba(79,209,255,.25);font-size:13px;color:#cfe9ff}
+  .chip.bad.hl{box-shadow:0 0 0 2px #ff6b75 inset;color:#fff}
   .trip.drv{cursor:pointer;text-align:left;width:100%;font:inherit;color:inherit}
   .trip.drv .go{margin-left:auto;font-size:12px;color:var(--accent,#4fd1ff);display:flex;align-items:center;gap:3px}
   .maplibregl-ctrl-group{background:rgba(8,18,32,.8)!important;border:1px solid rgba(79,209,255,.3);box-shadow:none!important}
@@ -3251,10 +3254,19 @@
         return 'Somewhere';
       };
       const badge = { speeding: ['mdi:speedometer', 'speeding'], hard_brake: ['mdi:car-brake-alert', 'hard brake'], rapid_accel: ['mdi:rocket-launch', 'rapid accel'] };
-      for (const dr of [...wk.drives].reverse()) {
+      // A tile other than "All drives" also filters the list: only drives with that kind of event.
+      const want = d.k !== 'drives' ? d.k : null;
+      const list = [...wk.drives].reverse().filter((dr) => !want || ((dr.events || {})[want] || 0) > 0);
+      if (want) {
+        const what = { speeding: tr('speeding'), hard_brake: tr('hard braking'), rapid_accel: tr('rapid acceleration') }[want];
+        html += `<div class="dfilter"><span>${list.length
+          ? esc(tr(list.length === 1 ? 'Showing the 1 drive with {what}' : 'Showing the {n} drives with {what}', { n: list.length, what }))
+          : esc(tr('No drives with {what} this week.', { what }))}</span><button class="btn small ghost" data-act="drv-metric" data-k="drives">${tr('Show all drives')}</button></div>`;
+      }
+      for (const dr of list) {
         const dl = dayLabel(dr.t0 * 1000);
         if (dl !== day) { day = dl; html += `<div class="sec">${esc(dl)}</div>`; }
-        const ev = Object.entries(dr.events || {}).filter(([, n]) => n).map(([k, n]) => `<span class="chip bad"><ha-icon icon="${badge[k][0]}"></ha-icon>${n} ${badge[k][1]}</span>`).join('');
+        const ev = Object.entries(dr.events || {}).filter(([, n]) => n).map(([k, n]) => `<span class="chip bad ${k === want ? 'hl' : ''}"><ha-icon icon="${badge[k][0]}"></ha-icon>${n} ${badge[k][1]}</span>`).join('');
         const peak = wk.events.filter((e) => e.kind === 'speeding' && e.tst >= dr.t0 - 30 && e.tst <= dr.t1 + 5).map((e) => e.peak_mph);
         const on = this._drvSel && this._drvSel.t0 === dr.t0;
         html += `<button class="trip drv ${on ? 'sel' : ''}" data-act="drv-trip" data-t0="${dr.t0}"><div class="tt"><span>${fmtTime(dr.t0 * 1000)} – ${fmtTime(dr.t1 * 1000)}</span><span class="go"><ha-icon icon="mdi:map-search-outline"></ha-icon>${on ? (this._drvSel.loading ? tr('Loading…') : tr('On the map')) : tr('See on map')}</span></div>
