@@ -232,11 +232,21 @@ Tap someone on the map, then **Driving report** (or the steering-wheel button ne
 - **Week picker:** the last four weeks; weeks start on Monday.
 - **Tiles with a trend against the week before:** all drives, speeding, hard braking and rapid acceleration.
 - **A four-week bar chart:** tap a tile to switch what it counts.
-- **Every drive, day by day:** where it started and ended, miles, minutes, top speed and any events.
+- **Every drive, day by day:** where it started and ended, miles, minutes, top speed and any events. Tap a drive to see it on the map, with a marker where each event happened; tap a marker to see what it was.
+
+### How speeding works
+
+- **Where the speed comes from:** each phone measures its own speed with GPS and sends it with every location. Nothing is needed in the car.
+- **One speeding speed for the whole family**, default **80 mph**. An admin changes it in the card: **⋮ → Settings → Speeding starts at** (or Settings → Devices & services → Family Locator → Configure). Pick what suits your family: 70 mph flags going well over a 55 or 65 mph highway, 80 mph only very fast driving.
+- **What counts:** driving at that speed or faster for **10 seconds or more**. Dropping under it for less than 30 seconds is still the same stretch, so one fast stretch is one event.
+- **Road speed limits aren't used.** It's one speed for every road.
+- **Only while driving**, so a GPS glitch at home can't count. A very short burst between two location reports can be missed.
+- **Speeding alerts:** Alerts → New alert → **Is speeding**, for one person or several. You get one notification per stretch, with how fast they were going.
+- Changing the speed applies to alerts straight away, and to driving reports (older weeks included) the next time they're opened.
 
 How it decides (all from the speed the phone reports, see [driving.py](custom_components/family_locator/driving.py)):
 - **Drive:** movement between stops of 8+ minutes. It must cover 0.25 mi and reach 15 mph, so walks don't count.
-- **Speeding:** at or over the speeding speed (default **80 mph**, change it in Settings) for 10+ seconds. One event per stretch.
+- **Speeding:** at or over the family's speeding speed (default **80 mph**, see [How speeding works](#how-speeding-works)) for 10+ seconds. One event per stretch.
 - **Hard braking:** losing about 10 mph in a second (0.45 g) from 15 mph or more. Crash-level stops are left to the crash check.
 - **Rapid acceleration:** gaining speed at 0.40 g or more.
 
@@ -268,7 +278,7 @@ actions:
 **Settings → Devices & services → Family Locator → Configure:**
 - **Keep location history for (days):** default 90.
 - **Switch phones to live tracking above this speed (mph).**
-- **Count it as speeding at or above this speed (mph):** default 80.
+- **Count it as speeding at or above this speed (mph):** default 80. Admins can also change it in the card: ⋮ → Settings.
 
 **Actions** you can use in your own automations:
 - `family_locator.watch`: put someone's phone in live mode for a number of minutes.

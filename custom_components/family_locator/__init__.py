@@ -104,6 +104,11 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
 
 async def _reload(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    # Settings the hub reads live (the speeding speed, changed from the card) need no restart.
+    fl = hass.data.get(DOMAIN)
+    if fl is not None and getattr(fl, "skip_reload", False):
+        fl.skip_reload = False
+        return
     await hass.config_entries.async_reload(entry.entry_id)
 
 

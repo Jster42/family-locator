@@ -11,7 +11,7 @@ from homeassistant.components import websocket_api
 from homeassistant.core import HomeAssistant, callback
 
 from . import access
-from .const import DOMAIN, INVITE_HOURS, SOURCE_FINDMY, SOURCE_OWNTRACKS, WATCH_DEFAULT_MINUTES
+from .const import CONF_SPEEDING_MPH, DOMAIN, INVITE_HOURS, SOURCE_FINDMY, SOURCE_OWNTRACKS, WATCH_DEFAULT_MINUTES
 
 
 def _fl(hass: HomeAssistant):
@@ -23,6 +23,7 @@ def async_register_websocket(hass: HomeAssistant) -> None:
     for cmd in (
         ws_members, ws_track, ws_driving, ws_add, ws_update, ws_remove, ws_invite, ws_revoke, ws_watch,
         ws_access_list, ws_access_set, ws_hidden_set, ws_things_set, ws_sources, ws_set_source, ws_findmy_link, ws_findmy_stop,
+        ws_settings_set,
     ):
         websocket_api.async_register_command(hass, cmd)
 
@@ -49,6 +50,7 @@ def ws_members(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
         "me": access.perms_for(fl, user),
         "hidden": sorted(fl.data.get("hidden", [])),
         "things": fl.data.get("things", []),
+        "settings": {"speeding_mph": round(fl.speeding_mph)},
     })
 
 
@@ -357,3 +359,22 @@ async def ws_findmy_stop(hass: HomeAssistant, connection, msg: dict[str, Any]) -
         return connection.send_error(msg["id"], "not_found", "Unknown member")
     await fl.findmy.async_stop(msg["member"])
     connection.send_result(msg["id"], fl.member_info(msg["member"]))
+
+
+@websocket_api.websocket_command({
+    vol.Required("type"): "family_locator/settings/set",
+    vol.Required("speeding_mph"): vol.All(vol.Coerce(int), vol.Range(min=30, max=120)),
+})
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_settings_set(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
+    """Family-wide settings an admin can change from the card. The speeding speed is read live by the
+    driving report and the driving alerts, so it takes effect without restarting the integration."""
+    fl = _fl(hass)
+    if fl is None:
+        return _not_ready(connection, msg)
+    opts = {**fl.entry.options, CONF_SPEEDING_MPH: msg["speeding_mph"]}
+    if opts != dict(fl.entry.options):
+        fl.skip_reload = True
+        hass.config_entries.async_update_entry(fl.entry, options=opts)
+    connection.send_result(msg["id"], {"speeding_mph": round(fl.speeding_mph)})

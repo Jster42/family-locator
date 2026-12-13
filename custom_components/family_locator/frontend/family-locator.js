@@ -20,6 +20,7 @@
   const RELEASES_URL = 'https://github.com/hurrell87/family-locator/releases';
   const NEW_VERSION = '0.7.1';
   const NEW_IN = [
+    'Speeding: set the speed it starts at for your family (⋮ → Settings), with how it\u2019s checked, and a new "Is speeding" alert.',
     'Tap a drive in a driving report to see it on the map, with a marker where each hard brake, rapid acceleration or speeding happened.',
     'A ⋮ menu with Settings, Troubleshooting and What\u2019s new.',
     'Settings just for you: miles or kilometres, clock, language, map style, who the map opens on.',
@@ -43,7 +44,7 @@
     ['iPhone shows "URI or file configuration not allowed"', 'In OwnTracks tap ⓘ → Settings → Remote Control, turn on Allow external configuration, then open the setup link again.'],
   ];
   const FIXED = [
-    ['0.7.1', ['Tapping a drive in the driving report did nothing.']],
+    ['0.7.1', ['Tapping a drive in the driving report did nothing.', 'Expanded sections in Settings and Troubleshooting snapped closed when a location updated.']],
     ['0.7.0', ['iPhones got Android "command_update_sensors" notices when they went quiet.', 'iPhones with encryption ignored commands, so they never switched to live tracking while driving.', 'The People list kept saying Driving after someone had stopped.']],
     ['0.6.1', ['Find My screens were only in English.']],
     ['0.6.0', ['On narrow dashboard columns the map was squeezed beside the lists.']],
@@ -538,7 +539,7 @@
   const DAYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
   const DAY_NAME_EN = { mon: 'Mon', tue: 'Tue', wed: 'Wed', thu: 'Thu', fri: 'Fri', sat: 'Sat', sun: 'Sun' };
   const DAY_NAME = new Proxy(DAY_NAME_EN, { get: (o, k) => (o[k] == null ? undefined : tr(o[k])) });
-  const RULE_ICON = { arrive: 'mdi:map-marker-check', arrive_leave: 'mdi:map-marker-radius', leave: 'mdi:map-marker-off', not_left: 'mdi:clock-alert-outline', not_arrived: 'mdi:clock-alert-outline' };
+  const RULE_ICON = { arrive: 'mdi:map-marker-check', arrive_leave: 'mdi:map-marker-radius', leave: 'mdi:map-marker-off', not_left: 'mdi:clock-alert-outline', not_arrived: 'mdi:clock-alert-outline', speeding: 'mdi:speedometer' };
   const fmtClock = (hhmm) => {
     const [hh, mm] = String(hhmm || '00:00').split(':').map(Number);
     const d = new Date();
@@ -1039,6 +1040,7 @@
 
     _openPanel(p) {
       this._form = null;
+      this._speedMsg = null; this._speedDraft = null;
       this._panel = p;
       this._person = null;
       this._trip = null;
@@ -1090,7 +1092,31 @@
         ${row(tr('Clock'), '', sel('clock', [['auto', tr('Automatic')], ['12', tr('12-hour')], ['24', tr('24-hour')]]))}
         ${row(tr('Language'), '', sel('lang', langs))}
         <div class="row" style="margin-top:14px"><button class="btn small ghost" data-act="pref-reset">${tr('Reset to defaults')}</button></div>
-        ${this._isAdmin() ? `<div class="hint" style="margin-top:14px">${tr('Family-wide settings (how long history is kept, the crash check, when phones switch to live tracking) are in Home Assistant: Settings → Devices & services → Family Locator → Configure.')}</div>` : ''}`;
+        ${this._speedingHtml()}
+        ${this._isAdmin() ? `<div class="hint" style="margin-top:14px">${tr('Other family-wide settings (how long history is kept, the crash check, when phones switch to live tracking) are in Home Assistant: Settings → Devices & services → Family Locator → Configure.')}</div>` : ''}`;
+    }
+
+    // The family's speeding speed, in this login's units.
+    _speedingMph() { return (this._settings && this._settings.speeding_mph) || 80; }
+    _speedingText() { return spd(this._speedingMph()) + ' ' + spdU(); }
+
+    _speedingHtml() {
+      const admin = this._isAdmin(), v = spd(this._speedingMph());
+      const lo = spd(30), hi = spd(120);
+      const ctl = admin
+        ? `<div class="row" style="gap:8px;align-items:center"><input class="in" type="number" name="speedmph" min="${lo}" max="${hi}" step="1" value="${esc(this._speedDraft != null ? this._speedDraft : v)}" style="width:92px"><span>${spdU()}</span><button class="btn small" data-act="speed-save">${tr('Save')}</button></div>`
+        : `<b>${esc(this._speedingText())}</b>`;
+      return `<div class="sech" style="margin-top:18px"><div class="sec">${tr('Speeding (whole family)')}</div></div>
+        <div class="pref"><label>${tr('Speeding starts at')}<span class="d">${admin ? tr('Driving reports and speeding alerts use this speed for everyone in your family. Only Home Assistant admins can change it.') : tr('Set by your Home Assistant admin for the whole family.')}</span></label>${ctl}</div>
+        ${this._speedMsg ? `<div class="msg" style="color:#9be7b5">${esc(this._speedMsg)}</div>` : ''}
+        <details class="faq" style="margin-top:6px"><summary>${tr('How speeding is checked')}</summary><div class="hint">
+          <p>${tr('Each phone measures its own speed with GPS and sends it with every location. Nothing in the car is needed.')}</p>
+          <p>${tr('It counts as speeding when someone drives at {speed} or faster for 10 seconds or more. Dropping under it for less than 30 seconds still counts as the same stretch, so one fast stretch is one event.', { speed: esc(this._speedingText()) })}</p>
+          <p>${tr('Family Locator doesn’t know the speed limit of each road. It’s one speed for every road, so pick one that suits the roads your family drives: 70 mph (113 km/h) catches going well over a 55 or 65 mph highway, 80 mph (129 km/h) only very fast driving.')}</p>
+          <p>${tr('Speeding is only checked while someone is driving, so a GPS glitch at home can’t count against anyone. While they drive, phones report about every 35 seconds or more often; a very short burst between two reports can be missed.')}</p>
+          <p>${tr('Each speeding stretch shows in that person’s driving report, with a marker on the map where it happened, and sends a speeding alert to anyone who set one up (Alerts → New alert → Is speeding).')}</p>
+          <p>${tr('Changing the speed applies to speeding alerts straight away, and to driving reports the next time they’re opened, older weeks included.')}</p>
+        </div></details>`;
     }
 
     // Problems with this family's own setup that the card can see, each with what to do.
@@ -1479,7 +1505,7 @@
       if (!this._flPresent()) return;
       if (this._flAt && Date.now() - this._flAt < 30000) return;
       this._flBusy = true;
-      h.callWS({ type: 'family_locator/members' }).then((r) => { this._fl = r.members || []; this._flOk = true; this._me = r.me || null; this._hidden = r.hidden || []; this._things = r.things || []; this._flOwners(); })
+      h.callWS({ type: 'family_locator/members' }).then((r) => { this._fl = r.members || []; this._flOk = true; this._me = r.me || null; this._hidden = r.hidden || []; this._things = r.things || []; this._settings = r.settings || this._settings || null; this._flOwners(); })
         .catch(() => { this._flOk = false; })
         .finally(() => { this._flBusy = false; this._meReady = true; this._flAt = Date.now(); this._sig = ''; this._update(); });
     }
@@ -1914,6 +1940,7 @@
 
     _ruleText(m) {
       const who = this._whoText(m), place = this._zoneName(m.zone);
+      if (m.type === 'speeding') return tr(peopleOf(m).length > 1 ? '{who} are speeding' : '{who} is speeding', { who });
       if (peopleOf(m).length > 1) {
         if (m.type === 'arrive') return tr('{who} arrive at {place}', { who, place });
         if (m.type === 'leave') return tr('{who} leave {place}', { who, place });
@@ -2016,7 +2043,16 @@
       const who = one ? this._first(people[0]) : trigWho;
       let triggers, msg, perPerson = null;
       const conditions = [];
-      if (r.type === 'arrive') {
+      let mode = 'single';
+      if (r.type === 'speeding') {
+        // Fired by Family Locator once per speeding stretch (see "How speeding is checked" in ⋮ → Settings).
+        triggers = [{ trigger: 'event', event_type: 'family_locator_driving_event', event_data: { kind: 'speeding' } }];
+        conditions.push({ condition: 'template', value_template: '{{ trigger.event.data.person in ' + JSON.stringify(people) + ' }}' });
+        const sp = (k) => U.metric ? `{{ (trigger.event.data.${k} * 1.609344) | round(0) | int }} km/h` : `{{ trigger.event.data.${k} }} mph`;
+        const evWho = one ? who : "{{ (trigger.event.data.name or '').split(' ')[0] }}";
+        msg = tr('{who} is speeding: {speed} (speeding is {limit} or faster)', { who: evWho, speed: sp('peak_mph'), limit: sp('threshold_mph') });
+        mode = 'queued';
+      } else if (r.type === 'arrive') {
         triggers = [{ trigger: 'zone', entity_id: one ? people[0] : people, zone: r.zone, event: 'enter' }];
         msg = tr('{who} arrived at {place}', { who, place });
       } else if (r.type === 'leave') {
@@ -2054,7 +2090,7 @@
         id,
         alias: 'Family Alert: ' + this._ruleText(r),
         description: 'Made on the Family Locator page. Only notifies the phones picked by the person who set it up.',
-        mode: 'single',
+        mode,
         variables: { fl_rule: r },
         triggers,
         conditions,
@@ -2081,8 +2117,9 @@
 
     _alertFormHtml() {
       const f = this._form, h = this._hass, phones = this._myPhones();
-      const types = [['not_left', tr("Hasn't left a place by a certain time")], ['not_arrived', tr("Hasn't arrived at a place by a certain time")], ['arrive', tr('Arrives at a place')], ['leave', tr('Leaves a place')], ['arrive_leave', tr('Arrives at or leaves a place')]];
+      const types = [['not_left', tr("Hasn't left a place by a certain time")], ['not_arrived', tr("Hasn't arrived at a place by a certain time")], ['arrive', tr('Arrives at a place')], ['leave', tr('Leaves a place')], ['arrive_leave', tr('Arrives at or leaves a place')], ['speeding', tr('Is speeding')]];
       const zones = this._zones();
+      const spdg = f.type === 'speeding';
       if (f.zone && !zones.find((z) => z.id === f.zone)) zones.push({ id: f.zone, name: f.zoneLabel || tr('New place') });
       const timed = f.type === 'not_left' || f.type === 'not_arrived';
       return `<div class="form">
@@ -2092,8 +2129,9 @@
         <div class="hint">${tr('Pick one person or several. Everyone you pick shares this one alert.')}</div>
         <label class="f">${tr('Alert me when they…')}</label>
         <select class="in" name="type">${types.map(([v, l]) => `<option value="${v}" ${f.type === v ? 'selected' : ''}>${l}</option>`).join('')}</select>
-        <label class="f">${tr('Place')}</label>
-        <div class="row"><select class="in" name="zone">${zones.map((z) => `<option value="${esc(z.id)}" ${f.zone === z.id ? 'selected' : ''}>${esc(z.name)}</option>`).join('')}</select><button class="btn small ghost" data-act="new-place">${tr('+ New place')}</button></div>
+        ${spdg ? `<div class="hint">${tr('You get this when they drive at {speed} or faster for 10 seconds or more, once per stretch of speeding. That speed is set for the whole family in ⋮ → Settings.', { speed: this._speedingText() })}</div>` : ''}
+        <label class="f" ${spdg ? 'style="display:none"' : ''}>${tr('Place')}</label>
+        <div class="row" ${spdg ? 'style="display:none"' : ''}><select class="in" name="zone">${zones.map((z) => `<option value="${esc(z.id)}" ${f.zone === z.id ? 'selected' : ''}>${esc(z.name)}</option>`).join('')}</select><button class="btn small ghost" data-act="new-place">${tr('+ New place')}</button></div>
         ${timed ? `<label class="f">${tr('By this time')}</label><input class="in" type="time" name="time" value="${esc(f.time)}">` : ''}
         <label class="f">${tr('On these days')}</label>
         <div class="days">${DAYS.map((d) => `<button class="day ${f.days.includes(d) ? 'on' : ''}" data-act="day" data-day="${d}">${DAY_NAME[d]}</button>`).join('')}</div>
@@ -2167,6 +2205,7 @@
         this._draw(false);
         return;
       }
+      if (t.name === 'speedmph') { this._speedDraft = t.value; return; }
       if (!f || !t.name) return;
       if (t.name === 'notify') {
         f.notify = t.checked ? [...new Set([...f.notify, t.value])] : f.notify.filter((x) => x !== t.value);
@@ -2214,6 +2253,19 @@
         this._trip = null; this._follow = false; this._followTrail = false;
         this._refresh(true);
         return;
+      }
+      if (act === 'speed-save') {
+        const inp = this._root.querySelector('.side [name=speedmph]');
+        const raw = inp ? +inp.value : NaN;
+        const mph = Math.round(U.metric ? raw / KM : raw);
+        if (!(mph >= 30 && mph <= 120)) { this._speedMsg = tr('Pick a speed between {lo} and {hi}.', { lo: spd(30) + ' ' + spdU(), hi: spd(120) + ' ' + spdU() }); this._sig = ''; return this._update(); }
+        try {
+          const r = await h.callWS({ type: 'family_locator/settings/set', speeding_mph: mph });
+          this._settings = { ...(this._settings || {}), speeding_mph: r.speeding_mph };
+          this._speedDraft = null;
+          this._speedMsg = tr('Saved. Speeding now starts at {speed} for the whole family.', { speed: this._speedingText() });
+        } catch (e) { this._speedMsg = tr("Couldn't save: {err}", { err: ((e && e.message) || e) }); }
+        this._sig = ''; return this._update();
       }
       if (act === 'pref-reset') { Object.assign(PREF, PREF_DEFAULT); this._savePrefs(); this.hass = this._raw; this._sig = ''; this._update(); this._draw(false); return; }
       if (act === 'help-goto') {
@@ -2494,7 +2546,7 @@
         this._showForm();
         const id = 'fl_' + Date.now();
         const ppl = this._persons.filter((p) => f.people.includes(p));
-        const rule = { owner: h.user.id, person: ppl[0], people: ppl, open: (location.pathname || '/').split('?')[0], type: f.type, zone: f.zone, time: timed ? f.time : null, days: DAYS.filter((d) => f.days.includes(d)), subs: { [h.user.id]: f.notify } };
+        const rule = { owner: h.user.id, person: ppl[0], people: ppl, open: (location.pathname || '/').split('?')[0], type: f.type, zone: f.type === 'speeding' ? null : f.zone, time: timed ? f.time : null, days: DAYS.filter((d) => f.days.includes(d)), subs: { [h.user.id]: f.notify } };
         try {
           await h.callApi('POST', 'config/automation/config/' + id, this._ruleAutomation(id, rule));
           this._form = null;
@@ -2605,6 +2657,13 @@
 
     _renderSide() {
       const side = this._root.querySelector('.side');
+      // Keep open sections open when the panel refreshes (it does on every location update).
+      const openD = new Set([...side.querySelectorAll('details[open] > summary')].map((x) => x.textContent));
+      this._renderSideInner(side);
+      if (openD.size) side.querySelectorAll('details > summary').forEach((x) => { if (openD.has(x.textContent)) x.parentElement.open = true; });
+    }
+
+    _renderSideInner(side) {
       if (this._panel === 'settings') side.innerHTML = this._settingsHtml();
       else if (this._panel === 'help') side.innerHTML = this._helpHtml();
       else if (this._panel === 'news') side.innerHTML = this._newsHtml();
@@ -3174,7 +3233,7 @@
       html += `<div class="sec">${kname}</div><div class="dchart">` + weeks.map((w, i) =>
         `<button class="dbar ${i === d.w ? 'on' : ''}" data-act="drv-week" data-d="${i - d.w}"><b>${w.totals[d.k]}</b><div style="height:${Math.round((w.totals[d.k] / max) * 70) + 3}px"></div><span>${esc(wkLabel(w, i))}</span></button>`
       ).join('') + '</div>';
-      html += `<div class="hint">Speeding = ${d.r.speeding_mph} mph or faster for 10+ seconds. Braking and acceleration come from the phone's GPS speed, so they're most complete on drives tracked live. Life360's “distracted driving” needs phone-use data OwnTracks doesn't have.</div>`;
+      html += `<div class="hint">Speeding = ${spd(d.r.speeding_mph)} ${spdU()} or faster for 10+ seconds (set in ⋮ → Settings). Braking and acceleration come from the phone's GPS speed, so they're most complete on drives tracked live. Life360's “distracted driving” needs phone-use data OwnTracks doesn't have.</div>`;
       if (!wk.drives.length) return html + '<div class="empty">No drives this week.</div>';
       let day = '', lookups = 0;
       const place = (named, pt) => {
