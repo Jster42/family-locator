@@ -473,5 +473,6 @@
  "Give it a name.": "Giv den et navn.",
  "Pick a tracker.": "Vælg en tracker.",
  "Version {v} is available": "Version {v} er tilgængelig",
- "You have {a}, the latest version.": "Du har {a}, den nyeste version."
+ "You have {a}, the latest version.": "Du har {a}, den nyeste version.",
+ "Cancel Find My link": "Annuller Find-link"
 }

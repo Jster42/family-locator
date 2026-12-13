@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.7.2
+- **No more "No signal" after every drive.** In live mode OwnTracks only reports after the phone moves, so a parked
+  phone went quiet and showed No signal about two minutes after arriving, until it moved again. Now a phone that
+  slowed down and then went quiet goes back to battery saver after a few minutes, without the No signal flash.
+  A phone last heard at driving speed still shows No signal, so a real loss of signal on the road is still shown.
+  (#39, thanks @lewisfab)
+- **Find My is only offered for iPhones.** Android phones no longer get "Add Find My backup" or "iPhone Find My"
+  under Change source, unless Find My was already set up for them. A Find My link that was sent but never used
+  can now be cancelled (**Cancel Find My link**). (#40, thanks @lewisfab)
+
 ## 0.7.1
 - **Set your family's speeding speed in the card.** ⋮ → Settings → **Speeding starts at**: one family can flag 70 mph,
   another 80 mph (the default). Admins change it; everyone else sees it. It applies to speeding alerts straight
