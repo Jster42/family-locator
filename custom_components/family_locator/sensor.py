@@ -140,12 +140,16 @@ class MemberStatus(SensorEntity, RestoreEntity):
         if place:
             return place
         mph, fresh = info.get("mph") or 0, (info.get("age") or 0) < 300
+        if fresh and mph >= 2:
+            self._moved_at = time.time()
         if fresh and mph >= 10:
             return "Driving"
+        if fresh and mph >= 6 and self._label == "Driving":
+            return "Driving"  # slow traffic
         if fresh and mph >= 2:
             return "Walking"
-        if st == STATUS_LIVE and self._label in MOVING:
-            return self._label  # stopped at a light: still on the way
+        if st == STATUS_LIVE and self._label in MOVING and time.time() - getattr(self, "_moved_at", 0) < 180:
+            return self._label  # stopped at a light: still on the way, for up to 3 minutes
         return "Away"
 
     def _refresh(self) -> None:

@@ -4,12 +4,19 @@
 
 Free and open source. Works with **iPhone and Android** through the free [OwnTracks](https://owntracks.org) app.
 
+**Setting up, or something not working?** The **[troubleshooting and setup guide](docs/troubleshooting.md)** covers setup links, phones that stop reporting, jumpy locations, alerts, iPhone Find My, units and language.
+
 <p align="center">
   <img src="images/hero.jpg" width="49%" alt="Family Locator overview">
   <img src="images/security.jpg" width="49%" alt="Family Locator security">
 </p>
 
-> The family, town and map in every screenshot are made up for the demo.
+<p align="center">
+  <a href="images/family-locator-demo.mp4"><img src="images/demo-preview.gif" width="80%" alt="Family Locator demo video"></a><br>
+  <sub>▶ <a href="images/family-locator-demo.mp4">Watch the 1-minute demo</a> · <a href="images/family-locator-demo-vertical.mp4">vertical version for phones</a></sub>
+</p>
+
+> The family, town and map in every screenshot and video are made up for the demo.
 
 ---
 
@@ -29,6 +36,9 @@ Free and open source. Works with **iPhone and Android** through the free [OwnTra
 | 👶 **Kid accounts** | Kids are tracked but can't change settings or receive the parents' safety alerts. |
 | 🔐 **Permissions per login** | Choose who each login can see, whether they see trip history, and whether they can follow someone live. |
 | 🔗 **2-minute setup** | Send a one-time link. They install OwnTracks and tap Connect. |
+| 🏷️ **Tags and trackers** | Car keys, a backpack or the family car on the same map: any Tile, AirTag, SmartTag or car tracker Home Assistant already sees. |
+| 👣 **Retrace steps** | Turn on "Show all movement" to see every saved point as a line, walks included, for any day and time you pick. |
+| ⚙️ **Your own settings** | The ⋮ menu has settings just for you (miles or kilometres, clock, language, map style, who the map opens on), a check of your family's phones, and what's new. |
 | 🔒 **End-to-end encrypted** | Each location is encrypted on the phone and can only be unlocked by your Home Assistant. |
 
 <p align="center">
@@ -37,9 +47,14 @@ Free and open source. Works with **iPhone and Android** through the free [OwnTra
   <img src="images/alerts.jpg" width="32%" alt="Smart alerts">
 </p>
 <p align="center">
+  <img src="images/menu.jpg" width="32%" alt="The ⋮ menu">
+  <img src="images/retrace.jpg" width="32%" alt="Retrace steps">
+  <img src="images/tags.jpg" width="32%" alt="Tags and trackers">
+</p>
+<p align="center">
   <img src="images/crash.jpg" width="32%" alt="Crash check">
+  <img src="images/findmy.jpg" width="32%" alt="iPhone Find My backup">
   <img src="images/setup.jpg" width="32%" alt="Easy setup">
-  <img src="images/security.jpg" width="32%" alt="Security">
 </p>
 
 ## How private is it?
@@ -59,6 +74,7 @@ The full details, including which free map services see which coordinates, are i
 - **While driving:** the phone sends a GPS fix every few seconds (OwnTracks "Move" mode). Speed, heading and the trip line update live.
 - **While parked:** it switches to a battery-saving mode and only reports when the phone moves.
 - **Switching modes is automatic.** Leaving a saved place or picking up speed turns live tracking on. Stopping for a few minutes turns it off. When you follow someone on the map, their phone goes live for 15 minutes.
+- **A `+follow` region keeps drives detailed on iPhone.** The setup link includes an OwnTracks region named `+follow` with a 100 m radius. OwnTracks re-centres it on the phone as you move, which keeps waking the app: on a test highway drive, points came about every 35 seconds instead of every 4-6 minutes. Phones set up before this need the region added by hand (a region named `+follow`, radius about 100 m).
 - **Trips are matched to real roads**, except where nobody drives on a road (off-road, trails, shortcuts across a field).
 - **iPhone and Android use the same accuracy settings.**
 
@@ -115,7 +131,8 @@ map_only: false         # true: just the map, full screen (great on a phone); ad
 layout: auto            # auto: map on top with lists underneath when the card is narrower than 700 px,
                         #   side by side when wider; or stacked / side to always use one
 units: auto             # auto (follows Home Assistant), metric (km/h, km) or imperial (mph, miles)
-language: auto          # auto (each user's Home Assistant language) or de, es, fr, it, nl, pt, pl, sv, da, nb, fi, cs, en
+language: auto          # auto (each user's Home Assistant language) or de, es, fr, it, nl, pt, pl, sv, da, nb, fi, cs, tr, en
+focus: person.leo       # open on one person instead of everyone (a link ending in ?person=leo does the same)
 exclude:                # people never shown on this card
   - person.mqtt
 trackers:               # other trackers to show on the map, e.g. Traccar or a car tracker
@@ -261,15 +278,33 @@ Both are admin-only when a person runs them from the dashboard; automations and 
 
 Each person also gets a `device_tracker.family_locator_<name>` entity (with status, speed, battery, drive time home and more), a phone battery sensor and a status sensor (`sensor.family_locator_<name>_status`). You can use them anywhere in Home Assistant.
 
-Speeds and distances follow your Home Assistant unit system (**Settings → System → General**), so metric homes see km/h and km.
+Speeds and distances follow your Home Assistant unit system (**Settings → System → General**), so metric homes see km/h and km. Anyone can change that just for themselves in the card: **⋮ → Settings → Units**.
+
+### The ⋮ menu
+
+The ⋮ button at the top of the card keeps everything else off the main screen:
+
+- **Settings** (just for you, saved to your login so they follow you to every device): units, show all movement and its
+  colours, who the map opens on, map style, 12- or 24-hour clock, language.
+- **Troubleshooting**: checks your own family's phones and says what to tap to fix anything it finds, then common
+  problems, everything fixed in earlier versions, and a link to the [full guide](docs/troubleshooting.md).
+- **What's new**: the version you have, whether an update is out, and what's in this release.
+
+### Tags and trackers
+
+Phones → **+ Add a tag or tracker** puts anything Home Assistant already tracks on the family map with its own name and
+icon: a Tile on the keys, an AirTag or SmartTag shared into Home Assistant, the car, a GPS tracker. Tags only update
+when a phone with their app passes nearby, so they can be minutes or hours behind.
 
 ## Troubleshooting
 
-See **[docs/troubleshooting.md](docs/troubleshooting.md)**. The most common fixes:
+See the **[troubleshooting and setup guide](docs/troubleshooting.md)**. The most common fixes:
 
 - **Android says "External configuration loading is disabled":** turn on OwnTracks → Preferences → Remote Control → Allow external configuration, then tap the link again.
 - **Someone jumps between two spots on the map:** they still have a second tracker, usually the Home Assistant app's location sharing. Turn off that app's location sensors, or remove that tracker from their Home Assistant person.
 - **iPhone updates are slow:** don't swipe OwnTracks closed, keep Background App Refresh on, and avoid Low Power Mode.
+- **Android stops reporting:** set OwnTracks battery use to **Unrestricted**.
+- **The card doesn't show or looks old after an update:** refresh the page, or in the phone app use Settings → Companion app → Reset frontend cache.
 
 ## Map services used
 
@@ -281,7 +316,7 @@ The map library (MapLibre) ships with the integration. The map uses free public 
   OwnTracks) come from **Family Map** by [@woody4165](https://github.com/woody4165), a project derived from
   Family Locator. Thank you for the idea, the approach and the collaboration!
 - Thanks to everyone who reported issues and suggested features: @iacsha, @rainman149, @HQOFIQ, @whistleon,
-  @richsimpson, @xgfreon and more.
+  @richsimpson, @xgfreon, @erhanmete (Turkish) and more.
 
 ## License
 
