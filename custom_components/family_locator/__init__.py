@@ -12,6 +12,7 @@ from homeassistant.components.http import StaticPathConfig
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant, ServiceCall
+from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.service import async_register_admin_service
@@ -46,15 +47,30 @@ async def async_setup(hass: HomeAssistant, config: dict) -> bool:
     i18n.set_default(hass.config.language)
     add_extra_js_url(hass, f"{CARD_URL}?v={CARD_VERSION}")
 
-    async def _watch(call: ServiceCall) -> None:
+    def _member(call: ServiceCall) -> tuple[FamilyLocator, str]:
+        """The member an action is for: their Family Locator tracker (as picked in the UI) or their member id."""
         fl: FamilyLocator | None = hass.data.get(DOMAIN)
-        if fl and call.data["member"] in fl.members:
-            fl.watch(call.data["member"], call.data.get("minutes", WATCH_DEFAULT_MINUTES))
+        if not fl:
+            raise ServiceValidationError("Family Locator isn't set up yet.")
+        value = str(call.data["member"]).strip()
+        mid = value.removeprefix(f"device_tracker.{DOMAIN}_")
+        if mid not in fl.members:
+            known = ", ".join(f"{m.get('name', k)} ({k})" for k, m in fl.members.items()) or "none yet"
+            raise ServiceValidationError(
+                f"No Family Locator member '{value}'. Pick the person's Family Locator tracker, "
+                f"or use one of these member ids: {known}."
+            )
+        return fl, mid
+
+    async def _watch(call: ServiceCall) -> None:
+        fl, mid = _member(call)
+        fl.watch(mid, call.data.get("minutes", WATCH_DEFAULT_MINUTES))
 
     async def _test_crash(call: ServiceCall) -> None:
-        fl: FamilyLocator | None = hass.data.get(DOMAIN)
-        if fl and fl.safety and call.data["member"] in fl.members:
-            fl.safety.test(call.data["member"])
+        fl, mid = _member(call)
+        if not fl.safety:
+            raise ServiceValidationError("The crash check isn't running.")
+        fl.safety.test(mid)
 
     # Admin-only when a person calls them (automations and scripts still can).
     async_register_admin_service(

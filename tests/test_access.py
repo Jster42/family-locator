@@ -236,3 +236,23 @@ async def test_wall_display_sees_everything_by_default(hass, hass_ws_client, has
     assert row["phone"] is False and row["perms"]["history"] == "all"
     await _call(admin, type="family_locator/access/set", user_id=tablet.id, see="all", history="none", live=False)
     assert not (await _call(ws, type="family_locator/track", member="mom", start=0))["success"]
+
+
+async def test_actions_take_the_tracker_or_the_member_id(hass, family):
+    """The action form's picker sends the tracker entity; YAML may use the bare member id."""
+    fl, _kid = family
+    tested = []
+    fl.safety.test = tested.append  # no phones in tests: just check who it was for
+    await hass.services.async_call(DOMAIN, "watch", {"member": TRK.format("mom")}, blocking=True)
+    assert "mom" in fl.watch_until
+    await hass.services.async_call(DOMAIN, "watch", {"member": "dad"}, blocking=True)
+    assert "dad" in fl.watch_until
+    await hass.services.async_call(DOMAIN, "test_crash_alert", {"member": TRK.format("kid")}, blocking=True)
+    assert tested == ["kid"]
+
+
+async def test_unknown_member_says_so(hass, family):
+    from homeassistant.exceptions import ServiceValidationError
+
+    with pytest.raises(ServiceValidationError, match="mom"):
+        await hass.services.async_call(DOMAIN, "test_crash_alert", {"member": "Mom"}, blocking=True)

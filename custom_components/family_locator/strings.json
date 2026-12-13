@@ -31,7 +31,7 @@
       "fields": {
         "member": {
           "name": "Member",
-          "description": "Family Locator member id"
+          "description": "The person's Family Locator tracker (device_tracker.family_locator_…). Their member id on its own also works."
         },
         "minutes": {
           "name": "Minutes",
@@ -45,7 +45,7 @@
       "fields": {
         "member": {
           "name": "Member",
-          "description": "Family Locator member id"
+          "description": "The person's Family Locator tracker (device_tracker.family_locator_…). Their member id on its own also works."
         }
       }
     }

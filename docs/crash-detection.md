@@ -37,12 +37,12 @@ Every crash check also fires a Home Assistant event, `family_locator_crash`, so 
 
 ## Testing it safely
 
-**Developer tools → Actions** → choose **Family Locator: Test crash alert** and type the person's id, or in YAML:
+**Developer tools → Actions** → choose **Family Locator: Test crash alert** and pick the person under **Member**, or in YAML:
 
 ```yaml
 action: family_locator.test_crash_alert
 data:
-  member: sam   # the person's id, shown in their tracker's attributes as member_id
+  member: device_tracker.family_locator_sam   # their Family Locator tracker (their member id, sam, also works)
 ```
 
 The test runs the whole sequence but only on **that one phone**. Nobody else is alerted, and every message starts with "TEST".

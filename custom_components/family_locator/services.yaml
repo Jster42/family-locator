@@ -2,8 +2,12 @@ watch:
   fields:
     member:
       required: true
+      example: device_tracker.family_locator_sam
       selector:
-        text:
+        entity:
+          filter:
+            integration: family_locator
+            domain: device_tracker
     minutes:
       selector:
         number:
@@ -13,5 +17,9 @@ test_crash_alert:
   fields:
     member:
       required: true
+      example: device_tracker.family_locator_sam
       selector:
-        text:
+        entity:
+          filter:
+            integration: family_locator
+            domain: device_tracker
