@@ -241,10 +241,29 @@ class FamilyLocator:
         if self.findmy:
             self.findmy.tick(now)
         for mid, m in self.members.items():
+            self._maybe_end_drive(mid, m, now)
             self._maybe_recheck(mid, m, now)
             self._maybe_drive_home(mid, now)
             async_dispatcher_send(self.hass, SIGNAL_MEMBER_UPDATED.format(mid))
         await self._maybe_week_stats(now)
+
+    @callback
+    def _maybe_end_drive(self, mid: str, m: dict[str, Any], now: float) -> None:
+        """Live mode, and the phone went quiet after slowing down: they've arrived. Back to battery-saver.
+
+        In live mode OwnTracks only reports after the phone moves about 15 m, so a parked phone goes
+        quiet before _auto_mode sees the few minutes of "stopped" points it waits for. Without this
+        the member stayed in live mode, showed "No signal" two minutes after parking, and stayed
+        that way until the phone moved again.
+        """
+        if m.get("mode") != MODE_MOVE or self.watch_until.get(mid, 0) > now:
+            return
+        p = self.last.get(mid)
+        if not p or now - p["tst"] < STOP_MINUTES * 60:
+            return
+        if self._mph(p) >= self.move_mph:
+            return  # last heard at speed: really lost on the road, so keep showing "No signal"
+        self._set_mode(mid, MODE_SIGNIFICANT)
 
     # ---------- the Home Assistant app on the same phone ----------
     def _companion_tracker(self, m: dict[str, Any]) -> tuple[str, er.RegistryEntry] | None:
@@ -1015,7 +1034,9 @@ class FamilyLocator:
             c.get("action") == "setConfiguration" for c in self._pending.get(mid, [])
         )
         if live_now:
-            quiet_ok = 120
+            # Slow or stopped in live mode is normal quiet (the phone only reports after moving), and
+            # _maybe_end_drive switches it back to battery-saver after STOP_MINUTES.
+            quiet_ok = 120 if mph >= self.move_mph else STOP_MINUTES * 60 + 60
         elif mph >= 5:
             quiet_ok = 7 * 60 if m.get("platform") == "ios" else 5 * 60
         else:
