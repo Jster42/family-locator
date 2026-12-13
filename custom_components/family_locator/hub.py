@@ -467,11 +467,12 @@ class FamilyLocator:
             "last": (self.last.get(mid) or {}).get("tst") if self.is_owntracks(m) else None,
         }]
         f = m.get("findmy")
-        out.append({
-            "id": SOURCE_FINDMY, "kind": "findmy", "name": (f or {}).get("device_name") or "iPhone",
-            "ready": bool(f) and f.get("state") == "ok", "encrypted": False, "setup": bool(f),
-            "last": (self.last.get(mid) or {}).get("tst") if self.source_of(m) == SOURCE_FINDMY else None,
-        })
+        if f or m.get("platform") != "android":  # Find My only locates iPhones
+            out.append({
+                "id": SOURCE_FINDMY, "kind": "findmy", "name": (f or {}).get("device_name") or "iPhone",
+                "ready": bool(f) and f.get("state") == "ok", "encrypted": False, "setup": bool(f),
+                "last": (self.last.get(mid) or {}).get("tst") if self.source_of(m) == SOURCE_FINDMY else None,
+            })
         st = self.hass.states.get(m.get("person") or "")
         used = {self.source_of(o): oid for oid, o in self.members.items() if oid != mid}
         for trk in (st.attributes.get("device_trackers", []) if st else []):
