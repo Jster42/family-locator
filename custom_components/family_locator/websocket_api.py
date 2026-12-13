@@ -22,7 +22,7 @@ def _fl(hass: HomeAssistant):
 def async_register_websocket(hass: HomeAssistant) -> None:
     for cmd in (
         ws_members, ws_track, ws_driving, ws_add, ws_update, ws_remove, ws_invite, ws_revoke, ws_watch,
-        ws_access_list, ws_access_set, ws_hidden_set, ws_sources, ws_set_source, ws_findmy_link, ws_findmy_stop,
+        ws_access_list, ws_access_set, ws_hidden_set, ws_things_set, ws_sources, ws_set_source, ws_findmy_link, ws_findmy_stop,
     ):
         websocket_api.async_register_command(hass, cmd)
 
@@ -48,6 +48,7 @@ def ws_members(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
         "admin": bool(user and user.is_admin),
         "me": access.perms_for(fl, user),
         "hidden": sorted(fl.data.get("hidden", [])),
+        "things": fl.data.get("things", []),
     })
 
 
@@ -253,6 +254,35 @@ async def ws_hidden_set(hass: HomeAssistant, connection, msg: dict[str, Any]) ->
     fl.data["hidden"] = sorted(hidden)
     await fl.async_save()
     connection.send_result(msg["id"], {"hidden": fl.data["hidden"]})
+
+
+THING_KINDS = ("car", "keys", "bag", "pet", "bike", "tag")
+
+
+@websocket_api.websocket_command({
+    vol.Required("type"): "family_locator/things/set",
+    vol.Required("things"): [vol.Schema({
+        vol.Required("entity_id"): vol.Match(r"^device_tracker\.[a-z0-9_]+$"),
+        vol.Required("name"): vol.All(str, vol.Length(min=1, max=40)),
+        vol.Optional("kind", default="tag"): vol.In(THING_KINDS),
+    })],
+})
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_things_set(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
+    """Tags and trackers on the family map: a Tile on the keys, an AirTag in a bag, the car (#15, #25)."""
+    fl = _fl(hass)
+    if fl is None:
+        return _not_ready(connection, msg)
+    seen, out = set(), []
+    for t in msg["things"]:
+        if t["entity_id"] in seen:
+            continue
+        seen.add(t["entity_id"])
+        out.append({"entity_id": t["entity_id"], "name": t["name"].strip(), "kind": t.get("kind", "tag")})
+    fl.data["things"] = out
+    await fl.async_save()
+    connection.send_result(msg["id"], {"things": out})
 
 
 # Per-person location source. Idea from Family Map by woody4165 (github.com/VicB3C/family-map).

@@ -1,6 +1,47 @@
 # Changelog
 
-## 0.6.1
+## 0.7.0
+**A ⋮ menu keeps the screen tidy.** The new ⋮ button at the top of the card opens Settings, Troubleshooting and
+What's new.
+
+- **Settings, just for you.** Each login picks its own: **Units** (Automatic, Miles and mph, or Kilometres and km/h;
+  Automatic uses your Home Assistant's units), clock (12 or 24 hours), language, map style, and who the map opens on.
+  They're saved to your Home Assistant login, so they follow you to every phone and computer. (#24, thanks
+  @richsimpson)
+- **Troubleshooting inside the card.** It checks your own family first (phones not connected or not reporting,
+  iPhones that should get a new setup link, Find My sign-ins that expired, your phone missing for alerts, an update
+  waiting) and says exactly what to tap. Then common problems, a list of what was fixed in every earlier version, and
+  a link to the full guide.
+- **What's new** shows the version you have, whether a newer one is out (from Home Assistant's own update check, no
+  extra internet calls), and what's in this release.
+- **Show all movement** (Settings): draws every saved point as a line, not just trips, so you can retrace a walk around
+  a park or a mall. Driving and walking get their own colours (pick your own), walking lines have a dark edge so they
+  show on any map, and a From/To picker looks back at any time. No extra battery use. (#32, thanks @poetmike)
+- **Alerts for several people at once.** Pick everyone an alert is about in one go, and choose **Arrives at or leaves a
+  place** to cover both in one alert. Alerts for several people name whoever it was. Tapping an alert now opens the
+  dashboard it was made on (it used to open `/mobile-dashboard`). (#25, thanks @cjhofer1979)
+- **Tags and trackers on the map.** Phones → **+ Add a tag or tracker** puts anything Home Assistant already tracks on
+  the family map with its own name and icon: a Tile on the keys, an AirTag or SmartTag shared into Home Assistant, the
+  car, a GPS tracker. They're marked as less up to date than a phone. (#15, #25, thanks @TurboNikko)
+- **Status says what's really happening.** The People list, the pins and the live view now use the same rule, so
+  they agree: **Driving**, **Walking** (also when someone gets out of the car), **Stopped**, the saved place, or the
+  name of the place they're at. The status sensor no longer stays on "Driving" for minutes after a stop.
+- **An address for everyone**, also when they're in a saved place and for trackers without the Home Assistant app.
+  The Home Assistant app's address is used from whichever of the person's trackers has one, and iPhone addresses
+  are written on one line with commas. (#20, thanks @HQOFIQ)
+- **Open on one person.** Card option `focus: person.leo`, a link ending in `?person=leo`, or Settings → Open on.
+  (#30, thanks @JunpeiIchiban)
+- **iPhones follow drives more closely.** New setup links include a `+follow` region, so iPhones report about every
+  35 seconds while driving instead of minutes apart. iPhones set up earlier: Phones → the person → **New phone**
+  (Troubleshooting points them out). (#27, thanks @bgriffis-griffenium)
+- **iPhones no longer get "command_update_sensors" notices** when they go quiet: they get Apple's silent location
+  request instead. (#22, #31, thanks @xgfreon and @Xento)
+- **Encrypted iPhones now switch to live tracking.** Replies to encrypting phones were wrapped in a list, so OwnTracks
+  on iPhone ignored every command, including the switch to Move mode while driving. (#28, #29, thanks @wandr247;
+  this is very likely the "no live view" in #23)
+- **Driving reports** for each person: drives, speeding, hard braking and rapid acceleration. (#26, thanks
+  @bgriffis-griffenium)
+- **Crash alert test**: the full YAML in the README, a person picker and a clear error. (#21, thanks @lewisfab)
 - **Turkish.** The card, the phone setup page, crash alerts and the integration's settings are now in Turkish.
   (Thanks @erhanmete for asking, #16)
 - **Find My in every language.** The Find My screens and messages from 0.6.0 are translated into all 13 languages,
@@ -10,6 +51,9 @@
   setup links, phones that stop reporting, jumpy locations, alerts and the crash check, iPhone Find My, the map card,
   units (mph or km/h) and language, and privacy, with a link from the top of the README.
 - Fixed a test that read a phone's encryption key before any setup link had made one.
+- **ZeroTier**: a section in the remote access guide. (#18, thanks @AndriesMuylaert)
+- New text in 0.7.0 is translated for the menu, Settings and form labels; the longer help text is English in other
+  languages for now.
 
 ## 0.6.0
 - **iPhones with Find My.** An iPhone can be located through Apple's Find My, either as a **backup for OwnTracks**

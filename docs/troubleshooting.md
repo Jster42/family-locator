@@ -1,5 +1,8 @@
 # Troubleshooting and setup help
 
+**In the card:** tap **⋮ → Troubleshooting**. It checks your own family's phones first and says exactly what to tap,
+then lists common problems and everything fixed in earlier versions.
+
 Find your problem below. Each answer starts with the most likely fix. If nothing here helps, see
 [Still stuck?](#still-stuck) at the bottom.
 
@@ -85,6 +88,7 @@ trips so far are kept.
   **Always** with **Precise Location** on, and avoid Low Power Mode.
 - **Parked for a long time:** Family Locator asks their Home Assistant app whether the phone is on. Without that
   app on their phone, it waits 12 hours before saying "No signal".
+- **iPhone set up before 0.7.0:** send a new setup link once (Phones → New phone).
 - **iPhone with Find My set up as a backup:** they stay on the map through Find My, and get a reminder to reopen
   OwnTracks. See [iPhone Find My](#iphone-find-my).
 
@@ -120,6 +124,16 @@ the Home Assistant app → **Settings → Companion app → Manage sensors**, an
 Indoors the phone may only have Wi-Fi or cell-tower location. It sharpens once they move or go outside. On
 iPhone, check **Precise Location** is on for OwnTracks. People located by Google Maps, Find My or another tracker
 are less exact than OwnTracks; the person's row says which source they use.
+
+### Live view doesn't move while they drive (iPhone)
+Their phone has to switch to live tracking while driving. 0.7.0 fixed two things that stopped iPhones doing that:
+encrypted iPhones ignored the switch, and iPhones only reported every few minutes. Update to 0.7.0, then send each
+iPhone a new setup link once: **Phones → the person → New phone**. **⋮ → Troubleshooting** lists the iPhones that still
+need it.
+
+### I want to see every place they walked, not just trips
+**⋮ → Settings → Show all movement**. Then tap the person: every saved point is drawn as a line, driving and walking in
+their own colours, and **From / To** picks any time to look back at.
 
 ### Trip lines look wrong
 Trip lines follow roads using the free OSRM service. If it's busy, lines are drawn as recorded and fixed on the
@@ -221,7 +235,10 @@ may be busy; switch to **Map** and back later.
 ## Units and language
 
 ### Speeds show mph and I want km/h (or the other way round)
-Family Locator follows your Home Assistant unit system. Set **Settings → System → General → Unit system** to
+Easiest: in the card tap **⋮ → Settings → Units** and pick **Miles and mph** or **Kilometres and km/h**. It's just for
+your login, so your Home Assistant can stay metric (or US) for everything else.
+
+By default (**Automatic**) Family Locator follows your Home Assistant unit system. Set **Settings → System → General → Unit system** to
 **Metric** for km/h and km, or **US customary** for mph and miles, and refresh the page. To change only the card,
 edit it and add:
 

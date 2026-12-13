@@ -62,6 +62,21 @@ Tailscale gives Home Assistant a private **https://** address like `https://home
 
 > A plain VPN to your home network with an address like `http://192.168.1.50:8123` won't work: Family Locator needs an **https://** address.
 
+## Option 4: ZeroTier (a VPN, like Tailscale "serve")
+
+ZeroTier puts your phones and Home Assistant on one private network (Home Assistant has a **ZeroTier One** app). It
+works for Family Locator, with two conditions:
+
+- **Every family phone needs the ZeroTier app installed and connected all the time**, like Tailscale "serve". If it's
+  off, the phone saves its locations and sends them when ZeroTier reconnects.
+- **Family Locator needs an https:// address.** ZeroTier gives Home Assistant a private IP (for example
+  `10.147.17.5`), which only works over plain http. Put a certificate in front of it: for example, a reverse proxy app
+  (Nginx Proxy Manager or Caddy) with a domain name that points at the ZeroTier address and a certificate from a DNS
+  challenge (Let's Encrypt). Then set that https address as the **Internet** URL under Settings → System → Network.
+
+If that's more than you want to set up, Tailscale's "funnel" (no app on the phones) or Home Assistant Cloud is simpler.
+(#18)
+
 ---
 
 ## Other setups

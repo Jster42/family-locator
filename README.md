@@ -119,6 +119,7 @@ layout: auto            # auto: map on top with lists underneath when the card i
                         #   side by side when wider; or stacked / side to always use one
 units: auto             # auto (follows Home Assistant), metric (km/h, km) or imperial (mph, miles)
 language: auto          # auto (each user's Home Assistant language) or de, es, fr, it, nl, pt, pl, sv, da, nb, fi, cs, tr, en
+focus: person.leo       # open on one person instead of everyone (a link ending in ?person=leo does the same)
 exclude:                # people never shown on this card
   - person.mqtt
 trackers:               # other trackers to show on the map, e.g. Traccar or a car tracker
@@ -264,7 +265,23 @@ Both are admin-only when a person runs them from the dashboard; automations and 
 
 Each person also gets a `device_tracker.family_locator_<name>` entity (with status, speed, battery, drive time home and more), a phone battery sensor and a status sensor (`sensor.family_locator_<name>_status`). You can use them anywhere in Home Assistant.
 
-Speeds and distances follow your Home Assistant unit system (**Settings → System → General**), so metric homes see km/h and km.
+Speeds and distances follow your Home Assistant unit system (**Settings → System → General**), so metric homes see km/h and km. Anyone can change that just for themselves in the card: **⋮ → Settings → Units**.
+
+### The ⋮ menu
+
+The ⋮ button at the top of the card keeps everything else off the main screen:
+
+- **Settings** (just for you, saved to your login so they follow you to every device): units, show all movement and its
+  colours, who the map opens on, map style, 12- or 24-hour clock, language.
+- **Troubleshooting**: checks your own family's phones and says what to tap to fix anything it finds, then common
+  problems, everything fixed in earlier versions, and a link to the [full guide](docs/troubleshooting.md).
+- **What's new**: the version you have, whether an update is out, and what's in this release.
+
+### Tags and trackers
+
+Phones → **+ Add a tag or tracker** puts anything Home Assistant already tracks on the family map with its own name and
+icon: a Tile on the keys, an AirTag or SmartTag shared into Home Assistant, the car, a GPS tracker. Tags only update
+when a phone with their app passes nearby, so they can be minutes or hours behind.
 
 ## Troubleshooting
 

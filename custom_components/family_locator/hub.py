@@ -167,6 +167,7 @@ class FamilyLocator:
                 "invites": stored.get("invites", {}),
                 "access": stored.get("access", {}),
                 "hidden": stored.get("hidden", []),  # people an admin hid from the map (e.g. an mqtt login)
+                "things": stored.get("things", []),  # tags and trackers shown on the map: Tile, AirTag, a car (#15, #25)
             }
             if "access" not in stored:
                 # Upgrading from a version without permissions: nobody loses anything they could do before.
@@ -623,6 +624,7 @@ class FamilyLocator:
         # A fresh end-to-end key with every link. It travels only in the link's #fragment, which
         # browsers never send to a server, so no relay (Nabu Casa, Cloudflare) ever sees it.
         m["enc_key"] = new_key()
+        m["cfg_ver"] = 2  # 0.7.0 setup links (iPhone +follow region); the card suggests a new link for older ones
         m["enc_on"] = False
         token = secrets.token_urlsafe(18)
         inv = {"member": mid, "created": int(time.time()), "expires": int(time.time() + hours * 3600), "used": False}
@@ -1056,6 +1058,7 @@ class FamilyLocator:
             "source": self.source_of(m),
             "source_kind": m.get("source_kind") or "owntracks",
             "findmy": self.findmy.info(mid) if self.findmy else None,
+            "cfg_ver": m.get("cfg_ver", 1),
             **self.status(mid),
         }
         if p:
