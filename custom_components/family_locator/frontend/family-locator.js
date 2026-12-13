@@ -2976,7 +2976,11 @@
       const stop = this._confirm === 'fms:' + m.id;
       if (!f || !f.set) {
         if ((m.source_kind || 'owntracks') !== 'owntracks') return '';
-        return `<button class="btn small ghost" data-act="fm-link" data-mode="backup" data-id="${esc(m.id)}">${f && f.link_pending ? tr('New Find My link') : tr('Add Find My backup')}</button>`;
+        // A link that was never used can be cancelled (it used to wait out its 24 hours).
+        const cancel = f && f.link_pending ? `<button class="btn small ghost danger" data-act="fm-stop" data-id="${esc(m.id)}">${stop ? tr('Tap again') : tr('Cancel Find My link')}</button>` : '';
+        // Find My only locates iPhones: no backup offer for a phone that told us it's Android.
+        if (m.platform === 'android') return cancel;
+        return `<button class="btn small ghost" data-act="fm-link" data-mode="backup" data-id="${esc(m.id)}">${f && f.link_pending ? tr('New Find My link') : tr('Add Find My backup')}</button>${cancel}`;
       }
       return `${f.state === 'reauth' ? `<button class="btn small" data-act="fm-link" data-mode="${f.only ? 'only' : 'backup'}" data-id="${esc(m.id)}">${tr('Reconnect Find My')}</button>` : ''}
         <button class="btn small ghost danger" data-act="fm-stop" data-id="${esc(m.id)}">${stop ? tr('Tap again') : tr('Stop Find My')}</button>`;
