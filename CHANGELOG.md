@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.1
+- **See a drive from the driving report on the map.** Tap any drive in a person's driving report: the map comes
+  into view with that drive's route, where it started and ended, and a marker everywhere a hard brake (red), rapid
+  acceleration (red) or speeding (orange) happened. Tap a marker to see what it was, how fast, and when. Back
+  returns to the whole report. Before, tapping a drive did nothing.
+
 ## 0.7.0
 **A ⋮ menu keeps the screen tidy.** The new ⋮ button at the top of the card opens Settings, Troubleshooting and
 What's new.
