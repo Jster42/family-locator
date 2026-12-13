@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.6.1
+- **Turkish.** The card, the phone setup page, crash alerts and the integration's settings are now in Turkish.
+  (Thanks @erhanmete for asking, #16)
+- **Find My in every language.** The Find My screens and messages from 0.6.0 are translated into all 13 languages,
+  using Apple's own local name for Find My (Wo ist?, Buscar, Localiser, Dov'è, Zoek mijn, Encontrar, Znajdź, Hitta,
+  Find, Finn, Etsi, Najít, Bul). The driving report title is translated too.
+- **Troubleshooting and setup guide.** [docs/troubleshooting.md](docs/troubleshooting.md) now covers installing,
+  setup links, phones that stop reporting, jumpy locations, alerts and the crash check, iPhone Find My, the map card,
+  units (mph or km/h) and language, and privacy, with a link from the top of the README.
+- Fixed a test that read a phone's encryption key before any setup link had made one.
+
 ## 0.6.0
 - **iPhones with Find My.** An iPhone can be located through Apple's Find My, either as a **backup for OwnTracks**
   (recommended) or as the person's **only** source. Find My keeps working even if someone closes all their apps.

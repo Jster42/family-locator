@@ -4,6 +4,8 @@
 
 Free and open source. Works with **iPhone and Android** through the free [OwnTracks](https://owntracks.org) app.
 
+**Setting up, or something not working?** The **[troubleshooting and setup guide](docs/troubleshooting.md)** covers setup links, phones that stop reporting, jumpy locations, alerts, iPhone Find My, units and language.
+
 <p align="center">
   <img src="images/hero.jpg" width="49%" alt="Family Locator overview">
   <img src="images/security.jpg" width="49%" alt="Family Locator security">
@@ -115,7 +117,7 @@ map_only: false         # true: just the map, full screen (great on a phone); ad
 layout: auto            # auto: map on top with lists underneath when the card is narrower than 700 px,
                         #   side by side when wider; or stacked / side to always use one
 units: auto             # auto (follows Home Assistant), metric (km/h, km) or imperial (mph, miles)
-language: auto          # auto (each user's Home Assistant language) or de, es, fr, it, nl, pt, pl, sv, da, nb, fi, cs, en
+language: auto          # auto (each user's Home Assistant language) or de, es, fr, it, nl, pt, pl, sv, da, nb, fi, cs, tr, en
 exclude:                # people never shown on this card
   - person.mqtt
 trackers:               # other trackers to show on the map, e.g. Traccar or a car tracker
@@ -265,11 +267,13 @@ Speeds and distances follow your Home Assistant unit system (**Settings → Syst
 
 ## Troubleshooting
 
-See **[docs/troubleshooting.md](docs/troubleshooting.md)**. The most common fixes:
+See the **[troubleshooting and setup guide](docs/troubleshooting.md)**. The most common fixes:
 
 - **Android says "External configuration loading is disabled":** turn on OwnTracks → Preferences → Remote Control → Allow external configuration, then tap the link again.
 - **Someone jumps between two spots on the map:** they still have a second tracker, usually the Home Assistant app's location sharing. Turn off that app's location sensors, or remove that tracker from their Home Assistant person.
 - **iPhone updates are slow:** don't swipe OwnTracks closed, keep Background App Refresh on, and avoid Low Power Mode.
+- **Android stops reporting:** set OwnTracks battery use to **Unrestricted**.
+- **The card doesn't show or looks old after an update:** refresh the page, or in the phone app use Settings → Companion app → Reset frontend cache.
 
 ## Map services used
 
@@ -281,7 +285,7 @@ The map library (MapLibre) ships with the integration. The map uses free public 
   OwnTracks) come from **Family Map** by [@woody4165](https://github.com/woody4165), a project derived from
   Family Locator. Thank you for the idea, the approach and the collaboration!
 - Thanks to everyone who reported issues and suggested features: @iacsha, @rainman149, @HQOFIQ, @whistleon,
-  @richsimpson, @xgfreon and more.
+  @richsimpson, @xgfreon, @erhanmete (Turkish) and more.
 
 ## License
 

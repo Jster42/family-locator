@@ -11,7 +11,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.setup import async_setup_component
 
 from custom_components.family_locator.const import DOMAIN
-from custom_components.family_locator.crypto import decrypt_payload, encrypt_payload
+from custom_components.family_locator.crypto import decrypt_payload, encrypt_payload, new_key
 
 
 async def _setup(hass: HomeAssistant):
@@ -43,6 +43,8 @@ async def test_encrypted_reply_is_a_single_object_with_friends_inside(hass):
     now = int(time.time())
     await fl._add_point(bo["id"], {"lat": 41.0, "lon": -82.0, "tst": now})
 
+    # A key comes with a setup link; make one the way async_create_invite does.
+    fl.members[ann["id"]]["enc_key"] = new_key()
     key = fl.members[ann["id"]]["enc_key"]
     loc = [{"_type": "location", "lat": 41.1, "lon": -82.1, "tst": now}]
     body = [{"_type": "encrypted", "data": encrypt_payload(key, json.dumps(loc))}]

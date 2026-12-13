@@ -1,4 +1,4 @@
-// Family Locator card v2.15.0  https://github.com/hurrell87/family-locator
+// Family Locator card v2.15.1  https://github.com/hurrell87/family-locator
 // custom:people-map-card -> live family map (Map / Satellite / 3D), trips, alerts, saved places, phones
 (() => {
   const ML_VER = '4.7.1';
@@ -19,7 +19,7 @@
   // Translations: the English text is the key; other languages are loaded from i18n/<code>.json.
   // Placeholders like {name} are filled in after translating. Missing phrases fall back to English.
   const I18N = { lang: 'en', dict: {}, loading: null };
-  const LANGS = ['de', 'es', 'fr', 'it', 'nl', 'pt', 'pl', 'sv', 'da', 'nb', 'fi', 'cs'];
+  const LANGS = ['de', 'es', 'fr', 'it', 'nl', 'pt', 'pl', 'sv', 'da', 'nb', 'fi', 'cs', 'tr'];
   const tr = (s, v) => {
     let r = I18N.dict[s] || s;
     if (v) r = r.replace(/\{(\w+)\}/g, (m, k) => (v[k] != null ? v[k] : m));
