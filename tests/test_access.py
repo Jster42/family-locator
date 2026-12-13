@@ -256,3 +256,16 @@ async def test_unknown_member_says_so(hass, family):
 
     with pytest.raises(ServiceValidationError, match="mom"):
         await hass.services.async_call(DOMAIN, "test_crash_alert", {"member": "Mom"}, blocking=True)
+
+
+async def test_setup_config_has_a_follow_region(hass, family):
+    """The phone config includes a +follow region with a radius, so iPhone drives report every ~35 s."""
+    fl, _kid = family
+    m = next(iter(fl.members.values()))
+    cfg = fl.owntracks_config(m, "https://example.com/hook")
+    follow = [w for w in cfg["waypoints"] if w["desc"] == "+follow"]
+    assert len(follow) == 1
+    assert follow[0]["rad"] >= 100
+    assert follow[0]["lat"] == hass.config.latitude and follow[0]["lon"] == hass.config.longitude
+    tsts = [w["tst"] for w in cfg["waypoints"]]
+    assert len(tsts) == len(set(tsts))      # OwnTracks keys waypoints by tst

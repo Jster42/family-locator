@@ -89,6 +89,14 @@ SIGNIFICANT_CFG = {
     "locatorInterval": 120,       # Android: fix every 2 min (balanced power)
     "locatorDisplacement": 50,
 }
+# iPhone only gives OwnTracks a "move" fix every few minutes while you drive, because
+# iOS wakes the app only on a significant change. A region named "+follow" is moved by
+# OwnTracks to wherever the phone is, so leaving it keeps waking the app: on a real
+# drive this took the gap between points from 4-6 minutes to about 35 seconds. The radius
+# matters: with none (or a tiny one) it never fires. ~100 m is the smallest iOS honours reliably.
+FOLLOW_REGION = "+follow"
+FOLLOW_RADIUS_M = 100
+
 MOVE_CFG = {
     "monitoring": MODE_MOVE,
     "moveModeLocatorInterval": 2,   # Android: GPS fix every 2 s (fine enough to tell a crash from braking)
@@ -686,6 +694,14 @@ class FamilyLocator:
                 "rad": int(st.attributes.get("radius", 100)),
                 "tst": 1_700_000_000 + (zlib.crc32(st.entity_id.encode()) % 10_000_000),
             })
+        # The follow region is placed at home to begin with; OwnTracks re-centres it on the phone.
+        out.append({
+            "_type": "waypoint",
+            "desc": FOLLOW_REGION,
+            "lat": self.hass.config.latitude, "lon": self.hass.config.longitude,
+            "rad": FOLLOW_RADIUS_M,
+            "tst": 1_700_000_000 + (zlib.crc32(FOLLOW_REGION.encode()) % 10_000_000),
+        })
         return out
 
     def owntracks_config(self, m: dict[str, Any], url: str) -> dict[str, Any]:

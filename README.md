@@ -61,6 +61,7 @@ The full details, including which free map services see which coordinates, are i
 - **While driving:** the phone sends a GPS fix every few seconds (OwnTracks "Move" mode). Speed, heading and the trip line update live.
 - **While parked:** it switches to a battery-saving mode and only reports when the phone moves.
 - **Switching modes is automatic.** Leaving a saved place or picking up speed turns live tracking on. Stopping for a few minutes turns it off. When you follow someone on the map, their phone goes live for 15 minutes.
+- **A `+follow` region keeps drives detailed on iPhone.** The setup link includes an OwnTracks region named `+follow` with a 100 m radius. OwnTracks re-centres it on the phone as you move, which keeps waking the app: on a test highway drive, points came about every 35 seconds instead of every 4-6 minutes. Phones set up before this need the region added by hand (a region named `+follow`, radius about 100 m).
 - **Trips are matched to real roads**, except where nobody drives on a road (off-road, trails, shortcuts across a field).
 - **iPhone and Android use the same accuracy settings.**
 
