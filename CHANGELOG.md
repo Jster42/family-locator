@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.3
+- **Find the drives with the events you're looking for.** In a driving report, tapping **Speeding**, **Hard braking**
+  or **Rapid accel** now also filters the drives underneath to only the ones that had that event, with that event
+  highlighted on each drive. A line above the list says how many there are, with **Show all drives** to go back
+  (or tap **All drives**).
+
 ## 0.7.2
 - **No more "No signal" after every drive.** In live mode OwnTracks only reports after the phone moves, so a parked
   phone went quiet and showed No signal about two minutes after arriving, until it moved again. Now a phone that
