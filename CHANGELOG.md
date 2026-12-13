@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.7.1
+- **Set your family's speeding speed in the card.** ⋮ → Settings → **Speeding starts at**: one family can flag 70 mph,
+  another 80 mph (the default). Admins change it; everyone else sees it. It applies to speeding alerts straight
+  away and to driving reports, older weeks included, without restarting anything. Shown in mph or km/h, whichever
+  you use. **How speeding is checked** explains it underneath: speed comes from each phone's GPS, 10+ seconds at or
+  over the speed counts, there are no road speed limits, and only drives count.
+- **New "Is speeding" alert.** Alerts → New alert → Is speeding, for one person or several: one notification per
+  stretch of speeding, with how fast they were going.
+- Expanded sections in Settings and Troubleshooting no longer snap closed when someone's location updates.
+- **See a drive from the driving report on the map.** Tap any drive in a person's driving report: the map comes
+  into view with that drive's route, where it started and ended, and a marker everywhere a hard brake (red), rapid
+  acceleration (red) or speeding (orange) happened. Tap a marker to see what it was, how fast, and when. Back
+  returns to the whole report. Before, tapping a drive did nothing.
+
 ## 0.7.0
 **A ⋮ menu keeps the screen tidy.** The new ⋮ button at the top of the card opens Settings, Troubleshooting and
 What's new.
