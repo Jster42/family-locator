@@ -1418,7 +1418,8 @@
       } else {
         for (const pid of shown) {
           const a = h.states[pid] && h.states[pid].attributes;
-          if (a && a.latitude != null) add(a.longitude, a.latitude);
+          const rgOn = this._range && this._range.pid === pid && this._hist[pid] && this._hist[pid].pts && this._hist[pid].pts.length;
+          if (a && a.latitude != null && !rgOn) add(a.longitude, a.latitude);   // a picked time: fit that time's path, not where they are now
           if (this._person) {
             const rec = this._hist[pid];
             (rec && rec.pts ? rec.pts : []).forEach((p) => add(p.lon, p.lat));
@@ -1601,7 +1602,7 @@
         if (this._hist[pid] !== rec) return;
         this._sig = '';
         this._update();
-        this._draw(false);
+        this._draw(!!(this._range && this._range.pid === pid && this._person === pid));
       });
     }
 
@@ -3018,7 +3019,7 @@
         html += `<div class="rangebox"><div class="sec">${tr('All movement')}</div>
           <div class="hint">${tr('Every saved point is drawn on the map: driving and walking in their own colours. Pick a time to look back at.')}</div>
           <div class="rg"><label>${tr('From')}<input type="datetime-local" name="rgfrom" value="${loc(f)}"></label><label>${tr('To')}<input type="datetime-local" name="rgto" value="${loc(t)}"></label></div>
-          <div class="row"><button class="btn small" data-act="range-show">${tr('Show this time')}</button>${rg ? `<button class="btn small ghost" data-act="range-clear">${tr('Back to {range}', { range })}</button>` : ''}</div>
+          <div class="row"><button class="btn small" data-act="range-show">${tr('Show this time')}</button>${rg ? `<button class="btn small ghost" data-act="range-clear">${tr('Back to {range}', { range: tr({ 24: 'last 24 hours', 72: 'last 3 days', 168: 'last 7 days' }[this._hours] || 'last 24 hours') })}</button>` : ''}</div>
           <div class="legend"><span><i style="background:${esc(PREF.cDrive)}"></i>${tr('Driving')}</span><span><i style="background:${esc(PREF.cWalk)};box-shadow:0 0 0 2px #07101d inset"></i>${tr('Walking')}</span></div></div>`;
       }
       if (!this._trk(pid)) return html + `<div class="empty">${tr("No phone is sharing {name}'s location, so there are no trips yet.", { name: esc(first) })}${this._isAdmin() ? ' ' + tr("Send them a setup link from the Phones section, or if this isn't someone you track, tap Hide from map.") : ''}</div>`;

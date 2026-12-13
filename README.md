@@ -11,7 +11,12 @@ Free and open source. Works with **iPhone and Android** through the free [OwnTra
   <img src="images/security.jpg" width="49%" alt="Family Locator security">
 </p>
 
-> The family, town and map in every screenshot are made up for the demo.
+<p align="center">
+  <a href="images/family-locator-demo.mp4"><img src="images/demo-preview.gif" width="80%" alt="Family Locator demo video"></a><br>
+  <sub>▶ <a href="images/family-locator-demo.mp4">Watch the 1-minute demo</a> · <a href="images/family-locator-demo-vertical.mp4">vertical version for phones</a></sub>
+</p>
+
+> The family, town and map in every screenshot and video are made up for the demo.
 
 ---
 
@@ -31,6 +36,9 @@ Free and open source. Works with **iPhone and Android** through the free [OwnTra
 | 👶 **Kid accounts** | Kids are tracked but can't change settings or receive the parents' safety alerts. |
 | 🔐 **Permissions per login** | Choose who each login can see, whether they see trip history, and whether they can follow someone live. |
 | 🔗 **2-minute setup** | Send a one-time link. They install OwnTracks and tap Connect. |
+| 🏷️ **Tags and trackers** | Car keys, a backpack or the family car on the same map: any Tile, AirTag, SmartTag or car tracker Home Assistant already sees. |
+| 👣 **Retrace steps** | Turn on "Show all movement" to see every saved point as a line, walks included, for any day and time you pick. |
+| ⚙️ **Your own settings** | The ⋮ menu has settings just for you (miles or kilometres, clock, language, map style, who the map opens on), a check of your family's phones, and what's new. |
 | 🔒 **End-to-end encrypted** | Each location is encrypted on the phone and can only be unlocked by your Home Assistant. |
 
 <p align="center">
@@ -39,9 +47,14 @@ Free and open source. Works with **iPhone and Android** through the free [OwnTra
   <img src="images/alerts.jpg" width="32%" alt="Smart alerts">
 </p>
 <p align="center">
+  <img src="images/menu.jpg" width="32%" alt="The ⋮ menu">
+  <img src="images/retrace.jpg" width="32%" alt="Retrace steps">
+  <img src="images/tags.jpg" width="32%" alt="Tags and trackers">
+</p>
+<p align="center">
   <img src="images/crash.jpg" width="32%" alt="Crash check">
+  <img src="images/findmy.jpg" width="32%" alt="iPhone Find My backup">
   <img src="images/setup.jpg" width="32%" alt="Easy setup">
-  <img src="images/security.jpg" width="32%" alt="Security">
 </p>
 
 ## How private is it?
