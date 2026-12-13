@@ -14,9 +14,11 @@ from .const import (
     CONF_CRASH_CHECK,
     CONF_MOVE_SPEED_MPH,
     CONF_RETENTION_DAYS,
+    CONF_SPEEDING_MPH,
     DEFAULT_CRASH_CHECK,
     DEFAULT_MOVE_SPEED_MPH,
     DEFAULT_RETENTION_DAYS,
+    DEFAULT_SPEEDING_MPH,
     DOMAIN,
 )
 
@@ -75,5 +77,7 @@ class FamilyLocatorOptions(OptionsFlow):
                 vol.Required(CONF_MOVE_SPEED_MPH, default=o.get(CONF_MOVE_SPEED_MPH, DEFAULT_MOVE_SPEED_MPH)):
                     vol.All(vol.Coerce(int), vol.Range(min=3, max=60)),
                 vol.Required(CONF_CRASH_CHECK, default=o.get(CONF_CRASH_CHECK, DEFAULT_CRASH_CHECK)): bool,
+                vol.Required(CONF_SPEEDING_MPH, default=o.get(CONF_SPEEDING_MPH, DEFAULT_SPEEDING_MPH)):
+                    vol.All(vol.Coerce(int), vol.Range(min=30, max=120)),
             }),
         )

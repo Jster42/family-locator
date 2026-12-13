@@ -21,7 +21,7 @@ def _fl(hass: HomeAssistant):
 @callback
 def async_register_websocket(hass: HomeAssistant) -> None:
     for cmd in (
-        ws_members, ws_track, ws_add, ws_update, ws_remove, ws_invite, ws_revoke, ws_watch,
+        ws_members, ws_track, ws_driving, ws_add, ws_update, ws_remove, ws_invite, ws_revoke, ws_watch,
         ws_access_list, ws_access_set, ws_hidden_set, ws_sources, ws_set_source, ws_findmy_link, ws_findmy_stop,
     ):
         websocket_api.async_register_command(hass, cmd)
@@ -70,6 +70,25 @@ async def ws_track(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None
         "fields": ["tst", "lat", "lon", "acc", "vel", "alt", "cog", "batt", "bs", "conn", "trig", "received", "backfilled"],
         "points": rows,
     })
+
+
+@websocket_api.websocket_command({
+    vol.Required("type"): "family_locator/driving_report",
+    vol.Required("member"): str,
+    vol.Optional("weeks", default=4): vol.All(vol.Coerce(int), vol.Range(1, 12)),
+})
+@websocket_api.async_response
+async def ws_driving(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
+    """Weekly driving report: totals, drives and events per week (see driving.py).
+
+    Built from location history, so it follows the same permission as the trip history.
+    """
+    fl = _fl(hass)
+    if fl is None or msg["member"] not in fl.members:
+        return connection.send_error(msg["id"], "not_found", "Unknown member")
+    if not access.can_history(fl, connection.user, msg["member"]):
+        return _not_allowed(connection, msg)
+    connection.send_result(msg["id"], await fl.async_driving_report(msg["member"], msg["weeks"]))
 
 
 @websocket_api.websocket_command({

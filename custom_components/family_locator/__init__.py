@@ -21,7 +21,7 @@ from .const import DOMAIN, WATCH_DEFAULT_MINUTES
 from .hub import FamilyLocator
 from .websocket_api import async_register_websocket
 
-PLATFORMS = [Platform.DEVICE_TRACKER, Platform.SENSOR]
+PLATFORMS = [Platform.BINARY_SENSOR, Platform.DEVICE_TRACKER, Platform.SENSOR]
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
 # The map card ships inside the integration and loads on every dashboard by itself:

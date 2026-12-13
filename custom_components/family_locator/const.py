@@ -12,9 +12,16 @@ SIGNAL_MEMBER_ADDED = "family_locator_member_added"
 CONF_RETENTION_DAYS = "retention_days"
 CONF_MOVE_SPEED_MPH = "move_speed_mph"
 CONF_CRASH_CHECK = "crash_check"
+CONF_SPEEDING_MPH = "speeding_mph"
 DEFAULT_RETENTION_DAYS = 90
 DEFAULT_MOVE_SPEED_MPH = 15
 DEFAULT_CRASH_CHECK = True
+DEFAULT_SPEEDING_MPH = 80
+
+# Driving reports (driving.py). Fired once per speeding episode / hard brake / rapid launch.
+EVENT_DRIVING = "family_locator_driving_event"
+DRIVING_MPH = 15            # moving this fast in the last few minutes = driving
+STATS_EVERY_SECONDS = 600   # recompute this week's driving totals at most this often
 
 INVITE_HOURS = 24
 STOP_MINUTES = 4            # below walking speed this long -> back to battery-saver

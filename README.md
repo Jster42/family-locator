@@ -200,11 +200,50 @@ To test it on one phone (nobody else is alerted): **Developer tools → Actions*
 
 > ⚠️ The crash check is a helpful extra, not an emergency service. It depends on the phone's GPS, battery and signal. Always call emergency services directly in an emergency.
 
+## Driving reports
+
+Tap someone on the map, then **Driving report** (or the steering-wheel button next to their phone under **Phones**). Like Life360's driving screen, you get:
+- **This week:** miles and top speed.
+- **Week picker:** the last four weeks; weeks start on Monday.
+- **Tiles with a trend against the week before:** all drives, speeding, hard braking and rapid acceleration.
+- **A four-week bar chart:** tap a tile to switch what it counts.
+- **Every drive, day by day:** where it started and ended, miles, minutes, top speed and any events.
+
+How it decides (all from the speed the phone reports, see [driving.py](custom_components/family_locator/driving.py)):
+- **Drive:** movement between stops of 8+ minutes. It must cover 0.25 mi and reach 15 mph, so walks don't count.
+- **Speeding:** at or over the speeding speed (default **80 mph**, change it in Settings) for 10+ seconds. One event per stretch.
+- **Hard braking:** losing about 10 mph in a second (0.45 g) from 15 mph or more. Crash-level stops are left to the crash check.
+- **Rapid acceleration:** gaining speed at 0.40 g or more.
+
+Events are most complete on drives tracked live, which is what phones switch to when driving. There's no "distracted driving": OwnTracks has no phone-use data.
+
+**Alerts:** each event fires `family_locator_driving_event` with `member`, `name`, `person`, `kind` (`speeding`, `hard_brake` or `rapid_accel`), `mph`, `peak_mph`, `g`, `lat` and `lon`. For example:
+
+```yaml
+triggers:
+  - trigger: event
+    event_type: family_locator_driving_event
+    event_data: { kind: speeding }
+actions:
+  - action: notify.mobile_app_parent_phone
+    data:
+      title: "{{ trigger.event.data.name }} is speeding"
+      message: "{{ trigger.event.data.peak_mph }} mph"
+```
+
+**Sensors:** each person gets these, so automations can stop using Life360's `driving` and `speed`:
+- `binary_sensor.family_locator_<name>_driving`
+- `sensor.family_locator_<name>_speed`
+- `sensor.family_locator_<name>_drives_this_week`
+- `sensor.family_locator_<name>_miles_this_week`
+- `sensor.family_locator_<name>_speeding_this_week`
+
 ## Settings
 
 **Settings → Devices & services → Family Locator → Configure:**
 - **Keep location history for (days):** default 90.
 - **Switch phones to live tracking above this speed (mph).**
+- **Count it as speeding at or above this speed (mph):** default 80.
 
 **Actions** you can use in your own automations:
 - `family_locator.watch`: put someone's phone in live mode for a number of minutes.

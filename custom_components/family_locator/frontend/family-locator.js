@@ -555,6 +555,21 @@
   .chip ha-icon{--mdc-icon-size:14px}
   .chip.moving{background:rgba(79,209,255,.22);color:#fff}.chip.low{background:rgba(255,90,90,.2);color:#ffb3b3}.chip.dim{color:#8aa3b8}
   .chip.go{background:rgba(79,209,255,.14);color:#4fd1ff}
+  .chip.bad{background:rgba(255,90,90,.18);color:#ffb3b3}
+  .dweek{display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:center;padding:4px 0}
+  .dweek button[disabled]{opacity:.3;pointer-events:none}
+  .dtiles{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+  .dtile{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 4px;border-radius:14px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);text-align:center}
+  .dtile.on{border-color:#4fd1ff;background:rgba(79,209,255,.12)}
+  .dtile ha-icon{--mdc-icon-size:18px;color:#7fa3c2}
+  .dtile b{font-size:20px;color:#fff}
+  .dtile b i{font-style:normal;font-size:11px;margin-left:3px}.dtile b i.up{color:#ff8a8a}.dtile b i.down{color:#3ddc84}
+  .dtile span{font-size:11px;color:#8aa3b8;line-height:1.2}
+  .dchart{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;align-items:end;padding:4px 2px 0}
+  .dbar{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px}
+  .dbar div{width:60%;border-radius:6px 6px 2px 2px;background:rgba(127,163,194,.45)}
+  .dbar.on div{background:#4fd1ff}
+  .dbar b{font-size:13px;color:#fff}.dbar span{font-size:11px;color:#8aa3b8;text-align:center}
   .help{font-size:12px;color:#ffcf8a;margin-top:6px;line-height:1.4}
   .place{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.06)}
   .place ha-icon{color:#4fd1ff}
@@ -826,6 +841,7 @@
     _goBack() {
       if (this._form) { this._form = this._form.back || null; this._showForm(); return; }
       if (this._trip != null || this._followTrail) return this._backToPerson();
+      if (this._panel === 'driving') { this._panel = this._drv && this._drv.back ? 'trips' : 'people'; this._drv = null; return this._refresh(true); }
       if (this._panel === 'trips') return this._toEveryone();
       let n = this, sw = null;
       for (let i = 0; i < 25 && n; i++) { n = n.parentNode || n.host; if (n && typeof n.go === 'function' && /SWIPE/.test(n.tagName || '')) { sw = n; break; } }
@@ -1970,6 +1986,14 @@
       }
       if (act === 'fl-toggle') { this._phonesOpen = !this._phonesOpen; this._sig = ''; return this._update(); }
       if (act === 'fl-row') { this._phoneOpen = this._phoneOpen === el.dataset.id ? null : el.dataset.id; this._sig = ''; return this._update(); }
+      if (act === 'drv-open') return this._openDriving(el.dataset.id, el.dataset.back || null);
+      if (act === 'drv-back') { this._goBack(); return; }
+      if (act === 'drv-week' && this._drv) {
+        const n = (this._drv.r ? this._drv.r.weeks.length : 4);
+        this._drv.w = Math.max(0, Math.min(n - 1, this._drv.w + +el.dataset.d));
+        this._sig = ''; return this._update();
+      }
+      if (act === 'drv-metric' && this._drv) { this._drv.k = el.dataset.k; this._sig = ''; return this._update(); }
       if (act === 'fl-add') { this._form = { kind: 'fladd', name: '', person: '', kid: false }; return this._showForm(); }
       if (act === 'fl-save' && f && !f.saving) {
         if (!String(f.name || '').trim()) { f.err = tr('Type their name.'); return this._showForm(); }
@@ -2172,7 +2196,8 @@
 
     _renderSide() {
       const side = this._root.querySelector('.side');
-      if (this._panel === 'trips' && this._person) side.innerHTML = this._tripsHtml();
+      if (this._panel === 'driving' && this._drv) side.innerHTML = this._drivingHtml();
+      else if (this._panel === 'trips' && this._person) side.innerHTML = this._tripsHtml();
       else {
         const admin = this._isAdmin();
         if (this._flash && !this._flashT) this._flashT = setTimeout(() => { this._flash = null; this._flashT = null; this._sig = ''; this._update(); }, 10000);
@@ -2297,6 +2322,7 @@
           <button class="phr" data-act="fl-row" data-id="${esc(m.id)}"><span class="dot ${ok(m) ? 'ok' : 'bad'}"></span><span class="pn">${esc(m.name)}</span><span class="pw">${esc([st, seen].filter(Boolean).join(' · '))}</span><ha-icon icon="mdi:chevron-down"></ha-icon></button>
           ${ro ? `<div class="phx">${this._fmLine(m)}<div class="pw"><ha-icon icon="${SRC_ICON[kind] || SRC_ICON.other}" style="--mdc-icon-size:15px;vertical-align:-2px"></ha-icon> ${esc([SRC[kind] || SRC.other, ot ? plat : '', ot ? (m.encrypted ? '🔒 ' + tr('encrypted') : tr('not encrypted yet')) : tr('not encrypted')].filter(Boolean).join(' · '))}</div><div class="row">
             ${ot ? `<button class="btn small ghost" data-act="fl-link" data-id="${esc(m.id)}">${again ? tr('Tap again') : m.connected ? tr('New phone') : tr('Send link')}</button>` : ''}
+            ${m.connected ? `<button class="btn small ghost" data-act="drv-open" data-id="${esc(m.id)}"><ha-icon icon="mdi:steering"></ha-icon>${tr('Driving')}</button>` : ''}
             <button class="btn small ghost" data-act="src-open" data-id="${esc(m.id)}">${tr('Change source')}</button>
             ${this._fmButtons(m)}
             <button class="btn small ghost danger" data-act="fl-del" data-id="${esc(m.id)}">${del ? tr('Tap again') : tr('Remove')}</button></div></div>` : ''}
@@ -2572,6 +2598,7 @@
       const first = String(a.friendly_name || pid).split(' ')[0];
       let html = `<button class="allback"><ha-icon icon="mdi:chevron-left"></ha-icon>${tr('Everyone')}</button>
         <div class="tphead">${this._avatar(pid, true)}<div><div class="nm">${tr("{name}'s trips", { name: esc(first) })}</div><div class="sub">${tn(trips.length, '{n} trip', '{n} trips')} · ${dist(total)} · ${range}</div></div></div>`
+        + (this._flMemberOf(pid) && this._canHist(pid) ? `<div class="row"><button class="btn small" data-act="drv-open" data-id="${esc(this._flMemberOf(pid))}" data-back="${esc(pid)}"><ha-icon icon="mdi:steering"></ha-icon>${tr('Driving report')}</button></div>` : '')
         + (this._isAdmin() ? `<div class="row acts"><button class="btn small ghost" data-act="new-alert" data-for="${esc(pid)}">${tr('+ New alert for {name}', { name: esc(first) })}</button>${a.user_id && a.user_id !== this._hass.user.id ? `<button class="btn small ghost" data-act="kid-toggle" data-id="${esc(pid)}">${this._isKidPerson(pid) ? tr('Kid ✓ (tap to undo)') : tr('Mark as kid')}</button><button class="btn small ghost" data-act="acc-open" data-uid="${esc(a.user_id)}" data-pid="${esc(pid)}"><ha-icon icon="mdi:account-lock-outline"></ha-icon>${tr('Permissions')}</button>` : ''}${!this._isOwn(pid) && this._flOk ? `<button class="btn small ghost" data-act="hide-person" data-id="${esc(pid)}"><ha-icon icon="mdi:eye-off-outline"></ha-icon>${this._confirm === 'hide:' + pid ? tr('Tap again to hide') : tr('Hide from map')}</button>` : ''}</div>` : '');
       if (!this._canHist(pid)) return html + `<div class="empty">${tr('Trip history for {name} is turned off for your login. An admin can change this under Permissions.', { name: esc(first) })}</div>`;
       if (!this._trk(pid)) return html + `<div class="empty">${tr("No phone is sharing {name}'s location, so there are no trips yet.", { name: esc(first) })}${this._isAdmin() ? ' ' + tr("Send them a setup link from the Phones section, or if this isn't someone you track, tap Hide from map.") : ''}</div>`;
@@ -2589,6 +2616,72 @@
           <div class="route"><span>${esc(from)}</span><ha-icon icon="mdi:arrow-right"></ha-icon><span>${esc(to)}</span></div>
           <div class="chips">${t.live ? `<span class="chip follow-go"><ha-icon icon="mdi:crosshairs-gps"></ha-icon>${tr('Tap to see the route so far')}</span>` : ''}<span class="chip"><ha-icon icon="mdi:map-marker-distance"></ha-icon>${dist(t.dist)}</span><span class="chip"><ha-icon icon="mdi:timer-outline"></ha-icon>${fmtDur(t.t1 - t.t0)}</span>${t.avgMph >= 2 ? `<span class="chip"><ha-icon icon="mdi:speedometer"></ha-icon>${tr('avg {speed}', { speed: spd(t.avgMph) + ' ' + spdU() })}</span>` : ''}${t.maxMph >= 5 && spd(t.maxMph) > spd(t.avgMph) ? `<span class="chip"><ha-icon icon="mdi:speedometer-medium"></ha-icon>${tr('top {unit}', { unit: spd(t.maxMph) + ' ' + spdU() })}</span>` : ''}${t.pts.some((p) => p.bf) ? `<span class="chip dim"><ha-icon icon="mdi:signal-off"></ha-icon>${tr('Filled in after no signal')}</span>` : ''}</div>
         </button>`;
+      }
+      return html;
+    }
+
+    /* ---------- driving report (family_locator/driving_report, scored by driving.py) ---------- */
+    _openDriving(mid, backPid) {
+      this._panel = 'driving';
+      this._drv = { mid, back: backPid, w: 3, k: 'drives', r: null, err: null };
+      this._trip = null;
+      this._follow = false;
+      this._hass.callWS({ type: 'family_locator/driving_report', member: mid, weeks: 4 })
+        .then((r) => { if (this._drv && this._drv.mid === mid) { this._drv.r = r; this._drv.w = r.weeks.length - 1; } })
+        .catch((e) => { if (this._drv) this._drv.err = (e && e.message) || 'error'; })
+        .finally(() => { this._sig = ''; this._update(); });
+      this._refresh(false);
+    }
+
+    _drivingHtml() {
+      const d = this._drv, m = (this._fl || []).find((x) => x.id === d.mid);
+      const name = m ? String(m.name).split(' ')[0] : d.mid;
+      let html = `<button class="allback" data-act="drv-back"><ha-icon icon="mdi:chevron-left"></ha-icon>Back</button>`;
+      if (d.err) return html + `<div class="empty">Couldn't load the driving report: ${esc(d.err)}</div>`;
+      if (!d.r) return html + `<div class="empty">Working out ${esc(name)}'s driving…</div>`;
+      const weeks = d.r.weeks, wk = weeks[d.w], prev = weeks[d.w - 1], T = wk.totals;
+      const wkLabel = (w, i) => {
+        if (i === weeks.length - 1) return 'This week';
+        if (i === weeks.length - 2) return 'Last week';
+        const f = (s) => new Date(s * 1000).toLocaleDateString([], { month: 'numeric', day: 'numeric' });
+        return f(w.start) + '–' + f(w.end - 86400);
+      };
+      const since = new Date(wk.start * 1000).toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' });
+      html += `<div class="tphead"><div class="av sm">${esc(name.slice(0, 1))}</div><div><div class="nm">${esc(name)}'s driving</div>
+        <div class="sub">${T.miles.toFixed(1)} mi · Top speed ${T.top_mph} mph</div></div></div>
+        <div class="dweek"><button class="btn small ghost" data-act="drv-week" data-d="-1" ${d.w === 0 ? 'disabled' : ''}><ha-icon icon="mdi:chevron-left"></ha-icon></button>
+          <div><b>${esc(wkLabel(wk, d.w))}</b><div class="sub">${d.w === weeks.length - 1 ? 'Since ' + esc(since) : esc(since) + ' week'}</div></div>
+          <button class="btn small ghost" data-act="drv-week" data-d="1" ${d.w === weeks.length - 1 ? 'disabled' : ''}><ha-icon icon="mdi:chevron-right"></ha-icon></button></div>`;
+      const tiles = [['drives', 'All drives', 'mdi:steering'], ['speeding', 'Speeding', 'mdi:speedometer'], ['hard_brake', 'Hard braking', 'mdi:car-brake-alert'], ['rapid_accel', 'Rapid accel', 'mdi:rocket-launch']];
+      html += '<div class="dtiles">' + tiles.map(([k, lbl, ic]) => {
+        const v = T[k], pv = prev ? prev.totals[k] : null;
+        const tr = pv == null || pv === v ? '' : `<i class="${v > pv ? 'up' : 'down'}">${v > pv ? '▲' : '▼'}</i>`;
+        return `<button class="dtile ${d.k === k ? 'on' : ''}" data-act="drv-metric" data-k="${k}"><ha-icon icon="${ic}"></ha-icon><b>${v}${tr}</b><span>${lbl}</span></button>`;
+      }).join('') + '</div>';
+      const kname = { drives: '# of drives', speeding: 'Speeding events', hard_brake: 'Hard braking events', rapid_accel: 'Rapid acceleration events' }[d.k];
+      const max = Math.max(1, ...weeks.map((w) => w.totals[d.k]));
+      html += `<div class="sec">${kname}</div><div class="dchart">` + weeks.map((w, i) =>
+        `<button class="dbar ${i === d.w ? 'on' : ''}" data-act="drv-week" data-d="${i - d.w}"><b>${w.totals[d.k]}</b><div style="height:${Math.round((w.totals[d.k] / max) * 70) + 3}px"></div><span>${esc(wkLabel(w, i))}</span></button>`
+      ).join('') + '</div>';
+      html += `<div class="hint">Speeding = ${d.r.speeding_mph} mph or faster for 10+ seconds. Braking and acceleration come from the phone's GPS speed, so they're most complete on drives tracked live. Life360's “distracted driving” needs phone-use data OwnTracks doesn't have.</div>`;
+      if (!wk.drives.length) return html + '<div class="empty">No drives this week.</div>';
+      let day = '', lookups = 0;
+      const place = (named, pt) => {
+        if (named) return named;
+        const g = geoCached(pt.lat, pt.lon);
+        if (g) return g.name || g.road || g.short || g.addr;
+        if (g === undefined && lookups++ < 3) reverseGeo(pt.lat, pt.lon).then((v) => { if (v) { this._sig = ''; this._update(); } });
+        return 'Somewhere';
+      };
+      const badge = { speeding: ['mdi:speedometer', 'speeding'], hard_brake: ['mdi:car-brake-alert', 'hard brake'], rapid_accel: ['mdi:rocket-launch', 'rapid accel'] };
+      for (const dr of [...wk.drives].reverse()) {
+        const dl = dayLabel(dr.t0 * 1000);
+        if (dl !== day) { day = dl; html += `<div class="sec">${esc(dl)}</div>`; }
+        const ev = Object.entries(dr.events || {}).filter(([, n]) => n).map(([k, n]) => `<span class="chip bad"><ha-icon icon="${badge[k][0]}"></ha-icon>${n} ${badge[k][1]}</span>`).join('');
+        const peak = wk.events.filter((e) => e.kind === 'speeding' && e.tst >= dr.t0 - 30 && e.tst <= dr.t1 + 5).map((e) => e.peak_mph);
+        html += `<div class="trip"><div class="tt"><span>${fmtTime(dr.t0 * 1000)} – ${fmtTime(dr.t1 * 1000)}</span></div>
+          <div class="route"><span>${esc(place(dr.from_place, dr.from))}</span><ha-icon icon="mdi:arrow-right"></ha-icon><span>${esc(place(dr.to_place, dr.to))}</span></div>
+          <div class="chips"><span class="chip"><ha-icon icon="mdi:map-marker-distance"></ha-icon>${dr.miles.toFixed(1)} mi</span><span class="chip"><ha-icon icon="mdi:timer-outline"></ha-icon>${fmtDur(dr.minutes * 60e3)}</span><span class="chip ${peak.length ? 'bad' : ''}"><ha-icon icon="mdi:speedometer"></ha-icon>top ${dr.top_mph} mph</span>${ev}</div></div>`;
       }
       return html;
     }

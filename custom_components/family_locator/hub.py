@@ -12,6 +12,7 @@ import secrets
 import time
 import zlib
 from collections import deque
+from datetime import timedelta
 from typing import Any
 from urllib.parse import quote
 
@@ -32,18 +33,24 @@ from homeassistant.helpers.network import NoURLAvailableError, get_url
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util, slugify
 
+from . import driving
 from .access import async_grandfather
 from .const import (
     BACKFILL_SECONDS,
     CONF_CRASH_CHECK,
     CONF_MOVE_SPEED_MPH,
     CONF_RETENTION_DAYS,
+    CONF_SPEEDING_MPH,
     DB_DIR,
     DB_FILE,
     DEFAULT_CRASH_CHECK,
     DEFAULT_MOVE_SPEED_MPH,
     DEFAULT_RETENTION_DAYS,
+    DEFAULT_SPEEDING_MPH,
     DOMAIN,
+    DRIVING_MPH,
+    EVENT_DRIVING,
+    STATS_EVERY_SECONDS,
     INVITE_HOURS,
     MODE_MOVE,
     MODE_SIGNIFICANT,
@@ -112,6 +119,12 @@ class FamilyLocator:
         self.findmy: FindMyService | None = None
         self._src_unsub = None
         self._sources: dict[str, str] = {}  # tracker entity -> member, for people not located by OwnTracks
+        # Driving reports: end time of the last event fired per member and kind (no repeats),
+        # this week's totals for the sensors, and who has new points since those were worked out.
+        self._ev_last: dict[str, dict[str, int]] = {}
+        self.week_stats: dict[str, dict[str, Any]] = {}
+        self._stats_at: dict[str, float] = {}
+        self._stats_dirty: set[str] = set(self.data["members"])
 
     # ---------- settings ----------
     @property
@@ -121,6 +134,10 @@ class FamilyLocator:
     @property
     def move_mph(self) -> float:
         return float(self.entry.options.get(CONF_MOVE_SPEED_MPH, DEFAULT_MOVE_SPEED_MPH))
+
+    @property
+    def speeding_mph(self) -> float:
+        return float(self.entry.options.get(CONF_SPEEDING_MPH, DEFAULT_SPEEDING_MPH))
 
     @property
     def crash_check(self) -> bool:
@@ -154,6 +171,7 @@ class FamilyLocator:
             pts = await self.hass.async_add_executor_job(self.db.recent, mid, 900)
             self._recent[mid] = deque(pts, maxlen=200)
         now = time.time()
+        self._stats_dirty = set(self.members)  # sensors get this week's totals on the first tick
         for token, inv in list(self.data["invites"].items()):
             if inv["expires"] > now and not inv.get("used"):
                 self._register_invite_hook(token)
@@ -217,6 +235,7 @@ class FamilyLocator:
             self._maybe_recheck(mid, m, now)
             self._maybe_drive_home(mid, now)
             async_dispatcher_send(self.hass, SIGNAL_MEMBER_UPDATED.format(mid))
+        await self._maybe_week_stats(now)
 
     # ---------- the Home Assistant app on the same phone ----------
     def _companion(self, m: dict[str, Any]) -> tuple[str | None, float | None, int | None, float | None]:
@@ -776,7 +795,105 @@ class FamilyLocator:
             if self.safety and self.crash_check and self.is_owntracks(self.members[mid]):
                 self.safety.on_point(mid, prev, p)
             self._auto_mode(mid, p)
+            self._check_driving(mid, p)
+        self._stats_dirty.add(mid)
         return True
+
+    # ---------- driving: live events, sensors, weekly report ----------
+    def _check_driving(self, mid: str, p: dict[str, Any]) -> None:
+        """Fire family_locator_driving_event for new speeding / hard braking / rapid acceleration.
+
+        Runs the same detection the weekly report uses (driving.py) over the last ten minutes, so an
+        alert and the report always agree. Only live points that just arrived can fire: a batch the
+        phone delivers late (after a tunnel, say) still shows up in the report, without a burst of
+        stale alerts.
+        """
+        if time.time() - p["tst"] > 60:
+            return
+        window = [q for q in self._recent.get(mid, ()) if q["tst"] >= p["tst"] - 600]
+        if max((driving.mph(q) or 0 for q in window), default=0) < driving.ACCEL_TO_MPH:
+            return  # parked or walking: nothing to score
+        last = self._ev_last.setdefault(mid, {})
+        m = self.members[mid]
+        for e in driving.detect_events(window, self.speeding_mph):
+            done = last.get(e["kind"], 0)
+            if e["kind"] == "speeding":
+                # One alert per episode: an episode that keeps going extends the same one.
+                if e["tst"] <= done + driving.SPEEDING_JOIN_S:
+                    last["speeding"] = max(done, e["end"])
+                    continue
+            elif e["end"] <= done:
+                continue
+            last[e["kind"]] = e["end"]
+            self.hass.bus.async_fire(EVENT_DRIVING, {
+                "member": mid, "name": m["name"], "person": m.get("person"), **e,
+                "threshold_mph": round(self.speeding_mph),
+            })
+            _LOGGER.info("Driving event for %s: %s", mid, e)
+
+    def speed_mph(self, mid: str) -> float:
+        p = self.last.get(mid)
+        if not p or time.time() - p["tst"] > 180:
+            return 0.0
+        return round(self._mph(p), 1)
+
+    def is_driving(self, mid: str) -> bool:
+        """Moving at driving speed within the last few minutes (Life360's `driving`)."""
+        cutoff = time.time() - STOP_MINUTES * 60
+        return any(self._mph(q) >= DRIVING_MPH for q in self._recent.get(mid, ()) if q["tst"] >= cutoff)
+
+    def _weeks(self, count: int) -> list[tuple[int, int]]:
+        """(start, end) of the last `count` weeks, Monday 00:00 local, oldest first."""
+        today = dt_util.start_of_local_day()
+        monday = today - timedelta(days=today.weekday())
+        out = []
+        for k in range(count - 1, -1, -1):
+            s = monday - timedelta(weeks=k)
+            out.append((int(s.timestamp()), int((s + timedelta(weeks=1)).timestamp())))
+        return out
+
+    def _place(self, pt: dict[str, Any]) -> str | None:
+        """Name of the zone a point is in, if any (the card looks up street names itself)."""
+        best = None
+        for st in self.hass.states.async_all("zone"):
+            lat, lon = st.attributes.get("latitude"), st.attributes.get("longitude")
+            if lat is None or lon is None:
+                continue
+            d = _meters(pt, {"lat": lat, "lon": lon})
+            if d <= float(st.attributes.get("radius", 100)) and (best is None or d < best[0]):
+                best = (d, st.attributes.get("friendly_name", st.entity_id))
+        return best[1] if best else None
+
+    async def async_driving_report(self, mid: str, weeks: int = 4) -> dict[str, Any]:
+        bounds = self._weeks(weeks)
+        now = time.time()
+        # A day of lead-in so a drive that started before Monday still has its stop.
+        pts = await self.hass.async_add_executor_job(
+            self.db.driving_points, mid, bounds[0][0] - 86400, int(now) + 60
+        )
+        rep = await self.hass.async_add_executor_job(driving.week_report, pts, bounds, now, self.speeding_mph)
+        for w in rep:
+            for d in w["drives"]:
+                d["from_place"] = self._place(d["from"])
+                d["to_place"] = self._place(d["to"])
+        return {"member": mid, "speeding_mph": round(self.speeding_mph), "weeks": rep, "now": int(now)}
+
+    async def _maybe_week_stats(self, now: float) -> None:
+        for mid in list(self._stats_dirty):
+            if mid not in self.members:
+                self._stats_dirty.discard(mid)
+                continue
+            if now - self._stats_at.get(mid, 0) < STATS_EVERY_SECONDS and mid in self.week_stats:
+                continue
+            self._stats_dirty.discard(mid)
+            self._stats_at[mid] = now
+            try:
+                rep = await self.async_driving_report(mid, weeks=1)
+            except Exception:  # noqa: BLE001 - never let reporting break housekeeping
+                _LOGGER.exception("Family Locator: couldn't work out driving totals for %s", mid)
+                continue
+            self.week_stats[mid] = {**rep["weeks"][-1]["totals"], "week_start": rep["weeks"][-1]["start"]}
+            async_dispatcher_send(self.hass, SIGNAL_MEMBER_UPDATED.format(mid))
 
     # ---------- Move / battery-saver switching ----------
     def _mph(self, p: dict[str, Any] | None) -> float:

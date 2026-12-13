@@ -69,6 +69,15 @@ class PointDB:
             ).fetchall()
         return [list(r) for r in rows]
 
+    def driving_points(self, member: str, start: int, end: int) -> list[dict[str, Any]]:
+        """Just what driving.py needs, for the driving report (weeks of points, kept lean)."""
+        with self._lock:
+            rows = self._db().execute(
+                "SELECT tst,lat,lon,acc,vel FROM points WHERE member=? AND tst BETWEEN ? AND ? ORDER BY tst",
+                (member, start, end),
+            ).fetchall()
+        return [{"tst": r[0], "lat": r[1], "lon": r[2], "acc": r[3], "vel": r[4]} for r in rows]
+
     def latest(self, member: str) -> dict[str, Any] | None:
         with self._lock:
             row = self._db().execute(
