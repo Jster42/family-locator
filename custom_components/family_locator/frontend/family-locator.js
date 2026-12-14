@@ -1603,7 +1603,9 @@
       if (!this._flPresent()) return;
       if (this._flAt && Date.now() - this._flAt < 30000) return;
       this._flBusy = true;
-      h.callWS({ type: 'family_locator/members' }).then((r) => { this._fl = r.members || []; this._flOk = true; this._me = r.me || null; this._hidden = r.hidden || []; this._things = r.things || []; this._settings = r.settings || this._settings || null; this._ownPhones = r.my_phones || []; this._flOwners(); })
+      // Admins: tell Family Locator which page the card is on, so tapped notifications open it.
+      const page = h.user && h.user.is_admin ? (location.pathname || '').split('?')[0] : '';
+      h.callWS(page.length > 1 ? { type: 'family_locator/members', page } : { type: 'family_locator/members' }).then((r) => { this._fl = r.members || []; this._flOk = true; this._me = r.me || null; this._hidden = r.hidden || []; this._things = r.things || []; this._settings = r.settings || this._settings || null; this._ownPhones = r.my_phones || []; this._flOwners(); })
         .catch(() => { this._flOk = false; })
         .finally(() => { this._flBusy = false; this._meReady = true; this._flAt = Date.now(); this._sig = ''; this._update(); });
     }

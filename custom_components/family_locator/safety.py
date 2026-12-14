@@ -206,8 +206,9 @@ class CrashWatch:
         msg = tr("{name} stopped suddenly from {speed} at {time} and {why}. Tap to see where.",
                  name=first, speed=self.fl.speed_text(case["from_mph"]), time=when, why=why_text)
         data = self._loud(f"fl_crash_alert_{mid}")
+        # Tapping it opens the card; with no card page known yet, the Maps link (it says "Tap to see where").
+        data.update(self.fl.open_card() or {"clickAction": maps, "url": maps})
         data.update({
-            "clickAction": "/mobile-dashboard/home", "url": "/mobile-dashboard/home",
             "actions": [
                 {"action": "URI", "title": tr("Open in Maps"), "uri": maps},
                 {"action": ACTION_ACK + mid, "title": tr("Got it")},

@@ -36,13 +36,16 @@ def _not_allowed(connection, msg) -> None:
     connection.send_error(msg["id"], websocket_api.ERR_UNAUTHORIZED, "Your login isn't allowed to do that")
 
 
-@websocket_api.websocket_command({vol.Required("type"): "family_locator/members"})
+@websocket_api.websocket_command({vol.Required("type"): "family_locator/members", vol.Optional("page"): str})
 @callback
 def ws_members(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
     fl = _fl(hass)
     if fl is None:
         return _not_ready(connection, msg)
     user = connection.user
+    if msg.get("page") and user and user.is_admin:
+        # Where the card is, so a tapped notification (crash alert, Find My, OwnTracks stopped) opens it.
+        hass.async_create_task(fl.async_set_card_page(msg["page"]))
     connection.send_result(msg["id"], {
         "members": [fl.member_info(mid) for mid in fl.members if access.can_see(fl, user, mid)],
         "now": int(time.time()),
