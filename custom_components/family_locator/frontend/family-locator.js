@@ -105,6 +105,22 @@
       .catch(() => ({}))
       .then((d) => { if (I18N.loading === req) done(d); });
   }
+  // Copy text to the clipboard. The modern clipboard needs a secure (https) page and can be blocked in the
+  // Home Assistant app, so fall back to the older copy command before giving up.
+  async function copyText(text) {
+    try {
+      if (navigator.clipboard && window.isSecureContext) { await navigator.clipboard.writeText(text); return true; }
+    } catch (e) { /* fall back below */ }
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0;pointer-events:none';
+    document.body.appendChild(ta);
+    let ok = false;
+    try { ta.select(); ta.setSelectionRange(0, text.length); ok = document.execCommand('copy'); } catch (e) { ok = false; }
+    ta.remove();
+    return ok;
+  }
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   // Parked and fine: the latest sign of life (OwnTracks or the phone's Home Assistant app). Otherwise the last location.
   const seenAt = (st) => (st && st.attributes && ((!FL_STATUS[st.attributes.status] && st.attributes.last_checked) || st.attributes.last_seen)) || (st && st.last_updated);
@@ -2475,7 +2491,8 @@
         return this._update();
       }
       if (act === 'fl-copy' && f) {
-        try { await navigator.clipboard.writeText(f.url); f.copied = true; } catch (e) { /* long-press the box to copy instead */ }
+        f.copied = await copyText(f.url);
+        f.copyFailed = !f.copied;
         return this._showForm();
       }
       if (act === 'fl-share' && f) {
@@ -3002,7 +3019,7 @@
         <div class="fh"><ha-icon icon="mdi:apple"></ha-icon> ${tr('Find My link for {name}', { name: esc(f.name) })}</div>
         <div class="sub">${tr("Send this to {name}'s iPhone. They open it and sign in to their own Apple Account; you never see their password. It works once and expires {when}.", { name: esc(first), when: esc(exp) })}</div>
         <input class="in" readonly value="${esc(f.url)}">
-        ${f.copied ? `<div class="sub">${tr('Copied.')}</div>` : ''}
+        ${f.copied ? `<div class="sub">${tr('Copied.')}</div>` : f.copyFailed ? `<div class="msg">${tr("Couldn't copy it here. Press and hold the link above to copy it, or use Share.")}</div>` : ''}
         <div class="row">${navigator.share ? `<button class="btn" data-act="fl-share">${tr('Share…')}</button>` : ''}<button class="btn ghost" data-act="fl-copy">${tr('Copy link')}</button></div>
         <div class="row"><button class="btn ghost" data-act="cancel">${tr('Done')}</button></div>
       </div>`;
@@ -3072,7 +3089,7 @@
         <div class="fh">${tr('Setup link for {name}', { name: esc(f.name) })}</div>
         <div class="sub">${tr("Send this to {name}'s phone. They open it, install OwnTracks, and tap Connect. It works once and expires {when}.", { name: esc(first), when: esc(exp) })}</div>
         <input class="in" readonly value="${esc(f.url)}">
-        ${f.copied ? `<div class="sub">${tr('Copied.')}</div>` : ''}
+        ${f.copied ? `<div class="sub">${tr('Copied.')}</div>` : f.copyFailed ? `<div class="msg">${tr("Couldn't copy it here. Press and hold the link above to copy it, or use Share.")}</div>` : ''}
         <div class="row">${navigator.share ? `<button class="btn" data-act="fl-share">${tr('Share…')}</button>` : ''}<button class="btn ghost" data-act="fl-copy">${tr('Copy link')}</button></div>
         <div class="row"><button class="btn ghost" data-act="cancel">${tr('Done')}</button></div>
       </div>`;
