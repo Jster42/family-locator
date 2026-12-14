@@ -63,6 +63,7 @@ def remote_access(hass: HomeAssistant, public_url: str | None = None) -> str | N
     return url
 
 
+EXAMPLE_URL = "https://ha.example.com"
 REMOTE_ACCESS_GUIDE = "https://github.com/hurrell87/family-locator/blob/main/docs/remote-access.md"
 
 
@@ -93,7 +94,7 @@ class FamilyLocatorConfigFlow(ConfigFlow, domain=DOMAIN):
             step_id="public_url",
             data_schema=vol.Schema({vol.Required(CONF_PUBLIC_URL, default=(user_input or {}).get(CONF_PUBLIC_URL, "")): str}),
             errors=errors,
-            description_placeholders={"guide_url": REMOTE_ACCESS_GUIDE},
+            description_placeholders={"guide_url": REMOTE_ACCESS_GUIDE, "example": EXAMPLE_URL},
         )
 
     @staticmethod
@@ -131,4 +132,5 @@ class FamilyLocatorOptions(OptionsFlow):
                 vol.Optional(CONF_PUBLIC_URL, description={"suggested_value": o.get(CONF_PUBLIC_URL, self.config_entry.data.get(CONF_PUBLIC_URL, ""))}): str,
             }),
             errors=errors,
+            description_placeholders={"example": EXAMPLE_URL},
         )
