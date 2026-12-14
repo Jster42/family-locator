@@ -660,6 +660,8 @@
   header{display:flex;align-items:center;gap:10px;position:relative}
   .wrap.compact-header,.wrap.mobile.compact-header{position:relative;padding-top:0}
   .compact-header header{position:absolute;top:106px;left:8px;right:8px;justify-content:center;z-index:5;pointer-events:none}
+  .compact-header .people-heading{display:flex;align-items:center;justify-content:space-between;gap:6px;letter-spacing:normal}
+  .compact-header .people-heading .hours{margin-left:auto}
   .compact-header header>*{pointer-events:auto}
   .compact-header header .back,.compact-header header .ttl{display:none}
   .more{all:unset;cursor:pointer;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:#9fd8ff;flex:0 0 auto;-webkit-tap-highlight-color:transparent}
@@ -912,6 +914,7 @@
     setConfig(c) {
       this._config = Object.assign({ hours: 24 }, c || {});
       this._root?.querySelector('.wrap')?.classList.toggle('compact-header', this._config.hide_header === true);
+      this._placeHours();
       this._hours = Number(this._config.hours) || 24;
       let m = null;
       try { m = localStorage.getItem('familyLocator.mode'); } catch (e) { m = null; }
@@ -2302,6 +2305,7 @@
       const k = this._form.kind;
       side.innerHTML = k === 'thing' ? this._thingFormHtml() : k === 'alert' ? this._alertFormHtml() : k === 'fladd' ? this._flAddFormHtml() : k === 'fllink' ? this._flLinkHtml()
         : k === 'access' ? this._accessFormHtml() : k === 'acclist' ? this._accListHtml() : k === 'source' ? this._sourceFormHtml() : k === 'srcwarn' ? this._srcWarnHtml() : k === 'fmlink' ? this._fmLinkHtml() : this._placeFormHtml();
+      this._placeHours();
       this._drawPreview();
     }
 
@@ -2786,11 +2790,21 @@
       }
     }
 
+    _placeHours() {
+      const r = this._root;
+      if (!r) return;
+      const hours = this._hoursEl ??= r.querySelector('.hours');
+      const heading = this._config.hide_header === true && r.querySelector('.people-heading');
+      if (heading) heading.append(hours);
+      else if (hours.parentElement !== r.querySelector('header')) r.querySelector('.more').before(hours);
+    }
+
     _renderSide() {
       const side = this._root.querySelector('.side');
       // Keep open sections open when the panel refreshes (it does on every location update).
       const openD = new Set([...side.querySelectorAll('details[open] > summary')].map((x) => x.textContent));
       this._renderSideInner(side);
+      this._placeHours();
       if (openD.size) side.querySelectorAll('details > summary').forEach((x) => { if (openD.has(x.textContent)) x.parentElement.open = true; });
     }
 
@@ -2803,7 +2817,7 @@
       else {
         const admin = this._isAdmin();
         if (this._flash && !this._flashT) this._flashT = setTimeout(() => { this._flash = null; this._flashT = null; this._sig = ''; this._update(); }, 10000);
-        side.innerHTML = `<div class="sec">${tr('People')}</div>${this._peopleHtml()}${admin ? this._hiddenHtml() : ''}`
+        side.innerHTML = `<div class="sec people-heading">${tr('People')}</div>${this._peopleHtml()}${admin ? this._hiddenHtml() : ''}`
           + (this._flash ? `<div class="msg">${esc(this._flash)}</div>` : '')
           + (admin ? `<div class="sech"><div class="sec">${tr('My alerts')}</div><button class="btn small ghost" data-act="new-alert">${tr('+ New alert')}</button></div>${this._rulesHtml('mine')}` : '')
           + (admin && this._rulesHtml('others') ? `<div class="sec">${tr("Other parents' alerts")}</div>${this._rulesHtml('others')}<div class="hint">${tr('Tap “Get these too” to also get an alert on your phone. You can stop any time.')}</div>` : '')

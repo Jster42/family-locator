@@ -348,4 +348,4 @@ Family Locator is free and always will be. **If you'd like to support this proje
   <a href="https://www.paypal.me/sjock2006"><img src="https://img.shields.io/badge/Support%20on-PayPal-00457C?style=for-the-badge&logo=paypal&logoColor=white" alt="Support on PayPal"></a>
 </p>
 
-Set `hide_header: true` on a `custom:people-map-card` to hide the title and back button. The time selector and menu remain available as an overlay. The default layout is unchanged.
+Set `hide_header: true` on a `custom:people-map-card` to hide the title and back button. The time selector moves to the right of the People heading. The menu remains available as an overlay. The default layout is unchanged.
