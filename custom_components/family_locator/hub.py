@@ -44,6 +44,7 @@ from .const import (
     CONF_CRASH_CHECK,
     CONF_GEOCODER_URL,
     CONF_PUBLIC_URL,
+    CONF_ZONE_SYNC_UNENCRYPTED,
     CONF_MOVE_SPEED_MPH,
     CONF_RETENTION_DAYS,
     CONF_SPEEDING_MPH,
@@ -87,6 +88,7 @@ from .findmy_service import FindMyService
 from .i18n import from_accept_language
 from .page import render_page
 from .stay import StayTracker, Zone, replay
+from .zone_sync import ZoneSync, android_zone_plan, zone_plan
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -129,6 +131,7 @@ class FamilyLocator:
         self._recent: dict[str, deque] = {}
         self._pending: dict[str, list[dict[str, Any]]] = {}
         self.watch_until: dict[str, float] = {}
+        self._zone_sync: dict[str, ZoneSync] = {}  # HA zones -> OwnTracks iPhone regions
         self._rechecked: dict[str, float] = {}   # when we last woke the phone's Home Assistant app
         self._unreachable: dict[str, float] = {}  # phone didn't answer a check since this time
         self.drive: dict[str, dict[str, Any]] = {}  # drive home by road, per member
@@ -614,6 +617,7 @@ class FamilyLocator:
         if source != SOURCE_OWNTRACKS:
             self._set_mode(mid, MODE_SIGNIFICANT)  # don't leave their OwnTracks phone in live mode
         self.watch_until.pop(mid, None)
+        self._zone_sync.pop(mid, None)
         self._rechecked.pop(mid, None)
         self._unreachable.pop(mid, None)
         m["source"] = source
@@ -837,6 +841,7 @@ class FamilyLocator:
     async def async_remove_member(self, mid: str, delete_history: bool = True) -> None:
         if self.findmy and self.members.get(mid, {}).get("findmy"):
             await self.findmy.async_stop(mid)
+        self._zone_sync.pop(mid, None)
         m = self.members.pop(mid)
         webhook.async_unregister(self.hass, m["webhook_id"])
         await self._delete_cloudhook(m["webhook_id"])
@@ -872,6 +877,9 @@ class FamilyLocator:
         m["enc_key"] = new_key()
         m["cfg_ver"] = 2  # 0.7.0 setup links (iPhone +follow region); the card suggests a new link for older ones
         m["enc_on"] = False
+        # The new link imports the current zones; a new phone has different region ids.
+        m.pop("zone_ledger", None)
+        self._zone_sync.pop(mid, None)
         token = secrets.token_urlsafe(18)
         inv = {"member": mid, "created": int(time.time()), "expires": int(time.time() + hours * 3600), "used": False}
         if findmy_backup and self.findmy:
@@ -952,6 +960,25 @@ class FamilyLocator:
         })
         return out
 
+    def _sync_zones(self, m: dict[str, Any]) -> bool:
+        """Zone updates go to OwnTracks phones. Encrypted replies are authenticated; phones
+        without encryption are included only when the option allows it."""
+        if m.get("platform") not in ("ios", "android") or not self.is_owntracks(m):
+            return False
+        return bool(m.get("enc_on")) or bool(self.entry.options.get(CONF_ZONE_SYNC_UNENCRYPTED, False))
+
+    def _desired_zones(self) -> dict[str, dict[str, Any]] | None:
+        """HA zones keyed by their stable waypoint timestamp, or None if two collide."""
+        zones: dict[str, dict[str, Any]] = {}
+        for w in self._waypoints():
+            if w["desc"] == FOLLOW_REGION or w["rad"] <= 0:
+                continue
+            stamp = str(w["tst"])
+            if stamp in zones:
+                return None
+            zones[stamp] = w
+        return zones
+
     def owntracks_config(self, m: dict[str, Any], url: str) -> dict[str, Any]:
         cfg = {
             "_type": "configuration",
@@ -1013,10 +1040,14 @@ class FamilyLocator:
             m["platform"] = "ios" if ("iOS" in ua or "Darwin" in ua or "CFNetwork" in ua) else ("android" if "ndroid" in ua else None)
 
         changed = False
+        fresh_location = False
+        zone_commands: list[dict[str, Any]] = []
         for msg in msgs:
             if not isinstance(msg, dict):
                 continue
             t = msg.get("_type")
+            if t == "location" and isinstance(msg.get("tst"), (int, float)) and abs(time.time() - msg["tst"]) < BACKFILL_SECONDS:
+                fresh_location = True
             if t in ("location", "transition") and "lat" in msg and "lon" in msg:
                 if not self.is_owntracks(m):
                     continue  # someone switched this person to another tracker; the OwnTracks phone is ignored
@@ -1026,6 +1057,16 @@ class FamilyLocator:
                     # Leaving a place usually means a trip is starting: go live right away.
                     # The command rides back on this same reply, so iPhones switch instantly.
                     self._set_mode(mid, MODE_MOVE)
+            elif t == "waypoints" and self._sync_zones(m) and mid in self._zone_sync:
+                ledger = dict(m.get("zone_ledger") or {})
+                planner = android_zone_plan if m.get("platform") == "android" else zone_plan
+                command = self._zone_sync[mid].receive(msg.get("waypoints"), self._desired_zones(), ledger,
+                                                       time.time(), planner)
+                if ledger != (m.get("zone_ledger") or {}):
+                    m["zone_ledger"] = ledger
+                    changed = True
+                if command:
+                    zone_commands.append(command)
             elif t == "status":
                 m["device_status"] = msg
                 m["device_status_at"] = int(time.time())
@@ -1043,6 +1084,15 @@ class FamilyLocator:
             await self._save()
             async_dispatcher_send(self.hass, SIGNAL_MEMBER_UPDATED.format(mid))
         out = self._reply(mid)
+        if self._sync_zones(m):
+            desired = self._desired_zones()
+            if fresh_location and not zone_commands and (desired or m.get("zone_ledger")):
+                sync = self._zone_sync.setdefault(mid, ZoneSync())
+                sync.zones_changed(json.dumps(desired, sort_keys=True))
+                command = sync.request(time.time())
+                if command:
+                    zone_commands.append(command)
+            out.extend(zone_commands)
         if out and key and m.get("enc_on"):
             # OwnTracks (iOS and the Recorder) expect ONE {"_type":"encrypted"} object here, not a list holding it.
             return web.json_response({"_type": "encrypted", "data": encrypt_payload(key, json.dumps(out, separators=(",", ":")))})

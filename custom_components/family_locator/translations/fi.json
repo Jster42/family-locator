@@ -18,7 +18,8 @@
         "data": {
           "retention_days": "Säilytä sijaintihistoria (päivää)",
           "move_speed_mph": "Vaihda puhelimet live-seurantaan tämän nopeuden yläpuolella (mph; 15 mph on noin 24 km/h)",
-          "crash_check": "Onnettomuustarkistus (kysyy ”Oletko kunnossa?” mahdollisen onnettomuuden jälkeen ja hälyttää sitten perheen)"
+          "crash_check": "Onnettomuustarkistus (kysyy ”Oletko kunnossa?” mahdollisen onnettomuuden jälkeen ja hälyttää sitten perheen)",
+          "zone_sync_unencrypted": "Päivitä paikat myös puhelimiin ilman salausta (vanhemmat asennuslinkit)"
         }
       }
     }
