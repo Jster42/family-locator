@@ -36,7 +36,13 @@ You'll need:
 5. **Start the app**, open its **Log**, copy the Cloudflare login link it shows, open it and approve the tunnel.
 6. Check that `https://ha.yourdomain.com` opens your Home Assistant from your phone with Wi-Fi turned off.
 7. Go to **Settings → System → Network → Home Assistant URL** and set the **Internet** URL to `https://ha.yourdomain.com`.
-8. Add Family Locator (**Settings → Devices & services → Add integration**).
+8. Add Family Locator (**Settings → Devices & services → Add integration**). If it asks for your public address,
+   type `https://ha.yourdomain.com` there (that happens when step 7 wasn't done).
+
+**Using Cloudflare Access** (email codes, one-time passcodes or other Zero Trust rules in front of Home Assistant)?
+Phones can't sign in to those, so their locations are blocked. Add an Access application with a **Bypass** policy for
+`ha.yourdomain.com/api/webhook/*`. Webhook addresses are long random secrets, so that's what keeps them private.
+(Thanks @richsimpson.)
 
 The Cloudflared app's own documentation covers more options:
 https://github.com/homeassistant-apps/app-cloudflared/blob/main/cloudflared/DOCS.md
@@ -81,7 +87,7 @@ If that's more than you want to set up, Tailscale's "funnel" (no app on the phon
 
 ## Other setups
 
-Any **HTTPS** address that reaches Home Assistant from the internet works, for example your own reverse proxy with a valid certificate. Set it as the **Internet** URL under **Settings → System → Network**. Plain `http://` and bare IP addresses are refused, because phones would send data without HTTPS.
+Any **HTTPS** address that reaches Home Assistant from the internet works, for example your own reverse proxy with a valid certificate. Set it as the **Internet** URL under **Settings → System → Network**, or type it when Family Locator's setup asks for your public address (you can change it later under Family Locator → Configure). Plain `http://` and bare IP addresses are refused, because phones would send data without HTTPS.
 
 ## If remote access stops working
 

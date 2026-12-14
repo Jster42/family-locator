@@ -51,6 +51,7 @@ def ws_members(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
         "hidden": sorted(fl.data.get("hidden", [])),
         "things": fl.data.get("things", []),
         "settings": {"speeding_mph": round(fl.speeding_mph)},
+        "my_phones": fl.notify_services_for(connection.user.id if connection.user else None),
     })
 
 
