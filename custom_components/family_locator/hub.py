@@ -33,7 +33,7 @@ from homeassistant.helpers.network import NoURLAvailableError, get_url
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util, slugify
 
-from . import driving
+from . import driving, movement
 from .access import async_grandfather
 from .const import (
     BACKFILL_SECONDS,
@@ -104,6 +104,9 @@ MOVE_CFG = {
     "locatorInterval": 5,           # iOS: publish at least every 5 s
     "locatorDisplacement": 15,      # iOS: or every 15 m (about every 1-2 s at road speed)
 }
+
+
+RECENT_MAX = 400  # about 20 minutes of live-mode points: enough to tell a traffic jam from a walk
 
 
 class FamilyLocator:
@@ -179,7 +182,7 @@ class FamilyLocator:
             if latest:
                 self.last[mid] = latest
             pts = await self.hass.async_add_executor_job(self.db.recent, mid, 900)
-            self._recent[mid] = deque(pts, maxlen=200)
+            self._recent[mid] = deque(pts, maxlen=RECENT_MAX)
         now = time.time()
         self._stats_dirty = set(self.members)  # sensors get this week's totals on the first tick
         for token, inv in list(self.data["invites"].items()):
@@ -264,6 +267,8 @@ class FamilyLocator:
             return
         if self._mph(p) >= self.move_mph:
             return  # last heard at speed: really lost on the road, so keep showing "No signal"
+        if self.in_jam(mid, now):
+            return  # sitting in traffic: keep live tracking for when the queue moves (movement.py ends it)
         self._set_mode(mid, MODE_SIGNIFICANT)
 
     # ---------- the Home Assistant app on the same phone ----------
@@ -632,7 +637,7 @@ class FamilyLocator:
             "device_status": None,
         }
         self.members[mid] = m
-        self._recent[mid] = deque(maxlen=200)
+        self._recent[mid] = deque(maxlen=RECENT_MAX)
         self._register_member_hook(mid, m)
         await self._save()
         async_dispatcher_send(self.hass, SIGNAL_MEMBER_ADDED, mid)
@@ -888,7 +893,7 @@ class FamilyLocator:
         self._unreachable.pop(mid, None)   # we just heard from it
         self._rechecked.pop(mid, None)
         if not p["backfilled"]:
-            recent = self._recent.setdefault(mid, deque(maxlen=200))
+            recent = self._recent.setdefault(mid, deque(maxlen=RECENT_MAX))
             prev = recent[-1] if recent and recent[-1]["tst"] < p["tst"] else None
             recent.append(p)
             # Crash check needs OwnTracks' frequent reports; other trackers report too seldom for it.
@@ -1010,7 +1015,7 @@ class FamilyLocator:
         if self._mph(p) >= self.move_mph:
             self._set_mode(mid, MODE_MOVE)
             return
-        if m.get("mode") == MODE_MOVE and self.watch_until.get(mid, 0) < time.time():
+        if m.get("mode") == MODE_MOVE and self.watch_until.get(mid, 0) < time.time() and not self.in_jam(mid, p["tst"]):
             pts = [q for q in self._recent.get(mid, ()) if q["tst"] >= p["tst"] - STOP_MINUTES * 60]
             # Stopped = barely moved for a few minutes (walking still counts as moving).
             if pts and p["tst"] - pts[0]["tst"] >= (STOP_MINUTES - 1) * 60 and max(
@@ -1078,6 +1083,8 @@ class FamilyLocator:
             # Slow or stopped in live mode is normal quiet (the phone only reports after moving), and
             # _maybe_end_drive switches it back to battery-saver after STOP_MINUTES.
             quiet_ok = 120 if mph >= self.move_mph else STOP_MINUTES * 60 + 60
+            if mph < self.move_mph and self.in_jam(mid):
+                quiet_ok = movement.HOLD_ROAD_S + 60  # standing in traffic: the phone only reports when it moves
         elif mph >= 5:
             quiet_ok = 7 * 60 if m.get("platform") == "ios" else 5 * 60
         else:
@@ -1107,6 +1114,28 @@ class FamilyLocator:
         checked = self._checked_at(mid)
         return {"status": st, "age": int(age), "mph": round(mph, 1), "checked": int(checked) if checked else None}
 
+    def motion(self, mid: str, now: float | None = None) -> str | None:
+        """drive, drive_stopped, walk or stop right now, with stop-and-go traffic kept as a drive (movement.py)."""
+        now = time.time() if now is None else now
+        pts = [q for q in self._recent.get(mid, ()) if q["tst"] >= now - 20 * 60]
+        last = self.last.get(mid)
+        if last and last["tst"] >= now - 20 * 60 and (not pts or last["tst"] > pts[-1]["tst"]):
+            pts.append(last)
+        return movement.current(pts, now)
+
+    def in_jam(self, mid: str, now: float | None = None) -> bool:
+        """In the car and not moving (traffic, a long light), away from any saved place."""
+        p = self.last.get(mid)
+        return bool(p) and self.motion(mid, now) == "drive_stopped" and not self.in_zone(p)
+
+    def in_zone(self, p: dict[str, Any]) -> bool:
+        try:
+            from homeassistant.components.zone import async_active_zone  # noqa: PLC0415
+
+            return async_active_zone(self.hass, p["lat"], p["lon"], p.get("acc") or 0) is not None
+        except Exception:  # noqa: BLE001 - zones not loaded yet
+            return False
+
     def member_info(self, mid: str) -> dict[str, Any]:
         m = self.members[mid]
         p = self.last.get(mid)
@@ -1122,6 +1151,7 @@ class FamilyLocator:
             "findmy": self.findmy.info(mid) if self.findmy else None,
             "cfg_ver": m.get("cfg_ver", 1),
             **self.status(mid),
+            "motion": self.motion(mid),
         }
         if p:
             info["last"] = {k: p.get(k) for k in ("tst", "lat", "lon", "acc", "vel", "batt", "bs", "conn", "backfilled")}

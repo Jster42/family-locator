@@ -31,7 +31,7 @@ Free and open source. Works with **iPhone and Android** through the free [OwnTra
 | | |
 |---|---|
 | 📍 **Live family map** | Everyone on one map (street, satellite or 3D) with their place, speed and phone battery. Each pin shows their status, like "Driving · 45 mph" or "School · 20 min". |
-| 🚗 **Driving and walking** | Shows "Driving" or "Walking" while someone is moving, then the place name when they arrive. |
+| 🚗 **Driving and walking** | Shows "Driving" or "Walking" while someone is moving, then the place name when they arrive. Stop-and-go traffic stays "Driving" instead of flipping to Walking and Stopped. |
 | 🛣️ **Real drive time home** | Distance and time home **by road**, never a straight line. |
 | 🧭 **Trips** | Every trip is logged with start, end, miles, time, average and top speed. Trip lines follow the real roads. |
 | 🌲 **Off-road aware** | Leave the road on an ATV or a trail and the line follows exactly where you went instead of jumping to the nearest road. |

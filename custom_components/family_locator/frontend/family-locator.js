@@ -1,4 +1,4 @@
-// Family Locator card v2.16.6  https://github.com/hurrell87/family-locator
+// Family Locator card v2.16.7  https://github.com/hurrell87/family-locator
 // custom:people-map-card -> live family map (Map / Satellite / 3D), trips, alerts, saved places, phones
 (() => {
   const ML_VER = '4.7.1';
@@ -18,8 +18,9 @@
   const GUIDE_URL = 'https://github.com/hurrell87/family-locator/blob/main/docs/troubleshooting.md';
   const ISSUES_URL = 'https://github.com/hurrell87/family-locator/issues';
   const RELEASES_URL = 'https://github.com/hurrell87/family-locator/releases';
-  const NEW_VERSION = '0.7.6';
+  const NEW_VERSION = '0.7.7';
   const NEW_IN = [
+    'Stop-and-go traffic stays Driving instead of flipping between Driving, Walking and Stopped.',
     'iPhones on Find My stay signed in: Apple\u2019s sign-in is renewed by itself instead of asking for a new link every day or two.',
     'In a driving report, tapping Speeding, Hard braking or Rapid accel now lists only the drives that had them.',
     'Phones go back to battery saver after parking, instead of showing No signal after every drive.',
@@ -48,6 +49,7 @@
     ['iPhone shows "URI or file configuration not allowed"', 'In OwnTracks tap ⓘ → Settings → Remote Control, turn on Allow external configuration, then open the setup link again.'],
   ];
   const FIXED = [
+    ['0.7.7', ['In stop-and-go traffic the status kept switching between Driving, Walking and Stopped.']],
     ['0.7.6', ['Setup stopped with "needs to be reachable from outside your home" for Cloudflare Tunnel users.', 'iPhones signed in to the Home Assistant app showed "no phone" when making an alert.', 'Other trackers showed 0 and Stopped while driving.', 'Driving reports showed miles and mph for km/h users.']],
     ['0.7.5', ['Alerts for several people failed on a test run.', 'Copy link did nothing on http or in the Home Assistant app.']],
     ['0.7.4', ['Find My asked iPhones to sign in again every day or two.']],
@@ -192,6 +194,75 @@
     return 2 * R * Math.asin(Math.min(1, Math.sqrt(q)));
   };
   const mi = (p, q) => miles(p.lat, p.lon, q.lat, q.lon);
+
+  // Driving / walking / stopped from a run of points, with stop-and-go traffic kept as driving.
+  // The same rules as movement.py on the server (read its notes); keep the two in step.
+  // Points: { t: ms, lat, lon, spd: m/s or null, acc?, cog? }.
+  const MV = { VEH: 10, BURST: 7, STILL: 1.5, WALK_MAX: 4.5, HOLD_BURST: 240, HOLD_ROAD: 900, WALK_STEADY: 240,
+    OFF_ROAD: 90, STILL_BEFORE_WALK: 60, NEAR_M: 40, CORRIDOR: 35, MAX_ACC: 100 };
+  const bearing = (a, b) => {
+    const r = Math.PI / 180, la1 = a.lat * r, la2 = b.lat * r, dlo = (b.lon - a.lon) * r;
+    const y = Math.sin(dlo) * Math.cos(la2), x = Math.cos(la1) * Math.sin(la2) - Math.sin(la1) * Math.cos(la2) * Math.cos(dlo);
+    return (Math.atan2(y, x) / r + 360) % 360;
+  };
+  const turnDeg = (a, b) => { const d = Math.abs(a - b) % 360; return d > 180 ? 360 - d : d; };
+  function motionRun(pts) {
+    const out = [];
+    let inDrive = false, fast = null, heading = null, prev = null, kind = null;
+    let stillSince = null, wasStill = false, slowSince = null, slowMax = 0, offSince = null;
+    for (let i = 0; i < pts.length; i++) {
+      const p = pts[i], t = p.t / 1000;
+      if ((p.acc || 0) > MV.MAX_ACC) { out.push(kind || 'stop'); continue; }
+      let mph = 0;
+      if (p.spd != null && p.spd >= 0) mph = p.spd * 2.23694;
+      else if (prev) { const dt = (p.t - prev.t) / 1000; if (dt >= 3 && dt <= 300) mph = (mi(prev, p) * 1609.344 / dt) * 2.23694; }
+      let relabel = null;
+      if (mph >= MV.VEH || (inDrive && mph >= MV.BURST)) {
+        if (fast && mi(fast, p) * 1609.344 >= 30) heading = bearing(fast, p);
+        else if (p.cog != null) heading = +p.cog;
+        inDrive = true; fast = p; stillSince = slowSince = offSince = null; wasStill = false; slowMax = 0;
+        kind = 'drive';
+      } else if (inDrive) {
+        const moved = mi(fast, p) * 1609.344;
+        const onRoad = moved <= MV.NEAR_M || heading == null || turnDeg(bearing(fast, p), heading) <= MV.CORRIDOR;
+        if (mph < MV.STILL) {
+          stillSince = stillSince || t;
+          if (t - stillSince >= MV.STILL_BEFORE_WALK) wasStill = true;
+          slowSince = null; slowMax = 0;
+        } else { slowSince = slowSince || t; slowMax = Math.max(slowMax, mph); }
+        offSince = onRoad ? null : (offSince || t);
+        const walking = slowSince != null && mph >= MV.STILL && mph <= MV.WALK_MAX;
+        const offFor = offSince == null ? 0 : t - offSince;
+        let end = null;
+        if (walking && !onRoad && ((wasStill && offFor >= 30) || offFor >= MV.OFF_ROAD)) end = wasStill && stillSince ? stillSince : offSince;
+        else if (walking && t - slowSince >= MV.WALK_STEADY && slowMax <= MV.WALK_MAX) end = slowSince;
+        else if (t - fast.t / 1000 > MV.HOLD_ROAD) end = fast.t / 1000 + 1;
+        if (end != null && t - fast.t / 1000 > 20) {
+          inDrive = false; fast = null; heading = null; relabel = end;
+          kind = mph >= MV.STILL ? 'walk' : 'stop';
+        } else kind = mph >= MV.STILL ? 'drive' : 'drive_stopped';
+      } else kind = mph >= MV.STILL ? 'walk' : 'stop';
+      out.push(kind);
+      if (relabel != null) {
+        for (let j = i - 1; j >= 0 && pts[j].t / 1000 >= relabel && (out[j] === 'drive' || out[j] === 'drive_stopped'); j--) {
+          out[j] = out[j] === 'drive_stopped' ? 'stop' : 'walk';
+        }
+      }
+      prev = p;
+    }
+    return { labels: out, inDrive, fast, kind };
+  }
+  const labelMotion = (pts) => motionRun(pts).labels;
+  function motionNow(pts, nowMs) {
+    if (!pts || !pts.length) return null;
+    const r = motionRun(pts), age = (nowMs - pts[pts.length - 1].t) / 1000;
+    if (r.inDrive && r.fast) {
+      if ((nowMs - r.fast.t) / 1000 > MV.HOLD_ROAD) return 'stop';
+      if (r.kind === 'drive' && age > 120) return 'drive_stopped';
+      return r.kind;
+    }
+    return age > 300 ? 'stop' : r.kind;
+  }
   // A tracker's "speed" in m/s, only from trackers known to report m/s: Family Locator's own and the
   // Home Assistant app. Others (Traccar, car integrations...) use km/h, mph or knots, so a 44 km/h
   // reading would show as 99 mph. For those, speed is worked out from movement instead.
@@ -1325,13 +1396,13 @@
         const a = h.states[this._person] && h.states[this._person].attributes;
         if (a && a.latitude != null && !(this._range && this._range.pid === this._person)) pts.push({ t: Date.now(), lat: +a.latitude, lon: +a.longitude, spd: null });
         let cur = null;
+        const lab = labelMotion(pts);   // stop-and-go traffic stays a drive (same rules as the status)
         const flush = () => { if (cur && cur.coordinates.length > 1) trail.push({ type: 'Feature', properties: { color: cur.kind === 'drive' ? PREF.cDrive : PREF.cWalk, kind: cur.kind }, geometry: { type: 'LineString', coordinates: cur.coordinates } }); };
         for (let i = 1; i < pts.length; i++) {
           const q = pts[i - 1], p = pts[i];
           const dt = (p.t - q.t) / 3600e3, d = mi(q, p);
           if (dt * 60 > 30 && d > 1) { flush(); cur = null; continue; }   // a long gap far apart: don't draw a straight line across town
-          const mph = p.spd != null ? p.spd * 2.23694 : dt > 0 ? d / dt : 0;
-          const kind = mph >= 10 ? 'drive' : 'walk';
+          const kind = lab[i] === 'drive' || lab[i] === 'drive_stopped' ? 'drive' : 'walk';
           if (!cur || cur.kind !== kind) { flush(); cur = { kind, coordinates: [[q.lon, q.lat]] }; }
           cur.coordinates.push([p.lon, p.lat]);
         }
@@ -3337,9 +3408,11 @@
       const fresh = Date.now() - new Date(seenAt(st)).getTime() < 5 * 60e3;
       const rec = this._hist[pid];
       const live = rec && rec.trips ? rec.trips.find((t) => t.live) : null;
-      const now = fresh ? this._moveNow(pid, live) : null;
+      const mo = this._motion(pid);   // holds through stop-and-go traffic, also while the phone is quiet in a queue
+      const now = mo === 'drive_stopped' ? 'drive' : fresh ? this._moveNow(pid, live) : null;
       const moving = now === 'drive' || now === 'walk';
-      const modeK = moving ? now : 'stop';
+      const modeK = mo === 'drive_stopped' ? 'drive_stopped' : moving ? now : 'stop';
+      if (mo === 'drive_stopped') mph = 0;
       const mode = tr({ drive: 'Driving', walk: 'Walking', stop: 'Stopped', drive_stopped: 'Driving (stopped)' }[modeK]);
       const icon = modeK.startsWith('drive') ? 'mdi:car' : modeK === 'walk' ? 'mdi:walk' : 'mdi:map-marker';
       const lat = +a.latitude, lon = +a.longitude;
@@ -3403,18 +3476,34 @@
       return (mi(a, b) * 1609.344) / dt;
     }
 
-    _moveNow(pid, t) {
+    // drive, drive_stopped, walk or stop right now, with stop-and-go traffic kept as driving.
+    // Family Locator's tracker carries the server's answer (movement.py); other trackers are worked out
+    // here from their recent points with the same rules.
+    _motion(pid) {
       const h = this._hass, trk = this._trk(pid);
       const st = (trk && h.states[trk]) || h.states[pid];
-      const sms = this._speedNowMs(pid);
-      if (!st || sms == null) return null;
-      if (Date.now() - new Date(seenAt(st)).getTime() > 5 * 60e3) return null;
-      const mph = sms * 2.23694;
-      const drivingTrip = !!(t && t.maxMph >= 15);
-      if (mph >= 10) return 'drive';
-      if (mph >= 6 && drivingTrip) return 'drive';     // slow traffic, still in the car
-      if (mph >= 1.5) return 'walk';                    // walking pace, even right after a drive
-      return 'stop';
+      if (!st) return null;
+      const age = (Date.now() - new Date(seenAt(st)).getTime()) / 1000;
+      const m = st.attributes.motion;
+      if (st.attributes.member_id && m !== undefined) {
+        if (m === 'drive' || m === 'drive_stopped') return age > MV.HOLD_ROAD ? 'stop' : m === 'drive' && age > 120 ? 'drive_stopped' : m;
+        if (m === 'walk') return age > 300 ? 'stop' : 'walk';
+        return m || null;
+      }
+      this._speedNowMs(pid);   // keeps this person's recent positions (_posBuf) up to date
+      const now = Date.now(), from = now - 20 * 60e3;
+      const hist = ((this._hist[pid] && this._hist[pid].pts) || []).filter((p) => p.t >= from);
+      const live = ((this._posBuf && this._posBuf[pid]) || []).filter((p) => p.t >= from && (!hist.length || p.t > hist[hist.length - 1].t));
+      const pts = hist.concat(live.map((p) => ({ t: p.t, lat: p.lat, lon: p.lon, spd: null })));
+      const sms = speedMs(h, trk || pid);
+      if (pts.length && sms != null) pts[pts.length - 1] = { ...pts[pts.length - 1], spd: sms };
+      return motionNow(pts, now);
+    }
+
+    _moveNow(pid, t) {
+      const m = this._motion(pid);
+      if (m == null) return null;
+      return m === 'drive_stopped' ? 'drive' : m;
     }
 
     _moveLabel(pid, t, noStopped) {
@@ -3428,6 +3517,8 @@
       let mph = null;
       const sms = st ? speedMs(this._hass, trk) : null;
       if (sms != null && Date.now() - new Date(seenAt(st)).getTime() < 5 * 60e3) mph = sms * 2.23694;
+      const mo = this._motion(pid);
+      if (mo === 'drive_stopped') return 'drive_stopped';
       const now = this._moveNow(pid, t);
       if (now === 'drive' || now === 'walk') return now;
       const drivingTrip = t.maxMph >= 15;
