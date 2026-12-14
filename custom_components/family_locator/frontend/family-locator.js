@@ -1,4 +1,4 @@
-// Family Locator card v2.16.4  https://github.com/hurrell87/family-locator
+// Family Locator card v2.16.5  https://github.com/hurrell87/family-locator
 // custom:people-map-card -> live family map (Map / Satellite / 3D), trips, alerts, saved places, phones
 (() => {
   const ML_VER = '4.7.1';
@@ -18,7 +18,7 @@
   const GUIDE_URL = 'https://github.com/hurrell87/family-locator/blob/main/docs/troubleshooting.md';
   const ISSUES_URL = 'https://github.com/hurrell87/family-locator/issues';
   const RELEASES_URL = 'https://github.com/hurrell87/family-locator/releases';
-  const NEW_VERSION = '0.7.4';
+  const NEW_VERSION = '0.7.5';
   const NEW_IN = [
     'iPhones on Find My stay signed in: Apple\u2019s sign-in is renewed by itself instead of asking for a new link every day or two.',
     'In a driving report, tapping Speeding, Hard braking or Rapid accel now lists only the drives that had them.',
@@ -48,6 +48,7 @@
     ['iPhone shows "URI or file configuration not allowed"', 'In OwnTracks tap ⓘ → Settings → Remote Control, turn on Allow external configuration, then open the setup link again.'],
   ];
   const FIXED = [
+    ['0.7.5', ['Alerts for several people failed on a test run.', 'Copy link did nothing on http or in the Home Assistant app.']],
     ['0.7.4', ['Find My asked iPhones to sign in again every day or two.']],
     ['0.7.3', ['Event tiles in a driving report didn\u2019t filter the drives.']],
     ['0.7.2', ['Everyone in the car showed No signal a couple of minutes after parking.', 'Android phones were offered Find My, which only finds iPhones.']],
@@ -104,6 +105,22 @@
       .then((r) => (r.ok ? r.json() : {}))
       .catch(() => ({}))
       .then((d) => { if (I18N.loading === req) done(d); });
+  }
+  // Copy text to the clipboard. The modern clipboard needs a secure (https) page and can be blocked in the
+  // Home Assistant app, so fall back to the older copy command before giving up.
+  async function copyText(text) {
+    try {
+      if (navigator.clipboard && window.isSecureContext) { await navigator.clipboard.writeText(text); return true; }
+    } catch (e) { /* fall back below */ }
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0;pointer-events:none';
+    document.body.appendChild(ta);
+    let ok = false;
+    try { ta.select(); ta.setSelectionRange(0, text.length); ok = document.execCommand('copy'); } catch (e) { ok = false; }
+    ta.remove();
+    return ok;
   }
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   // Parked and fine: the latest sign of life (OwnTracks or the phone's Home Assistant app). Otherwise the last location.
@@ -1985,6 +2002,7 @@
           if (cfg) out[eid] = { id, entity: eid, cfg };
         }
         this._rules = out;
+        this._upgradeRules(out);
       } finally {
         this._rulesLoading = false;
         this._rulesSig = sigAtStart;
@@ -2035,6 +2053,23 @@
       return this._persons.some((p) => this._hass.states[p].attributes.user_id === uid && this._isKidPerson(p));
     }
 
+    // Alerts saved by older versions read the trigger's state or event directly, which breaks a manual
+    // test run (#46). Rebuild the ones this login set up (so the message stays in their own language and
+    // units), once per page load. The rule itself, who gets it and whether it's paused don't change.
+    async _upgradeRules(rules) {
+      if (this._rulesUpgraded) return;
+      this._rulesUpgraded = true;
+      const uid = this._hass.user && this._hass.user.id;
+      const OLD = /trigger\.to_state|\{% if trigger\.event ==|trigger\.event\.data\./;
+      for (const [entity, r] of Object.entries(rules)) {
+        const m = r.cfg && r.cfg.variables && r.cfg.variables.fl_rule;
+        if (!m || m.owner !== uid || !OLD.test(JSON.stringify(r.cfg))) continue;
+        const rule = { ...m };
+        delete rule.notify;
+        try { await this._saveRule(entity, rule); } catch (e) { /* leave it; it still works for real arrivals */ }
+      }
+    }
+
     async _saveRule(entity, rule) {
       const r = this._rules && this._rules[entity];
       if (!r) return;
@@ -2047,7 +2082,10 @@
       const people = peopleOf(r), one = people.length === 1;
       const place = this._zoneName(r.zone), clock = r.time ? fmtClock(r.time) : '';
       // With several people the message names whoever it was, worked out by Home Assistant when it fires.
-      const trigWho = "{{ (trigger.to_state.attributes.friendly_name or trigger.to_state.name).split(' ')[0] }}";
+      // A manual test run has no entity_id/to_state in the trigger dict, so look them up with .get()
+      // and fall back to naming everyone instead of failing to render (#46).
+      const fallbackWho = people.map((p) => this._first(p)).join(' or ');
+      const trigWho = "{{ ((state_attr(trigger.get('entity_id'), 'friendly_name') if trigger.get('entity_id') else '') or (trigger.get('to_state').name if trigger.get('to_state') else '') or '').split(' ')[0] or " + JSON.stringify(fallbackWho) + " }}";
       const itemWho = "{{ (state_attr(repeat.item, 'friendly_name') or repeat.item).split(' ')[0] }}";
       const who = one ? this._first(people[0]) : trigWho;
       let triggers, msg, perPerson = null;
@@ -2056,9 +2094,11 @@
       if (r.type === 'speeding') {
         // Fired by Family Locator once per speeding stretch (see "How speeding is checked" in ⋮ → Settings).
         triggers = [{ trigger: 'event', event_type: 'family_locator_driving_event', event_data: { kind: 'speeding' } }];
-        conditions.push({ condition: 'template', value_template: '{{ trigger.event.data.person in ' + JSON.stringify(people) + ' }}' });
-        const sp = (k) => U.metric ? `{{ (trigger.event.data.${k} * 1.609344) | round(0) | int }} km/h` : `{{ trigger.event.data.${k} }} mph`;
-        const evWho = one ? who : "{{ (trigger.event.data.name or '').split(' ')[0] }}";
+        // Read the event's data defensively: a manual test run (Run actions) has no event (#46).
+        const EVD = "(trigger.get('event').data if trigger.get('event') else {})";
+        conditions.push({ condition: 'template', value_template: '{{ ' + EVD + ".get('person') in " + JSON.stringify(people) + ' }}' });
+        const sp = (k) => U.metric ? `{{ ((${EVD}.get('${k}') or 0) * 1.609344) | round(0) | int }} km/h` : `{{ ${EVD}.get('${k}') or '?' }} mph`;
+        const evWho = one ? who : "{{ ((" + EVD + ".get('name') or '').split(' ')[0]) or " + JSON.stringify(fallbackWho) + ' }}';
         msg = tr('{who} is speeding: {speed} (speeding is {limit} or faster)', { who: evWho, speed: sp('peak_mph'), limit: sp('threshold_mph') });
         mode = 'queued';
       } else if (r.type === 'arrive') {
@@ -2069,7 +2109,7 @@
         msg = tr('{who} left {place}', { who, place });
       } else if (r.type === 'arrive_leave') {
         triggers = ['enter', 'leave'].map((event) => ({ trigger: 'zone', entity_id: one ? people[0] : people, zone: r.zone, event }));
-        msg = "{% if trigger.event == 'enter' %}" + tr('{who} arrived at {place}', { who, place }) + '{% else %}' + tr('{who} left {place}', { who, place }) + '{% endif %}';
+        msg = "{% if trigger.get('event') == 'enter' %}" + tr('{who} arrived at {place}', { who, place }) + '{% else %}' + tr('{who} left {place}', { who, place }) + '{% endif %}';
       } else {
         triggers = [{ trigger: 'time', at: r.time.length === 5 ? r.time + ':00' : r.time }];
         const notLeft = r.type === 'not_left';
@@ -2475,7 +2515,8 @@
         return this._update();
       }
       if (act === 'fl-copy' && f) {
-        try { await navigator.clipboard.writeText(f.url); f.copied = true; } catch (e) { /* long-press the box to copy instead */ }
+        f.copied = await copyText(f.url);
+        f.copyFailed = !f.copied;
         return this._showForm();
       }
       if (act === 'fl-share' && f) {
@@ -3002,7 +3043,7 @@
         <div class="fh"><ha-icon icon="mdi:apple"></ha-icon> ${tr('Find My link for {name}', { name: esc(f.name) })}</div>
         <div class="sub">${tr("Send this to {name}'s iPhone. They open it and sign in to their own Apple Account; you never see their password. It works once and expires {when}.", { name: esc(first), when: esc(exp) })}</div>
         <input class="in" readonly value="${esc(f.url)}">
-        ${f.copied ? `<div class="sub">${tr('Copied.')}</div>` : ''}
+        ${f.copied ? `<div class="sub">${tr('Copied.')}</div>` : f.copyFailed ? `<div class="msg">${tr("Couldn't copy it here. Press and hold the link above to copy it, or use Share.")}</div>` : ''}
         <div class="row">${navigator.share ? `<button class="btn" data-act="fl-share">${tr('Share…')}</button>` : ''}<button class="btn ghost" data-act="fl-copy">${tr('Copy link')}</button></div>
         <div class="row"><button class="btn ghost" data-act="cancel">${tr('Done')}</button></div>
       </div>`;
@@ -3072,7 +3113,7 @@
         <div class="fh">${tr('Setup link for {name}', { name: esc(f.name) })}</div>
         <div class="sub">${tr("Send this to {name}'s phone. They open it, install OwnTracks, and tap Connect. It works once and expires {when}.", { name: esc(first), when: esc(exp) })}</div>
         <input class="in" readonly value="${esc(f.url)}">
-        ${f.copied ? `<div class="sub">${tr('Copied.')}</div>` : ''}
+        ${f.copied ? `<div class="sub">${tr('Copied.')}</div>` : f.copyFailed ? `<div class="msg">${tr("Couldn't copy it here. Press and hold the link above to copy it, or use Share.")}</div>` : ''}
         <div class="row">${navigator.share ? `<button class="btn" data-act="fl-share">${tr('Share…')}</button>` : ''}<button class="btn ghost" data-act="fl-copy">${tr('Copy link')}</button></div>
         <div class="row"><button class="btn ghost" data-act="cancel">${tr('Done')}</button></div>
       </div>`;
