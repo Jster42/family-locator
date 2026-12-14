@@ -1,6 +1,21 @@
 # Changelog
 
-## 0.7.5
+## 0.7.6
+- **Setup works with a Cloudflare Tunnel or reverse proxy.** If Home Assistant didn't know its public address (its
+  **Internet** URL was never filled in, which a working Cloudflare Tunnel doesn't need), setup stopped with "needs to
+  be reachable from outside your home". Now it asks for the address instead (like `https://ha.example.com`), checks
+  it's https and not an IP or `.local` name, and uses it for every setup and Find My link. It can be changed later
+  under Family Locator → **Configure**. The remote access guide also explains the Cloudflare Access bypass for
+  `/api/webhook/*`. (#43, thanks @mammothguns, @StevieMac70, and @richsimpson for the tips)
+- **iPhones can get alerts.** Making an alert said there was no phone when the Home Assistant app's tracker wasn't on
+  the person (common when Family Locator's tracker is used instead). Phones are now also found from the Home Assistant
+  app signed in with that login. The quiet-phone recheck uses this too. (#44, thanks @Pocketsizedhulk)
+- **Other trackers show their real speed.** With a tracker other than Family Locator or the Home Assistant app
+  (Traccar, GPS Logger, a car...), the live view showed 0 and Stopped while driving. Speed is now worked out from
+  the last two positions when the tracker's own speed can't be trusted. (#47, thanks @whistleon)
+- **Driving reports use your units:** km and km/h for metric users, like the rest of the card. (#47)
+- A SECURITY.md explains how to report a security or privacy problem privately. (#48, thanks @sloncek)
+
 - **Alerts for several people work on a test run.** The message named whoever arrived or left with a template that
   read `trigger.to_state`, which a manual test run (Run actions in the automation) doesn't have, so it failed with
   `'dict object' has no attribute 'to_state'` and nothing was sent. It now names everyone on the alert when there's

@@ -1,4 +1,4 @@
-// Family Locator card v2.16.5  https://github.com/hurrell87/family-locator
+// Family Locator card v2.16.6  https://github.com/hurrell87/family-locator
 // custom:people-map-card -> live family map (Map / Satellite / 3D), trips, alerts, saved places, phones
 (() => {
   const ML_VER = '4.7.1';
@@ -18,7 +18,7 @@
   const GUIDE_URL = 'https://github.com/hurrell87/family-locator/blob/main/docs/troubleshooting.md';
   const ISSUES_URL = 'https://github.com/hurrell87/family-locator/issues';
   const RELEASES_URL = 'https://github.com/hurrell87/family-locator/releases';
-  const NEW_VERSION = '0.7.5';
+  const NEW_VERSION = '0.7.6';
   const NEW_IN = [
     'iPhones on Find My stay signed in: Apple\u2019s sign-in is renewed by itself instead of asking for a new link every day or two.',
     'In a driving report, tapping Speeding, Hard braking or Rapid accel now lists only the drives that had them.',
@@ -48,6 +48,7 @@
     ['iPhone shows "URI or file configuration not allowed"', 'In OwnTracks tap ⓘ → Settings → Remote Control, turn on Allow external configuration, then open the setup link again.'],
   ];
   const FIXED = [
+    ['0.7.6', ['Setup stopped with "needs to be reachable from outside your home" for Cloudflare Tunnel users.', 'iPhones signed in to the Home Assistant app showed "no phone" when making an alert.', 'Other trackers showed 0 and Stopped while driving.', 'Driving reports showed miles and mph for km/h users.']],
     ['0.7.5', ['Alerts for several people failed on a test run.', 'Copy link did nothing on http or in the Home Assistant app.']],
     ['0.7.4', ['Find My asked iPhones to sign in again every day or two.']],
     ['0.7.3', ['Event tiles in a driving report didn\u2019t filter the drives.']],
@@ -1531,7 +1532,7 @@
       if (!this._flPresent()) return;
       if (this._flAt && Date.now() - this._flAt < 30000) return;
       this._flBusy = true;
-      h.callWS({ type: 'family_locator/members' }).then((r) => { this._fl = r.members || []; this._flOk = true; this._me = r.me || null; this._hidden = r.hidden || []; this._things = r.things || []; this._settings = r.settings || this._settings || null; this._flOwners(); })
+      h.callWS({ type: 'family_locator/members' }).then((r) => { this._fl = r.members || []; this._flOk = true; this._me = r.me || null; this._hidden = r.hidden || []; this._things = r.things || []; this._settings = r.settings || this._settings || null; this._ownPhones = r.my_phones || []; this._flOwners(); })
         .catch(() => { this._flOk = false; })
         .finally(() => { this._flBusy = false; this._meReady = true; this._flAt = Date.now(); this._sig = ''; this._update(); });
     }
@@ -1955,6 +1956,10 @@
           const svc = 'mobile_app_' + t.split('.')[1];
           if (notify[svc]) out.push({ svc, name: (h.states[t] && h.states[t].attributes.friendly_name) || svc, main: t === a.source });
         }
+      }
+      // The Home Assistant apps signed in with this login, even when their tracker isn't on the person (#44).
+      for (const p of this._ownPhones || []) {
+        if (notify[p.svc] && !out.some((x) => x.svc === p.svc)) out.push({ svc: p.svc, name: p.name || p.svc, main: !out.length });
       }
       return out;
     }
@@ -3272,7 +3277,7 @@
       };
       const since = new Date(wk.start * 1000).toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' });
       html += `<div class="tphead"><div class="av sm">${esc(name.slice(0, 1))}</div><div><div class="nm">${esc(name)}'s driving</div>
-        <div class="sub">${T.miles.toFixed(1)} mi · Top speed ${T.top_mph} mph</div></div></div>
+        <div class="sub">${dist(T.miles)} · ${esc(tr('Top speed'))} ${spd(T.top_mph)} ${spdU()}</div></div></div>
         <div class="dweek"><button class="btn small ghost" data-act="drv-week" data-d="-1" ${d.w === 0 ? 'disabled' : ''}><ha-icon icon="mdi:chevron-left"></ha-icon></button>
           <div><b>${esc(wkLabel(wk, d.w))}</b><div class="sub">${d.w === weeks.length - 1 ? 'Since ' + esc(since) : esc(since) + ' week'}</div></div>
           <button class="btn small ghost" data-act="drv-week" data-d="1" ${d.w === weeks.length - 1 ? 'disabled' : ''}><ha-icon icon="mdi:chevron-right"></ha-icon></button></div>`;
@@ -3315,7 +3320,7 @@
         const on = this._drvSel && this._drvSel.t0 === dr.t0;
         html += `<button class="trip drv ${on ? 'sel' : ''}" data-act="drv-trip" data-t0="${dr.t0}"><div class="tt"><span>${fmtTime(dr.t0 * 1000)} – ${fmtTime(dr.t1 * 1000)}</span><span class="go"><ha-icon icon="mdi:map-search-outline"></ha-icon>${on ? (this._drvSel.loading ? tr('Loading…') : tr('On the map')) : tr('See on map')}</span></div>
           <div class="route"><span>${esc(place(dr.from_place, dr.from))}</span><ha-icon icon="mdi:arrow-right"></ha-icon><span>${esc(place(dr.to_place, dr.to))}</span></div>
-          <div class="chips"><span class="chip"><ha-icon icon="mdi:map-marker-distance"></ha-icon>${dr.miles.toFixed(1)} mi</span><span class="chip"><ha-icon icon="mdi:timer-outline"></ha-icon>${fmtDur(dr.minutes * 60e3)}</span><span class="chip ${peak.length ? 'bad' : ''}"><ha-icon icon="mdi:speedometer"></ha-icon>top ${dr.top_mph} mph</span>${ev}</div>${on && !this._drvSel.loading && this._drvSel.events.length ? `<div class="sub" style="margin-top:8px">${tr('Tap a marker on the map to see what happened there.')}</div>` : ''}${on && !this._drvSel.loading && this._drvSel.err ? `<div class="sub" style="margin-top:8px">${esc(tr("Couldn't load this drive: {err}", { err: this._drvSel.err }))}</div>` : ''}</button>`;
+          <div class="chips"><span class="chip"><ha-icon icon="mdi:map-marker-distance"></ha-icon>${dist(dr.miles)}</span><span class="chip"><ha-icon icon="mdi:timer-outline"></ha-icon>${fmtDur(dr.minutes * 60e3)}</span><span class="chip ${peak.length ? 'bad' : ''}"><ha-icon icon="mdi:speedometer"></ha-icon>${esc(tr('top {speed}', { speed: spd(dr.top_mph) + ' ' + spdU() }))}</span>${ev}</div>${on && !this._drvSel.loading && this._drvSel.events.length ? `<div class="sub" style="margin-top:8px">${tr('Tap a marker on the map to see what happened there.')}</div>` : ''}${on && !this._drvSel.loading && this._drvSel.err ? `<div class="sub" style="margin-top:8px">${esc(tr("Couldn't load this drive: {err}", { err: this._drvSel.err }))}</div>` : ''}</button>`;
       }
       return html;
     }
@@ -3327,7 +3332,7 @@
       const trk = this._trk(pid);
       const st = (trk && h.states[trk]) || s;
       let mph = null;
-      const sms = speedMs(h, trk || pid);
+      const sms = this._speedNowMs(pid);
       if (sms != null) mph = sms * 2.23694;
       const fresh = Date.now() - new Date(seenAt(st)).getTime() < 5 * 60e3;
       const rec = this._hist[pid];
@@ -3371,10 +3376,37 @@
 
     // How someone is moving right now, from the phone's own latest speed. The people list, the pins and the
     // live view all use this, so they always agree. null when the tracker gives no speed.
+    // Current speed in m/s: the tracker's own speed where it's known to be m/s (Family Locator, the Home
+    // Assistant app), otherwise worked out from its last two positions, so other trackers (Traccar, GPS
+    // Logger, a car...) don't sit at 0 and "Stopped" while they drive (#47).
+    _speedNowMs(pid) {
+      const h = this._hass, trk = this._trk(pid);
+      const v = speedMs(h, trk || pid);
+      if (v != null) return v;
+      const st = (trk && h.states[trk]) || h.states[pid];
+      if (!st || st.attributes.latitude == null) return null;
+      const p = { t: new Date(st.last_updated).getTime(), lat: +st.attributes.latitude, lon: +st.attributes.longitude };
+      const all = this._posBuf || (this._posBuf = {});
+      const buf = all[pid] || (all[pid] = []);
+      const q = buf[buf.length - 1];
+      if (!q || (p.t > q.t && (q.lat !== p.lat || q.lon !== p.lon))) { buf.push(p); if (buf.length > 4) buf.shift(); }
+      let a, b;
+      if (buf.length >= 2) { a = buf[buf.length - 2]; b = buf[buf.length - 1]; }
+      else {
+        const ps = this._hist[pid] && this._hist[pid].pts;
+        if (ps && ps.length >= 2) { a = ps[ps.length - 2]; b = ps[ps.length - 1]; }
+      }
+      if (!a || !b) return null;
+      if (Date.now() - b.t > 3 * 60e3) return 0;      // no new position for 3 minutes: not moving
+      const dt = (b.t - a.t) / 1000;
+      if (dt < 3 || dt > 300) return null;
+      return (mi(a, b) * 1609.344) / dt;
+    }
+
     _moveNow(pid, t) {
       const h = this._hass, trk = this._trk(pid);
       const st = (trk && h.states[trk]) || h.states[pid];
-      const sms = speedMs(h, trk || pid);
+      const sms = this._speedNowMs(pid);
       if (!st || sms == null) return null;
       if (Date.now() - new Date(seenAt(st)).getTime() > 5 * 60e3) return null;
       const mph = sms * 2.23694;

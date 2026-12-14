@@ -38,6 +38,7 @@ from .access import async_grandfather
 from .const import (
     BACKFILL_SECONDS,
     CONF_CRASH_CHECK,
+    CONF_PUBLIC_URL,
     CONF_MOVE_SPEED_MPH,
     CONF_RETENTION_DAYS,
     CONF_SPEEDING_MPH,
@@ -267,7 +268,11 @@ class FamilyLocator:
 
     # ---------- the Home Assistant app on the same phone ----------
     def _companion_tracker(self, m: dict[str, Any]) -> tuple[str, er.RegistryEntry] | None:
-        """Select the same registered Companion tracker for status and push commands."""
+        """Select the same registered Companion tracker for status and push commands.
+
+        First the Home Assistant app tracker on the person. Many families put only Family Locator's own
+        tracker on the person, so otherwise use the app signed in with that person's login (#44).
+        """
         st = self.hass.states.get(m.get("person") or "")
         if st is None:
             return None
@@ -276,7 +281,35 @@ class FamilyLocator:
             e = ent_reg.async_get(trk)
             if e and e.platform == "mobile_app" and e.device_id:
                 return trk, e
+        uid = st.attributes.get("user_id")
+        for entry in self.companion_entries(uid):
+            for e in er.async_entries_for_config_entry(ent_reg, entry.entry_id):
+                if e.domain == "device_tracker" and e.device_id and not e.disabled_by:
+                    return e.entity_id, e
         return None
+
+    def companion_entries(self, user_id: str | None) -> list[Any]:
+        """The Home Assistant app installs signed in with this login."""
+        if not user_id:
+            return []
+        return [e for e in self.hass.config_entries.async_entries("mobile_app")
+                if e.data.get("user_id") == user_id and not e.disabled_by]
+
+    def notify_services_for(self, user_id: str | None) -> list[dict[str, str]]:
+        """Notify services of the Home Assistant apps signed in with this login (for the card's alerts)."""
+        dev_reg = dr.async_get(self.hass)
+        out: list[dict[str, str]] = []
+        for entry in self.companion_entries(user_id):
+            names = [entry.data.get("device_name") or entry.title or ""]
+            for dev in dr.async_entries_for_config_entry(dev_reg, entry.entry_id):
+                names += [dev.name_by_user or "", dev.name or ""]
+            for n in names:
+                svc = f"mobile_app_{slugify(n)}" if n else ""
+                if svc and self.hass.services.has_service("notify", svc):
+                    if all(o["svc"] != svc for o in out):
+                        out.append({"svc": svc, "name": entry.data.get("device_name") or entry.title or svc})
+                    break
+        return out
 
     def _companion_recheck_command(self, m: dict[str, Any]) -> str | None:
         """Use the Companion registration, not the OwnTracks platform or device name."""
@@ -444,8 +477,15 @@ class FamilyLocator:
                 return await cloud.async_get_or_create_cloudhook(self.hass, webhook_id)
         except Exception:  # noqa: BLE001
             _LOGGER.debug("Cloudhook not available, using external URL", exc_info=True)
-        base = get_url(self.hass, allow_internal=False, allow_ip=False, prefer_external=True)
+        base = self.public_url or get_url(self.hass, allow_internal=False, allow_ip=False, prefer_external=True)
         return f"{base}{webhook.async_generate_path(webhook_id)}"
+
+    @property
+    def public_url(self) -> str | None:
+        """The address phones use, if it was typed in at setup or in the options (Cloudflare and the like)."""
+        o, d = self.entry.options, self.entry.data
+        url = o[CONF_PUBLIC_URL] if CONF_PUBLIC_URL in o else d.get(CONF_PUBLIC_URL)
+        return url or None
 
     async def _delete_cloudhook(self, webhook_id: str) -> None:
         try:
