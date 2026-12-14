@@ -347,3 +347,15 @@ Family Locator is free and always will be. **If you'd like to support this proje
 <p align="center">
   <a href="https://www.paypal.me/sjock2006"><img src="https://img.shields.io/badge/Support%20on-PayPal-00457C?style=for-the-badge&logo=paypal&logoColor=white" alt="Support on PayPal"></a>
 </p>
+
+### Automatic overview zoom
+
+The overview smoothly pans and zooms to keep family members in view.
+Moving or zooming the map manually pauses automatic framing until you tap
+**Re-center**. Set `auto_zoom: false` to keep framing manual even after
+re-centering. Individual and trip views are unaffected.
+
+```yaml
+type: custom:people-map-card
+auto_zoom: true
+```

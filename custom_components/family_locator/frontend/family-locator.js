@@ -922,6 +922,7 @@
       this._hidden = [];      // people an admin hid from the map (from Family Locator)
       this._meReady = false;
       this._followTrail = false;
+      this._resetFrame();
       this._sig = '';
     }
     set hass(h) {
@@ -964,7 +965,9 @@
       this._tick = setInterval(() => { if (this._vis === false) return; this._sig = ''; this._update(); }, 30000);
       if (this._mapObj) setTimeout(() => this._mapObj.resize(), 150);
     }
-    disconnectedCallback() { clearInterval(this._tick); }
+    disconnectedCallback() {
+      clearTimeout(this._frameTimer);
+      this._frameTimer = null; clearInterval(this._tick); }
 
     _init() {
       this._root = this.attachShadow({ mode: 'open' });
@@ -1006,7 +1009,10 @@
         this._refresh(true);
       }));
       r.querySelectorAll('.modes button').forEach((b) => b.addEventListener('click', () => this._setMode(b.dataset.m)));
-      r.querySelector('.recenter').addEventListener('click', () => this._draw(true));
+      r.querySelector('.recenter').addEventListener('click', () => {
+        if (!this._person && !this._trip) this._resetFrame();
+        this._draw(true);
+      });
       r.querySelector('.more').addEventListener('click', (e) => { e.stopPropagation(); this._toggleMenu(); });
       r.querySelector('.menu').addEventListener('click', (e) => {
         const b = e.target.closest('[data-panel]');
@@ -1278,6 +1284,9 @@
       try {
         const ml = await loadMapLibre();
         const map = new ml.Map({ container: el, style: buildStyle(), center, zoom: 13, maxZoom: 19.5, maxPitch: 70, attributionControl: false, antialias: false });
+        map.on('movestart', (event) => {
+          if (event.originalEvent && !this._person && !this._trip) this._autoFrame = false;
+        });
         map.addControl(new ml.NavigationControl({ visualizePitch: true }), 'top-left');
         map.addControl(new ml.AttributionControl({ compact: true }), 'bottom-right');
         this._ml = ml;
@@ -1441,17 +1450,18 @@
         this._pins.a = pin('a', trip.from);
         if (!trip.live) this._pins.b = pin('b', trip.to);
       }
-      this._drawLive();
+      this._drawLive(fit);
       this._drawDriveEvents();
       if (fit) this._fit(trip, shown);
     }
 
-    _drawLive() {
+    _drawLive(skipFrame = false) {
       if (!this._mapReady) return;
       const map = this._mapObj, ml = this._ml, h = this._hass;
       // A drive from the driving report is on the map: just that drive, no one's current pin on top of it.
       const drv = this._panel === 'driving' && this._drvSel && this._drvSel.trip;
       const shown = new Set(drv ? [] : this._person ? [this._person] : this._persons);
+      if (!skipFrame && shown.size) this._frameOverview();
       for (const pid of Object.keys(this._markers)) {
         if (!this._persons.includes(pid)) { this._markers[pid].remove(); delete this._markers[pid]; }
       }
@@ -1535,7 +1545,40 @@
       }
     }
 
-    _fit(trip, shown) {
+    _resetFrame() {
+      clearTimeout(this._frameTimer);
+      this._frameTimer = null;
+      this._autoFrame = this._config.auto_zoom !== false;
+    }
+
+    _frameOverview(settled = false) {
+      if (!this._autoFrame || !this.isConnected || this._vis === false || !this._mapReady
+          || this._person || this._trip || this._form || this._panel !== 'people'
+          || this._mapObj.isMoving()) return;
+      this._fit(null, this._persons, true, settled);
+    }
+
+    _easeFrame(camera, settled) {
+      const map = this._mapObj;
+      if (!camera) return;
+      const shift = map.project(camera.center).dist(map.project(map.getCenter()));
+      const zoom = camera.zoom - map.getZoom();
+      // Require a sustained smaller extent before zooming in. Re-read live positions.
+      if (zoom >= 0.3 && !settled && shift < 32) {
+        if (!this._frameTimer) this._frameTimer = setTimeout(() => {
+          this._frameTimer = null;
+          this._frameOverview(true);
+        }, 2200);
+        return;
+      }
+      clearTimeout(this._frameTimer);
+      this._frameTimer = null;
+      if (shift < 32 && Math.abs(zoom) < 0.3) return;
+      map.easeTo({ ...camera, bearing: map.getBearing(), pitch: map.getPitch(),
+        duration: 1600, easing: (t) => t * t * (3 - 2 * t) });
+    }
+
+    _fit(trip, shown, automatic = false, settled = false) {
       const map = this._mapObj, h = this._hass;
       if (this._follow && this._person) {
         const fa = h.states[this._person].attributes;
@@ -1565,6 +1608,7 @@
           }
         }
       }
+      if (!n && automatic) return;
       if (!n) {
         const z = h.states['zone.home'];
         if (z) add(z.attributes.longitude, z.attributes.latitude);
@@ -1572,7 +1616,7 @@
       if (!n) return;
       const ne = b.getNorthEast(), sw = b.getSouthWest();
       const deep = this._mode === '3d';
-      if (Math.abs(ne.lat - sw.lat) < 0.0005 && Math.abs(ne.lng - sw.lng) < 0.0005) {
+      if (!automatic && Math.abs(ne.lat - sw.lat) < 0.0005 && Math.abs(ne.lng - sw.lng) < 0.0005) {
         map.easeTo({ center: b.getCenter(), zoom: deep ? 16.5 : 15, duration: 800 });
         return;
       }
@@ -1580,7 +1624,9 @@
       // Room for the status label above each pin and the name below it.
       const bottom = card.classList.contains('show') ? card.offsetHeight + 40 : 70;
       const drv = trip && trip.drive;
-      map.fitBounds(b, { padding: drv ? { top: 60, bottom: 60, left: 40, right: 40 } : { top: 110, bottom, left: 90, right: 90 }, maxZoom: deep ? 17 : 15.5, duration: 800 });
+      const options = { padding: drv ? { top: 60, bottom: 60, left: 40, right: 40 } : { top: 110, bottom, left: 90, right: 90 }, maxZoom: deep ? 17 : 15.5 };
+      if (automatic) this._easeFrame(map.cameraForBounds(b, { ...options, bearing: map.getBearing() }), settled);
+      else map.fitBounds(b, { ...options, duration: 800 });
     }
 
     /* ---------- history + trips ---------- */
