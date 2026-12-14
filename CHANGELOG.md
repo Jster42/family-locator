@@ -10,7 +10,7 @@
   them the same way.
 - Live tracking stays on while sitting in traffic, so the phone doesn't drop to battery saver (or show No signal)
   in a long queue, and catches the drive again as soon as it moves.
-- Checked on a real week of drives: status changes inside drives went from 90 to 3, with walks outside drives
+- Checked on about a day of real driving: status changes inside drives went from 90 to 3, with walks outside drives
   still counted as walks.
 - The Validate (Hassfest) check passes again (the setup example address is now a placeholder).
 
