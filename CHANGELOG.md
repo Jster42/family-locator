@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+- **Alerts for several people work on a test run too.** The message template read
+  `trigger.to_state` directly, but a manual test run's trigger has no `to_state`, so
+  rendering failed with `'dict object' has no attribute 'to_state'` and nothing was
+  sent. It now looks the person up defensively and names everyone on the alert when
+  there is no triggering person. (#46)
+
 ## 0.7.3
 - **Find the drives with the events you're looking for.** In a driving report, tapping **Speeding**, **Hard braking**
   or **Rapid accel** now also filters the drives underneath to only the ones that had that event, with that event

@@ -2044,7 +2044,10 @@
       const people = peopleOf(r), one = people.length === 1;
       const place = this._zoneName(r.zone), clock = r.time ? fmtClock(r.time) : '';
       // With several people the message names whoever it was, worked out by Home Assistant when it fires.
-      const trigWho = "{{ (trigger.to_state.attributes.friendly_name or trigger.to_state.name).split(' ')[0] }}";
+      // A manual test run has no entity_id/to_state in the trigger dict, so look them up with .get()
+      // and fall back to naming everyone instead of failing to render (#46).
+      const fallbackWho = people.map((p) => this._first(p)).join(' or ');
+      const trigWho = "{{ ((state_attr(trigger.get('entity_id'), 'friendly_name') if trigger.get('entity_id') else '') or (trigger.get('to_state').name if trigger.get('to_state') else '') or '').split(' ')[0] or " + JSON.stringify(fallbackWho) + " }}";
       const itemWho = "{{ (state_attr(repeat.item, 'friendly_name') or repeat.item).split(' ')[0] }}";
       const who = one ? this._first(people[0]) : trigWho;
       let triggers, msg, perPerson = null;
@@ -2066,7 +2069,7 @@
         msg = tr('{who} left {place}', { who, place });
       } else if (r.type === 'arrive_leave') {
         triggers = ['enter', 'leave'].map((event) => ({ trigger: 'zone', entity_id: one ? people[0] : people, zone: r.zone, event }));
-        msg = "{% if trigger.event == 'enter' %}" + tr('{who} arrived at {place}', { who, place }) + '{% else %}' + tr('{who} left {place}', { who, place }) + '{% endif %}';
+        msg = "{% if trigger.get('event') == 'enter' %}" + tr('{who} arrived at {place}', { who, place }) + '{% else %}' + tr('{who} left {place}', { who, place }) + '{% endif %}';
       } else {
         triggers = [{ trigger: 'time', at: r.time.length === 5 ? r.time + ':00' : r.time }];
         const notLeft = r.type === 'not_left';
