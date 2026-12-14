@@ -1,5 +1,11 @@
 # Family Locator for Home Assistant
 
+<p align="center">
+  <a href="https://github.com/hurrell87/family-locator/releases/latest"><img src="https://img.shields.io/github/v/release/hurrell87/family-locator?style=for-the-badge&label=Latest" alt="Latest release"></a>
+  <a href="https://www.paypal.me/sjock2006"><img src="https://img.shields.io/badge/Support%20on-PayPal-00457C?style=for-the-badge&logo=paypal&logoColor=white" alt="Support on PayPal"></a>
+</p>
+<p align="center"><sub>Family Locator is free. If it helps your family, a small tip keeps it going. Thank you! 🙏</sub></p>
+
 **A private family locator that runs on your own Home Assistant.** See where everyone is, follow a drive live, look back at trips, get alerts when someone arrives or leaves, and get an "Are you OK?" check after a sudden stop. Your family's locations are end-to-end encrypted and stored only in your home. There's no Family Locator company, account or subscription.
 
 Free and open source. Works with **iPhone and Android** through the free [OwnTracks](https://owntracks.org) app.
