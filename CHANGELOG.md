@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.7.7
+- **Stop-and-go traffic stays "Driving".** In a traffic jam the status, the pins and the live view kept switching
+  between Driving, Walking and Stopped, because creeping forward looks like walking speed. Now, once someone is
+  driving, Family Locator watches for what a jam has and a walk doesn't: the queue moving at car speed every few
+  minutes, and staying on the road the car was on. They stay **Driving** (or **Driving (stopped)**) until they
+  walk away from the road after parking, walk at a steady pace for 4 minutes with nothing faster, arrive at a saved
+  place, or don't move on for 15 minutes. Walks after parking are still walks, and "Show all movement" colours
+  them the same way.
+- Live tracking stays on while sitting in traffic, so the phone doesn't drop to battery saver (or show No signal)
+  in a long queue, and catches the drive again as soon as it moves.
+- Checked on about a day of real driving: status changes inside drives went from 90 to 3, with walks outside drives
+  still counted as walks.
+- The Validate (Hassfest) check passes again (the setup example address is now a placeholder).
+
 ## 0.7.6
 - **Setup works with a Cloudflare Tunnel or reverse proxy.** If Home Assistant didn't know its public address (its
   **Internet** URL was never filled in, which a working Cloudflare Tunnel doesn't need), setup stopped with "needs to

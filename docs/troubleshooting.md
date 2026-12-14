@@ -114,6 +114,13 @@ the trip and marked "Filled in after no signal".
 
 ## Wrong or jumpy locations
 
+### Status flips between Driving, Walking and Stopped in traffic
+Fixed in 0.7.7. Once someone is driving, Family Locator keeps them **Driving** (or **Driving (stopped)**) through
+stop-and-go traffic: the queue moving now and then, and staying on the road the car was on, means they're still in
+the car. It changes to **Walking** when they walk away from the road after parking, or walk at a steady pace for 4
+minutes with nothing faster, and to their place's name when they arrive. After 15 minutes without moving on, the
+drive ends.
+
 ### Someone jumps between two places on the map
 They have a second location source, usually the Home Assistant app sharing its own location. On their phone open
 the Home Assistant app → **Settings → Companion app → Manage sensors**, and turn off **Background location**,
