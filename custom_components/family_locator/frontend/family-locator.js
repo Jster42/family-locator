@@ -1,4 +1,4 @@
-// Family Locator card v2.16.4  https://github.com/hurrell87/family-locator
+// Family Locator card v2.16.5  https://github.com/hurrell87/family-locator
 // custom:people-map-card -> live family map (Map / Satellite / 3D), trips, alerts, saved places, phones
 (() => {
   const ML_VER = '4.7.1';
@@ -18,7 +18,7 @@
   const GUIDE_URL = 'https://github.com/hurrell87/family-locator/blob/main/docs/troubleshooting.md';
   const ISSUES_URL = 'https://github.com/hurrell87/family-locator/issues';
   const RELEASES_URL = 'https://github.com/hurrell87/family-locator/releases';
-  const NEW_VERSION = '0.7.4';
+  const NEW_VERSION = '0.7.5';
   const NEW_IN = [
     'iPhones on Find My stay signed in: Apple\u2019s sign-in is renewed by itself instead of asking for a new link every day or two.',
     'In a driving report, tapping Speeding, Hard braking or Rapid accel now lists only the drives that had them.',
@@ -48,6 +48,7 @@
     ['iPhone shows "URI or file configuration not allowed"', 'In OwnTracks tap ⓘ → Settings → Remote Control, turn on Allow external configuration, then open the setup link again.'],
   ];
   const FIXED = [
+    ['0.7.5', ['Alerts for several people failed on a test run.', 'Copy link did nothing on http or in the Home Assistant app.']],
     ['0.7.4', ['Find My asked iPhones to sign in again every day or two.']],
     ['0.7.3', ['Event tiles in a driving report didn\u2019t filter the drives.']],
     ['0.7.2', ['Everyone in the car showed No signal a couple of minutes after parking.', 'Android phones were offered Find My, which only finds iPhones.']],
@@ -2001,6 +2002,7 @@
           if (cfg) out[eid] = { id, entity: eid, cfg };
         }
         this._rules = out;
+        this._upgradeRules(out);
       } finally {
         this._rulesLoading = false;
         this._rulesSig = sigAtStart;
@@ -2051,6 +2053,23 @@
       return this._persons.some((p) => this._hass.states[p].attributes.user_id === uid && this._isKidPerson(p));
     }
 
+    // Alerts saved by older versions read the trigger's state or event directly, which breaks a manual
+    // test run (#46). Rebuild the ones this login set up (so the message stays in their own language and
+    // units), once per page load. The rule itself, who gets it and whether it's paused don't change.
+    async _upgradeRules(rules) {
+      if (this._rulesUpgraded) return;
+      this._rulesUpgraded = true;
+      const uid = this._hass.user && this._hass.user.id;
+      const OLD = /trigger\.to_state|\{% if trigger\.event ==|trigger\.event\.data\./;
+      for (const [entity, r] of Object.entries(rules)) {
+        const m = r.cfg && r.cfg.variables && r.cfg.variables.fl_rule;
+        if (!m || m.owner !== uid || !OLD.test(JSON.stringify(r.cfg))) continue;
+        const rule = { ...m };
+        delete rule.notify;
+        try { await this._saveRule(entity, rule); } catch (e) { /* leave it; it still works for real arrivals */ }
+      }
+    }
+
     async _saveRule(entity, rule) {
       const r = this._rules && this._rules[entity];
       if (!r) return;
@@ -2075,9 +2094,11 @@
       if (r.type === 'speeding') {
         // Fired by Family Locator once per speeding stretch (see "How speeding is checked" in ⋮ → Settings).
         triggers = [{ trigger: 'event', event_type: 'family_locator_driving_event', event_data: { kind: 'speeding' } }];
-        conditions.push({ condition: 'template', value_template: '{{ trigger.event.data.person in ' + JSON.stringify(people) + ' }}' });
-        const sp = (k) => U.metric ? `{{ (trigger.event.data.${k} * 1.609344) | round(0) | int }} km/h` : `{{ trigger.event.data.${k} }} mph`;
-        const evWho = one ? who : "{{ (trigger.event.data.name or '').split(' ')[0] }}";
+        // Read the event's data defensively: a manual test run (Run actions) has no event (#46).
+        const EVD = "(trigger.get('event').data if trigger.get('event') else {})";
+        conditions.push({ condition: 'template', value_template: '{{ ' + EVD + ".get('person') in " + JSON.stringify(people) + ' }}' });
+        const sp = (k) => U.metric ? `{{ ((${EVD}.get('${k}') or 0) * 1.609344) | round(0) | int }} km/h` : `{{ ${EVD}.get('${k}') or '?' }} mph`;
+        const evWho = one ? who : "{{ ((" + EVD + ".get('name') or '').split(' ')[0]) or " + JSON.stringify(fallbackWho) + ' }}';
         msg = tr('{who} is speeding: {speed} (speeding is {limit} or faster)', { who: evWho, speed: sp('peak_mph'), limit: sp('threshold_mph') });
         mode = 'queued';
       } else if (r.type === 'arrive') {

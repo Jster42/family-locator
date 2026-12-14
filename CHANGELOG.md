@@ -6,7 +6,7 @@
   `'dict object' has no attribute 'to_state'` and nothing was sent. It now names everyone on the alert when there's
   no one who triggered it. The same goes for "arrives or leaves" and for speeding alerts. (#46, #49, thanks
   @kanalia7355, and @Pocketsizedhulk for reporting)
-  Alerts made before this keep the old message until they're saved again: open the alert, tap **Save**.
+  Alerts made before this are updated by themselves the next time the person who set them up opens the map.
 - **Copy link works on http and in the Home Assistant app.** Copy link on a setup link or Find My link did nothing
   when Home Assistant was opened over http (common at home) or the app blocked the clipboard. It now falls back to
   the older copy command, and if that fails too it says to press and hold the link or use Share. (#45, thanks

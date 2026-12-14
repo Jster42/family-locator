@@ -474,5 +474,6 @@
  "Pick a tracker.": "Bir takip cihazı seç.",
  "Version {v} is available": "{v} sürümü çıktı",
  "You have {a}, the latest version.": "Son sürüm olan {a} sürümündesin.",
- "Cancel Find My link": "Bul bağlantısını iptal et"
+ "Cancel Find My link": "Bul bağlantısını iptal et",
+ "Couldn't copy it here. Press and hold the link above to copy it, or use Share.": "Burada kopyalanamadı. Kopyalamak için yukarıdaki bağlantıya basılı tutun veya Paylaş’ı kullanın."
 }

@@ -474,5 +474,6 @@
  "Pick a tracker.": "Välj en spårare.",
  "Version {v} is available": "Version {v} finns",
  "You have {a}, the latest version.": "Du har {a}, den senaste versionen.",
- "Cancel Find My link": "Avbryt Hitta-länk"
+ "Cancel Find My link": "Avbryt Hitta-länk",
+ "Couldn't copy it here. Press and hold the link above to copy it, or use Share.": "Det gick inte att kopiera här. Håll ned länken ovan för att kopiera den, eller använd Dela."
 }

@@ -57,3 +57,15 @@ def test_alert_templates_do_not_dereference_missing_trigger_keys() -> None:
     assert "trigger.to_state" not in JS
     assert "{% if trigger.event" not in JS
     assert "{% if trigger.get('event')" in JS
+
+
+def test_speeding_alert_reads_event_data_defensively() -> None:
+    # Speeding alerts read the event's data; a manual test run has no event either.
+    assert "trigger.event.data" not in JS
+    env = SandboxedEnvironment(undefined=StrictUndefined)
+    evd = "(trigger.get('event').data if trigger.get('event') else {})"
+    tpl = "{{ ((" + evd + ".get('name') or '').split(' ')[0]) or \"Sam or Jo\" }} {{ " + evd + ".get('peak_mph') or '?' }} mph"
+    assert env.from_string(tpl).render(trigger={"platform": None}) == "Sam or Jo ? mph"
+    ev = SimpleNamespace(data={"name": "Leo Carter", "peak_mph": 74})
+    assert env.from_string(tpl).render(trigger={"event": ev}) == "Leo 74 mph"
+    assert evd in JS

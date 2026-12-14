@@ -474,5 +474,6 @@
  "Pick a tracker.": "Velg en sporer.",
  "Version {v} is available": "Versjon {v} er tilgjengelig",
  "You have {a}, the latest version.": "Du har {a}, den nyeste versjonen.",
- "Cancel Find My link": "Avbryt Finn-lenke"
+ "Cancel Find My link": "Avbryt Finn-lenke",
+ "Couldn't copy it here. Press and hold the link above to copy it, or use Share.": "Kunne ikke kopiere her. Hold inne lenken over for å kopiere den, eller bruk Del."
 }

@@ -474,5 +474,6 @@
  "Pick a tracker.": "Vyber lokátor.",
  "Version {v} is available": "Je dostupná verze {v}",
  "You have {a}, the latest version.": "Máš {a}, nejnovější verzi.",
- "Cancel Find My link": "Zrušit odkaz Najít"
+ "Cancel Find My link": "Zrušit odkaz Najít",
+ "Couldn't copy it here. Press and hold the link above to copy it, or use Share.": "Tady se kopírování nepovedlo. Podržte odkaz výše a zkopírujte ho, nebo použijte Sdílet."
 }

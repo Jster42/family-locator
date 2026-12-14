@@ -474,5 +474,6 @@
  "Pick a tracker.": "Scegli un tracker.",
  "Version {v} is available": "La versione {v} è disponibile",
  "You have {a}, the latest version.": "Hai la {a}, l'ultima versione.",
- "Cancel Find My link": "Annulla link Dov'è"
+ "Cancel Find My link": "Annulla link Dov'è",
+ "Couldn't copy it here. Press and hold the link above to copy it, or use Share.": "Non è stato possibile copiare qui. Tieni premuto il link qui sopra per copiarlo, oppure usa Condividi."
 }

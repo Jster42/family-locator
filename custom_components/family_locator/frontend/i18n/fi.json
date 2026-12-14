@@ -474,5 +474,6 @@
  "Pick a tracker.": "Valitse paikannin.",
  "Version {v} is available": "Versio {v} on saatavilla",
  "You have {a}, the latest version.": "Sinulla on {a}, uusin versio.",
- "Cancel Find My link": "Peru Etsi-linkki"
+ "Cancel Find My link": "Peru Etsi-linkki",
+ "Couldn't copy it here. Press and hold the link above to copy it, or use Share.": "Kopiointi ei onnistunut tässä. Paina yllä olevaa linkkiä pitkään kopioidaksesi sen, tai käytä Jaa-toimintoa."
 }
