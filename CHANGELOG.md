@@ -16,6 +16,7 @@
 - **Driving reports use your units:** km and km/h for metric users, like the rest of the card. (#47)
 - A SECURITY.md explains how to report a security or privacy problem privately. (#48, thanks @sloncek)
 
+## 0.7.5
 - **Alerts for several people work on a test run.** The message named whoever arrived or left with a template that
   read `trigger.to_state`, which a manual test run (Run actions in the automation) doesn't have, so it failed with
   `'dict object' has no attribute 'to_state'` and nothing was sent. It now names everyone on the alert when there's
