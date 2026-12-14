@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.7.4
+- **iPhones on Find My stay signed in.** Apple's sign-in has a short web session (runs out within about a day) and
+  a long-lived "keep me signed in" token. Family Locator only reused the short session, so once it ran out it asked
+  the person to sign in again, often every day or two. Now it renews the session from the saved token, the way
+  icloud.com does, with no password or code. A new link is only needed when Apple really ended the sign-in
+  (password changed, signed out everywhere, trusted browser removed, or Apple's trust ran out after about two months).
+- A check that finds Apple's session stale renews it and tries again once, instead of going straight to
+  "sign in again". Apple outages (5xx) no longer count as being signed out.
+- Anyone already showing **Apple sign-in expired** is retried every hour from their saved token, so they come back
+  by themselves if Apple still accepts it.
+
 ## 0.7.3
 - **Find the drives with the events you're looking for.** In a driving report, tapping **Speeding**, **Hard braking**
   or **Rapid accel** now also filters the drives underneath to only the ones that had that event, with that event

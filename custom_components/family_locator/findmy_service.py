@@ -43,6 +43,7 @@ KEEPALIVE = 30 * 60             # while OwnTracks works, touch the Apple session
 MOVING_EVERY = 60
 AWAY_EVERY = 5 * 60
 HOME_EVERY = 15 * 60
+REAUTH_RETRY = 60 * 60          # after Apple refused, try the saved token again this often
 NUDGE_EVERY = 3 * 3600
 NUDGE_METERS = 300
 QUIET_HOURS = (22, 7)
@@ -294,7 +295,17 @@ class FindMyService:
     def tick(self, now: float) -> None:
         for mid, m in self.fl.members.items():
             f = m.get("findmy")
-            if not f or f.get("state") != "ok" or mid in self._busy:
+            if not f or mid in self._busy:
+                continue
+            if f.get("state") == "reauth":
+                # The saved long-lived token may still be good (older versions gave up too early):
+                # try renewing from it now and then, so no new link is needed when Apple still agrees.
+                if now >= self._next.get(mid, 0):
+                    self._next[mid] = now + REAUTH_RETRY
+                    self._busy.add(mid)
+                    self.hass.async_create_task(self._retry(mid))
+                continue
+            if f.get("state") != "ok":
                 continue
             if now < self._next.get(mid, 0):
                 continue
@@ -305,6 +316,24 @@ class FindMyService:
         for token, pend in list(self._pending.items()):
             if now - pend["t"] > PENDING_SECONDS:
                 self._pending.pop(token, None)
+
+    async def _retry(self, mid: str) -> None:
+        try:
+            f = (self.fl.members.get(mid) or {}).get("findmy")
+            if not f or f.get("state") != "reauth" or not f.get("apple_id"):
+                return
+            try:
+                api = await self.hass.async_add_executor_job(fm.resume, f["apple_id"], fm.folder_for(self.base, mid))
+            except Exception:  # noqa: BLE001 - still signed out (or Apple busy): keep waiting for a new sign-in
+                return
+            self._api[mid] = api
+            f["state"] = "ok"
+            self._next[mid] = 0
+            await self.fl.async_save()
+            _LOGGER.info("Find My for %s is working again without a new sign-in", mid)
+            async_dispatcher_send(self.hass, SIGNAL_MEMBER_UPDATED.format(mid))
+        finally:
+            self._busy.discard(mid)
 
     async def _check(self, mid: str, fresh: bool) -> None:
         try:
@@ -341,10 +370,18 @@ class FindMyService:
 
     def _locate_blocking(self, mid: str, f: dict[str, Any], fresh: bool) -> dict[str, Any] | None:
         api = self._api.get(mid)
-        if api is None:
-            api = fm.resume(f["apple_id"], fm.folder_for(self.base, mid))
-            self._api[mid] = api
-        return fm.locate(api, f["device"], fresh)
+        if api is not None:
+            try:
+                return fm.locate(api, f["device"], fresh)
+            except fm.SessionStale:
+                self._api.pop(mid, None)  # renew below; only a refused renewal means signing in again
+        api = fm.resume(f["apple_id"], fm.folder_for(self.base, mid))
+        self._api[mid] = api
+        try:
+            return fm.locate(api, f["device"], fresh)
+        except fm.SessionStale as err:
+            self._api.pop(mid, None)
+            raise fm.SignInNeeded from err
 
     # ---------- "open OwnTracks again" ----------
     def _maybe_nudge(self, mid: str, p: dict[str, Any]) -> None:
