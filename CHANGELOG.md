@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.7.5
+- **Alerts for several people work on a test run.** The message named whoever arrived or left with a template that
+  read `trigger.to_state`, which a manual test run (Run actions in the automation) doesn't have, so it failed with
+  `'dict object' has no attribute 'to_state'` and nothing was sent. It now names everyone on the alert when there's
+  no one who triggered it. The same goes for "arrives or leaves" and for speeding alerts. (#46, #49, thanks
+  @kanalia7355, and @Pocketsizedhulk for reporting)
+  Alerts made before this keep the old message until they're saved again: open the alert, tap **Save**.
+- **Copy link works on http and in the Home Assistant app.** Copy link on a setup link or Find My link did nothing
+  when Home Assistant was opened over http (common at home) or the app blocked the clipboard. It now falls back to
+  the older copy command, and if that fails too it says to press and hold the link or use Share. (#45, thanks
+  @lewisfab)
+
 ## 0.7.4
 - **iPhones on Find My stay signed in.** Apple's sign-in has a short web session (runs out within about a day) and
   a long-lived "keep me signed in" token. Family Locator only reused the short session, so once it ran out it asked
