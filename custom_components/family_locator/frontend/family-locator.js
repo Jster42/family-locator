@@ -1,4 +1,4 @@
-// Family Locator card v2.16.3  https://github.com/hurrell87/family-locator
+// Family Locator card v2.16.4  https://github.com/hurrell87/family-locator
 // custom:people-map-card -> live family map (Map / Satellite / 3D), trips, alerts, saved places, phones
 (() => {
   const ML_VER = '4.7.1';
@@ -18,8 +18,9 @@
   const GUIDE_URL = 'https://github.com/hurrell87/family-locator/blob/main/docs/troubleshooting.md';
   const ISSUES_URL = 'https://github.com/hurrell87/family-locator/issues';
   const RELEASES_URL = 'https://github.com/hurrell87/family-locator/releases';
-  const NEW_VERSION = '0.7.3';
+  const NEW_VERSION = '0.7.4';
   const NEW_IN = [
+    'iPhones on Find My stay signed in: Apple\u2019s sign-in is renewed by itself instead of asking for a new link every day or two.',
     'In a driving report, tapping Speeding, Hard braking or Rapid accel now lists only the drives that had them.',
     'Phones go back to battery saver after parking, instead of showing No signal after every drive.',
     'Android phones are no longer offered Find My (it only finds iPhones), and an unused Find My link can be cancelled.',
@@ -47,6 +48,8 @@
     ['iPhone shows "URI or file configuration not allowed"', 'In OwnTracks tap ⓘ → Settings → Remote Control, turn on Allow external configuration, then open the setup link again.'],
   ];
   const FIXED = [
+    ['0.7.4', ['Find My asked iPhones to sign in again every day or two.']],
+    ['0.7.3', ['Event tiles in a driving report didn\u2019t filter the drives.']],
     ['0.7.2', ['Everyone in the car showed No signal a couple of minutes after parking.', 'Android phones were offered Find My, which only finds iPhones.']],
     ['0.7.1', ['Tapping a drive in the driving report did nothing.', 'Expanded sections in Settings and Troubleshooting snapped closed when a location updated.']],
     ['0.7.0', ['iPhones got Android "command_update_sensors" notices when they went quiet.', 'iPhones with encryption ignored commands, so they never switched to live tracking while driving.', 'The People list kept saying Driving after someone had stopped.']],

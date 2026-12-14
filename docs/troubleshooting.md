@@ -199,8 +199,15 @@ After 5 wrong passwords or codes the link stops working, to keep your account sa
 person, then **Add Find My backup** (or **Reconnect Find My**) for a new link.
 
 ### Their row says "Apple sign-in expired"
-Apple ends these sessions now and then, or after an Apple Account password change. Tap **Reconnect Find My** and
-send them the new link. They sign in again themselves.
+Since 0.7.4 Family Locator renews Apple's sign-in by itself: the short web session Apple gives out runs out within
+about a day, and it's renewed from the "keep me signed in" token without a password or code. It also retries every
+hour, so a row that says expired can fix itself. A new sign-in is only needed when Apple really ended it:
+- they changed their Apple Account password, or signed out of all browsers;
+- they removed the trusted browser in **Settings → your name → Sign-In & Security** on the iPhone;
+- Apple's trust ran out, which is usually after about two months.
+
+Then tap **Reconnect Find My** and send them the new link. They sign in again themselves. Choosing **Trust** on
+the iPhone when Apple asks makes the sign-in last longest.
 
 ### Find My locations are slow or rough
 That's how Find My works: it's checked about once a minute while they move and every few minutes otherwise, and
