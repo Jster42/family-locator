@@ -172,6 +172,7 @@ class FamilyLocator:
                 "access": stored.get("access", {}),
                 "hidden": stored.get("hidden", []),  # people an admin hid from the map (e.g. an mqtt login)
                 "things": stored.get("things", []),  # tags and trackers shown on the map: Tile, AirTag, a car (#15, #25)
+                "card_page": stored.get("card_page"),  # the dashboard page the card is on, for notifications to open
             }
             if "access" not in stored:
                 # Upgrading from a version without permissions: nobody loses anything they could do before.
@@ -210,6 +211,22 @@ class FamilyLocator:
 
     async def _save(self) -> None:
         await self._store.async_save(self.data)
+
+    # ---------- where a tapped notification opens ----------
+    @property
+    def card_page(self) -> str | None:
+        """The dashboard page an admin last opened the card on, like /family-locator/0."""
+        return self.data.get("card_page")
+
+    async def async_set_card_page(self, path: str) -> None:
+        if valid_card_page(path) and path != self.data.get("card_page"):
+            self.data["card_page"] = path
+            await self._save()
+
+    def open_card(self) -> dict[str, str]:
+        """Notification data that opens the Family Locator card when tapped (nothing if it's not known yet)."""
+        page = self.card_page
+        return {"clickAction": page, "url": page} if page else {}
 
     async def async_save(self) -> None:
         await self._save()
@@ -474,7 +491,10 @@ class FamilyLocator:
 
     # ---------- URLs ----------
     async def async_public_url(self, webhook_id: str) -> str:
-        """Public URL for a webhook: Nabu Casa cloudhook, else the external URL."""
+        """Public URL for a webhook: the address set in Family Locator's options first (#59), then a
+        Nabu Casa cloudhook, then Home Assistant's external URL."""
+        if self.public_url:
+            return f"{self.public_url}{webhook.async_generate_path(webhook_id)}"
         try:
             from homeassistant.components import cloud  # noqa: PLC0415
 
@@ -482,7 +502,7 @@ class FamilyLocator:
                 return await cloud.async_get_or_create_cloudhook(self.hass, webhook_id)
         except Exception:  # noqa: BLE001
             _LOGGER.debug("Cloudhook not available, using external URL", exc_info=True)
-        base = self.public_url or get_url(self.hass, allow_internal=False, allow_ip=False, prefer_external=True)
+        base = get_url(self.hass, allow_internal=False, allow_ip=False, prefer_external=True)
         return f"{base}{webhook.async_generate_path(webhook_id)}"
 
     @property
@@ -1166,6 +1186,14 @@ def member_device_info(m: dict[str, Any]) -> DeviceInfo:
         manufacturer="OwnTracks",
         model="Family Locator member",
         entry_type=dr.DeviceEntryType.SERVICE,
+    )
+
+
+def valid_card_page(path: Any) -> bool:
+    """A path on this Home Assistant (never another site), as the card reports location.pathname."""
+    return (
+        isinstance(path, str) and 1 < len(path) <= 200 and path.startswith("/") and not path.startswith("//")
+        and re.fullmatch(r"/[A-Za-z0-9_\-./%]*", path) is not None and not path.startswith(("/api/", "/auth/"))
     )
 
 

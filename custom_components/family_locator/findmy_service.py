@@ -44,6 +44,9 @@ MOVING_EVERY = 60
 AWAY_EVERY = 5 * 60
 HOME_EVERY = 15 * 60
 REAUTH_RETRY = 60 * 60          # after Apple refused, try the saved token again this often
+# Android notification channel for Find My and "open OwnTracks" notices. Its own channel, so it can be
+# turned off in the phone's notification settings without silencing crash alarms or arrive/leave alerts.
+NOTICE_CHANNEL = "Family Locator notices"
 NUDGE_EVERY = 3 * 3600
 NUDGE_METERS = 300
 QUIET_HOURS = (22, 7)
@@ -346,13 +349,20 @@ class FindMyService:
             except fm.SignInNeeded:
                 f["state"] = "reauth"
                 self._api.pop(mid, None)
+                # Tell people once per sign-in problem. The hourly retry can bring the session back for a
+                # moment and lose it again on the next check; that's the same problem, not a new one.
+                first_time = not f.get("reauth_told")
+                f.setdefault("reauth_told", int(time.time()))
                 await self.fl.async_save()
-                self._tell_admins_reauth(mid)
+                if first_time:
+                    self._tell_admins_reauth(mid)
                 async_dispatcher_send(self.hass, SIGNAL_MEMBER_UPDATED.format(mid))
                 return
             except Exception:  # noqa: BLE001 - Apple hiccup: try again next time
                 _LOGGER.debug("Find My check failed for %s", mid, exc_info=True)
                 return
+            if p and f.pop("reauth_told", None):
+                await self.fl.async_save()  # really working again: a later sign-in problem is news again
             if not p or not self._in_charge(mid):
                 return
             pts = self._fm_pts.setdefault(mid, [])
@@ -404,7 +414,7 @@ class FindMyService:
         if own:
             self._notify(own, tr("Family Locator isn't running"),
                          tr("OwnTracks stopped at {time}, so your family sees a less exact location. Tap to open OwnTracks.", time=since),
-                         {"url": "owntracks:///", "clickAction": "owntracks:///", "tag": f"fl_ot_{mid}"})
+                         {"url": "owntracks:///", "clickAction": "owntracks:///", "tag": f"fl_ot_{mid}", "channel": NOTICE_CHANNEL})
             return
         for oid, o in self.fl.members.items():
             if oid == mid or o.get("kid"):
@@ -413,7 +423,7 @@ class FindMyService:
             if svc:
                 self._notify(svc, tr("{name}'s OwnTracks stopped", name=first),
                              tr("{name}'s OwnTracks stopped at {time}. They're still on the map through Find My. Ask them to open OwnTracks.", name=first, time=since),
-                             {"tag": f"fl_ot_{mid}"})
+                             {"tag": f"fl_ot_{mid}", "channel": NOTICE_CHANNEL, **self.fl.open_card()})
 
     def _tell_admins_reauth(self, mid: str) -> None:
         m = self.fl.members[mid]
@@ -425,7 +435,7 @@ class FindMyService:
             if svc:
                 self._notify(svc, tr("Find My needs {name} to sign in again", name=first),
                              tr("Apple ended the Find My session for {name}. In Family Locator, open Phones, tap {name} and choose Reconnect Find My to send them a new link.", name=first),
-                             {"tag": f"fl_fm_{mid}"})
+                             {"tag": f"fl_fm_{mid}", "channel": NOTICE_CHANNEL, **self.fl.open_card()})
 
     def _notify(self, svc: str, title: str, message: str, data: dict[str, Any]) -> None:
         self.hass.async_create_task(self.hass.services.async_call(

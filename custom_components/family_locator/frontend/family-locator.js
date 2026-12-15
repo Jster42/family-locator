@@ -1,4 +1,4 @@
-// Family Locator card v2.16.7  https://github.com/hurrell87/family-locator
+// Family Locator card v2.16.8  https://github.com/hurrell87/family-locator
 // custom:people-map-card -> live family map (Map / Satellite / 3D), trips, alerts, saved places, phones
 (() => {
   const ML_VER = '4.7.1';
@@ -18,8 +18,11 @@
   const GUIDE_URL = 'https://github.com/hurrell87/family-locator/blob/main/docs/troubleshooting.md';
   const ISSUES_URL = 'https://github.com/hurrell87/family-locator/issues';
   const RELEASES_URL = 'https://github.com/hurrell87/family-locator/releases';
-  const NEW_VERSION = '0.7.7';
+  const NEW_VERSION = '0.7.8';
   const NEW_IN = [
+    'The overview map zooms and pans by itself to keep everyone in view (card option auto_zoom).',
+    'Compact layout without the title bar (card option hide_header).',
+    'Tapping a crash alert or a Find My notice opens the Family Locator map.',
     'Stop-and-go traffic stays Driving instead of flipping between Driving, Walking and Stopped.',
     'iPhones on Find My stay signed in: Apple\u2019s sign-in is renewed by itself instead of asking for a new link every day or two.',
     'In a driving report, tapping Speeding, Hard braking or Rapid accel now lists only the drives that had them.',
@@ -49,6 +52,7 @@
     ['iPhone shows "URI or file configuration not allowed"', 'In OwnTracks tap ⓘ → Settings → Remote Control, turn on Allow external configuration, then open the setup link again.'],
   ];
   const FIXED = [
+    ['0.7.8', ['A public address set in Configure was ignored when Home Assistant Cloud was on.', 'People without a Home Assistant login couldn\u2019t be picked when making an alert for several people.', 'The Find My "sign in again" notice kept repeating.']],
     ['0.7.7', ['In stop-and-go traffic the status kept switching between Driving, Walking and Stopped.']],
     ['0.7.6', ['Setup stopped with "needs to be reachable from outside your home" for Cloudflare Tunnel users.', 'iPhones signed in to the Home Assistant app showed "no phone" when making an alert.', 'Other trackers showed 0 and Stopped while driving.', 'Driving reports showed miles and mph for km/h users.']],
     ['0.7.5', ['Alerts for several people failed on a test run.', 'Copy link did nothing on http or in the Home Assistant app.']],
@@ -658,6 +662,12 @@
   .wrap{height:100%;box-sizing:border-box;display:flex;flex-direction:column;gap:12px;padding:14px 16px 30px;color:#e8f4ff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
     background:radial-gradient(1200px 600px at 85% -10%,rgba(40,120,200,.28),transparent 60%),radial-gradient(900px 500px at -10% 110%,rgba(120,60,220,.22),transparent 60%),#070d18}
   header{display:flex;align-items:center;gap:10px;position:relative}
+  .wrap.compact-header,.wrap.mobile.compact-header{position:relative;padding-top:0}
+  .compact-header header{position:absolute;top:106px;left:8px;right:8px;justify-content:center;z-index:5;pointer-events:none}
+  .compact-header .people-heading{display:flex;align-items:center;justify-content:space-between;gap:6px;letter-spacing:normal}
+  .compact-header .people-heading .hours{margin-left:auto}
+  .compact-header header>*{pointer-events:auto}
+  .compact-header header .back,.compact-header header .ttl{display:none}
   .more{all:unset;cursor:pointer;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:#9fd8ff;flex:0 0 auto;-webkit-tap-highlight-color:transparent}
   .more:hover,.more.on{background:rgba(79,209,255,.12)}
   .menu{display:none;position:absolute;right:0;top:52px;z-index:30;min-width:230px;background:rgba(10,20,36,.97);border:1px solid rgba(79,209,255,.35);border-radius:14px;box-shadow:0 18px 40px rgba(0,0,0,.5);overflow:hidden}
@@ -907,6 +917,8 @@
   class PeopleMapCard extends HTMLElement {
     setConfig(c) {
       this._config = Object.assign({ hours: 24 }, c || {});
+      this._root?.querySelector('.wrap')?.classList.toggle('compact-header', this._config.hide_header === true);
+      this._placeHours();
       this._hours = Number(this._config.hours) || 24;
       let m = null;
       try { m = localStorage.getItem('familyLocator.mode'); } catch (e) { m = null; }
@@ -922,6 +934,7 @@
       this._hidden = [];      // people an admin hid from the map (from Family Locator)
       this._meReady = false;
       this._followTrail = false;
+      this._resetFrame();
       this._sig = '';
     }
     set hass(h) {
@@ -964,7 +977,9 @@
       this._tick = setInterval(() => { if (this._vis === false) return; this._sig = ''; this._update(); }, 30000);
       if (this._mapObj) setTimeout(() => this._mapObj.resize(), 150);
     }
-    disconnectedCallback() { clearInterval(this._tick); }
+    disconnectedCallback() {
+      clearTimeout(this._frameTimer);
+      this._frameTimer = null; clearInterval(this._tick); }
 
     _init() {
       this._root = this.attachShadow({ mode: 'open' });
@@ -972,7 +987,7 @@
       const mobile = this._stacked();
       const modes = [['map', 'mdi:map', tr('Map')], ['sat', 'mdi:satellite-variant', tr('Satellite')], ['3d', 'mdi:city-variant-outline', tr('3D')]];
       this._root.innerHTML = `<link rel="stylesheet" href="${ML_CSS}"><style>${PM_CSS}</style>
-        <div class="wrap ${mobile ? 'mobile' : ''} ${this._lite() ? 'lite' : ''} ${this._config.map_only ? 'maponly' : ''}">
+        <div class="wrap ${mobile ? 'mobile' : ''} ${this._lite() ? 'lite' : ''} ${this._config.map_only ? 'maponly' : ''} ${this._config.hide_header === true ? 'compact-header' : ''}">
           <header>
             <button class="back" title="${tr('Back')}"><ha-icon icon="mdi:chevron-left"></ha-icon></button>
             <div class="ttl"><ha-icon icon="mdi:radar"></ha-icon><span class="ttlt">${esc(this._config.title || tr('Family Locator'))}</span></div>
@@ -1006,7 +1021,10 @@
         this._refresh(true);
       }));
       r.querySelectorAll('.modes button').forEach((b) => b.addEventListener('click', () => this._setMode(b.dataset.m)));
-      r.querySelector('.recenter').addEventListener('click', () => this._draw(true));
+      r.querySelector('.recenter').addEventListener('click', () => {
+        if (!this._person && !this._trip) this._resetFrame();
+        this._draw(true);
+      });
       r.querySelector('.more').addEventListener('click', (e) => { e.stopPropagation(); this._toggleMenu(); });
       r.querySelector('.menu').addEventListener('click', (e) => {
         const b = e.target.closest('[data-panel]');
@@ -1278,6 +1296,9 @@
       try {
         const ml = await loadMapLibre();
         const map = new ml.Map({ container: el, style: buildStyle(), center, zoom: 13, maxZoom: 19.5, maxPitch: 70, attributionControl: false, antialias: false });
+        map.on('movestart', (event) => {
+          if (event.originalEvent && !this._person && !this._trip) this._autoFrame = false;
+        });
         map.addControl(new ml.NavigationControl({ visualizePitch: true }), 'top-left');
         map.addControl(new ml.AttributionControl({ compact: true }), 'bottom-right');
         this._ml = ml;
@@ -1441,17 +1462,18 @@
         this._pins.a = pin('a', trip.from);
         if (!trip.live) this._pins.b = pin('b', trip.to);
       }
-      this._drawLive();
+      this._drawLive(fit);
       this._drawDriveEvents();
       if (fit) this._fit(trip, shown);
     }
 
-    _drawLive() {
+    _drawLive(skipFrame = false) {
       if (!this._mapReady) return;
       const map = this._mapObj, ml = this._ml, h = this._hass;
       // A drive from the driving report is on the map: just that drive, no one's current pin on top of it.
       const drv = this._panel === 'driving' && this._drvSel && this._drvSel.trip;
       const shown = new Set(drv ? [] : this._person ? [this._person] : this._persons);
+      if (!skipFrame && shown.size) this._frameOverview();
       for (const pid of Object.keys(this._markers)) {
         if (!this._persons.includes(pid)) { this._markers[pid].remove(); delete this._markers[pid]; }
       }
@@ -1535,7 +1557,40 @@
       }
     }
 
-    _fit(trip, shown) {
+    _resetFrame() {
+      clearTimeout(this._frameTimer);
+      this._frameTimer = null;
+      this._autoFrame = this._config.auto_zoom !== false;
+    }
+
+    _frameOverview(settled = false) {
+      if (!this._autoFrame || !this.isConnected || this._vis === false || !this._mapReady
+          || this._person || this._trip || this._form || this._panel !== 'people'
+          || this._mapObj.isMoving()) return;
+      this._fit(null, this._persons, true, settled);
+    }
+
+    _easeFrame(camera, settled) {
+      const map = this._mapObj;
+      if (!camera) return;
+      const shift = map.project(camera.center).dist(map.project(map.getCenter()));
+      const zoom = camera.zoom - map.getZoom();
+      // Require a sustained smaller extent before zooming in. Re-read live positions.
+      if (zoom >= 0.3 && !settled && shift < 32) {
+        if (!this._frameTimer) this._frameTimer = setTimeout(() => {
+          this._frameTimer = null;
+          this._frameOverview(true);
+        }, 2200);
+        return;
+      }
+      clearTimeout(this._frameTimer);
+      this._frameTimer = null;
+      if (shift < 32 && Math.abs(zoom) < 0.3) return;
+      map.easeTo({ ...camera, bearing: map.getBearing(), pitch: map.getPitch(),
+        duration: 1600, easing: (t) => t * t * (3 - 2 * t) });
+    }
+
+    _fit(trip, shown, automatic = false, settled = false) {
       const map = this._mapObj, h = this._hass;
       if (this._follow && this._person) {
         const fa = h.states[this._person].attributes;
@@ -1565,6 +1620,7 @@
           }
         }
       }
+      if (!n && automatic) return;
       if (!n) {
         const z = h.states['zone.home'];
         if (z) add(z.attributes.longitude, z.attributes.latitude);
@@ -1572,7 +1628,7 @@
       if (!n) return;
       const ne = b.getNorthEast(), sw = b.getSouthWest();
       const deep = this._mode === '3d';
-      if (Math.abs(ne.lat - sw.lat) < 0.0005 && Math.abs(ne.lng - sw.lng) < 0.0005) {
+      if (!automatic && Math.abs(ne.lat - sw.lat) < 0.0005 && Math.abs(ne.lng - sw.lng) < 0.0005) {
         map.easeTo({ center: b.getCenter(), zoom: deep ? 16.5 : 15, duration: 800 });
         return;
       }
@@ -1580,7 +1636,9 @@
       // Room for the status label above each pin and the name below it.
       const bottom = card.classList.contains('show') ? card.offsetHeight + 40 : 70;
       const drv = trip && trip.drive;
-      map.fitBounds(b, { padding: drv ? { top: 60, bottom: 60, left: 40, right: 40 } : { top: 110, bottom, left: 90, right: 90 }, maxZoom: deep ? 17 : 15.5, duration: 800 });
+      const options = { padding: drv ? { top: 60, bottom: 60, left: 40, right: 40 } : { top: 110, bottom, left: 90, right: 90 }, maxZoom: deep ? 17 : 15.5 };
+      if (automatic) this._easeFrame(map.cameraForBounds(b, { ...options, bearing: map.getBearing() }), settled);
+      else map.fitBounds(b, { ...options, duration: 800 });
     }
 
     /* ---------- history + trips ---------- */
@@ -1603,7 +1661,9 @@
       if (!this._flPresent()) return;
       if (this._flAt && Date.now() - this._flAt < 30000) return;
       this._flBusy = true;
-      h.callWS({ type: 'family_locator/members' }).then((r) => { this._fl = r.members || []; this._flOk = true; this._me = r.me || null; this._hidden = r.hidden || []; this._things = r.things || []; this._settings = r.settings || this._settings || null; this._ownPhones = r.my_phones || []; this._flOwners(); })
+      // Admins: tell Family Locator which page the card is on, so tapped notifications open it.
+      const page = h.user && h.user.is_admin ? (location.pathname || '').split('?')[0] : '';
+      h.callWS(page.length > 1 ? { type: 'family_locator/members', page } : { type: 'family_locator/members' }).then((r) => { this._fl = r.members || []; this._flOk = true; this._me = r.me || null; this._hidden = r.hidden || []; this._things = r.things || []; this._settings = r.settings || this._settings || null; this._ownPhones = r.my_phones || []; this._flOwners(); })
         .catch(() => { this._flOk = false; })
         .finally(() => { this._flBusy = false; this._meReady = true; this._flAt = Date.now(); this._sig = ''; this._update(); });
     }
@@ -2250,7 +2310,7 @@
       return `<div class="form">
         <div class="fh">${tr('New alert')}</div>
         <label class="f">${tr('Who')}</label>
-        <div class="days who">${this._persons.filter((p) => p.startsWith('person.')).map((p) => `<button class="day ${f.people.includes(p) ? 'on' : ''}" data-act="who" data-p="${esc(p)}">${esc(this._first(p))}</button>`).join('')}</div>
+        <div class="days who">${this._persons.filter((p) => !(this._things || []).some((t) => t.entity_id === p)).map((p) => `<button class="day ${f.people.includes(p) ? 'on' : ''}" data-act="who" data-p="${esc(p)}">${esc(this._first(p))}</button>`).join('')}</div>
         <div class="hint">${tr('Pick one person or several. Everyone you pick shares this one alert.')}</div>
         <label class="f">${tr('Alert me when they…')}</label>
         <select class="in" name="type">${types.map(([v, l]) => `<option value="${v}" ${f.type === v ? 'selected' : ''}>${l}</option>`).join('')}</select>
@@ -2297,6 +2357,7 @@
       const k = this._form.kind;
       side.innerHTML = k === 'thing' ? this._thingFormHtml() : k === 'alert' ? this._alertFormHtml() : k === 'fladd' ? this._flAddFormHtml() : k === 'fllink' ? this._flLinkHtml()
         : k === 'access' ? this._accessFormHtml() : k === 'acclist' ? this._accListHtml() : k === 'source' ? this._sourceFormHtml() : k === 'srcwarn' ? this._srcWarnHtml() : k === 'fmlink' ? this._fmLinkHtml() : this._placeFormHtml();
+      this._placeHours();
       this._drawPreview();
     }
 
@@ -2781,11 +2842,21 @@
       }
     }
 
+    _placeHours() {
+      const r = this._root;
+      if (!r) return;
+      const hours = this._hoursEl ??= r.querySelector('.hours');
+      const heading = this._config.hide_header === true && r.querySelector('.people-heading');
+      if (heading) heading.append(hours);
+      else if (hours.parentElement !== r.querySelector('header')) r.querySelector('.more').before(hours);
+    }
+
     _renderSide() {
       const side = this._root.querySelector('.side');
       // Keep open sections open when the panel refreshes (it does on every location update).
       const openD = new Set([...side.querySelectorAll('details[open] > summary')].map((x) => x.textContent));
       this._renderSideInner(side);
+      this._placeHours();
       if (openD.size) side.querySelectorAll('details > summary').forEach((x) => { if (openD.has(x.textContent)) x.parentElement.open = true; });
     }
 
@@ -2798,7 +2869,7 @@
       else {
         const admin = this._isAdmin();
         if (this._flash && !this._flashT) this._flashT = setTimeout(() => { this._flash = null; this._flashT = null; this._sig = ''; this._update(); }, 10000);
-        side.innerHTML = `<div class="sec">${tr('People')}</div>${this._peopleHtml()}${admin ? this._hiddenHtml() : ''}`
+        side.innerHTML = `<div class="sec people-heading">${tr('People')}</div>${this._peopleHtml()}${admin ? this._hiddenHtml() : ''}`
           + (this._flash ? `<div class="msg">${esc(this._flash)}</div>` : '')
           + (admin ? `<div class="sech"><div class="sec">${tr('My alerts')}</div><button class="btn small ghost" data-act="new-alert">${tr('+ New alert')}</button></div>${this._rulesHtml('mine')}` : '')
           + (admin && this._rulesHtml('others') ? `<div class="sec">${tr("Other parents' alerts")}</div>${this._rulesHtml('others')}<div class="hint">${tr('Tap “Get these too” to also get an alert on your phone. You can stop any time.')}</div>` : '')
