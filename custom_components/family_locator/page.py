@@ -123,7 +123,7 @@ def _findmy_step(url: str | None, ios: bool, T) -> str:
         return ""
     return f"""
 <div class="step"><h2><span class="num">4</span>{T("Backup for iPhone: Find My (optional)")}</h2>
-<div>{T("If OwnTracks ever gets closed, your family can still see roughly where you are through Apple's Find My. You sign in to your own Apple Account; your password is never saved or shown to anyone.")}</div>
+<div>{T("If OwnTracks ever gets closed, your family can still see roughly where you are through Apple's Find My. You sign in to your own Apple Account; your password is never shown to anyone.")}</div>
 <a class="btn {'' if ios else 'alt'}" href="{html.escape(url, quote=True)}">{T("Set up Find My backup")}</a>
 <div class="note">{T("No iPhone, or rather not? Just skip this step.")}</div>
 </div>"""
@@ -131,6 +131,8 @@ def _findmy_step(url: str | None, ios: bool, T) -> str:
 
 FM_CSS = """
 label{display:block;font-weight:600;margin:12px 0 4px}
+label.keep{display:flex;gap:10px;align-items:flex-start;margin:14px 0 4px;font-weight:400;font-size:14px;line-height:1.4;color:#c5d6e6;cursor:pointer}
+label.keep input{width:22px;height:22px;margin:2px 0 0;flex:none;accent-color:#4fd1ff}
 input[type=email],input[type=password],input[type=text]{width:100%;padding:13px;border-radius:10px;border:1px solid #2c3d50;
 background:#0f1720;color:#e8eef5;font-size:17px}
 button.btn{width:100%;border:0;cursor:pointer}
@@ -158,9 +160,10 @@ def render_findmy_page(member: dict[str, Any] | None, mode: str | None, lang: st
 <p class="sub">{what}</p>
 
 <div class="step" id="s-signin"><h2><span class="num">1</span>{T("Sign in to your Apple Account")}</h2>
-<div>{T("Use the Apple Account on your iPhone. Your password goes straight to your family's Home Assistant to sign in once. It's never saved, and nobody else sees it.")}</div>
+<div>{T("Use the Apple Account on your iPhone. Your password goes straight to your family's Home Assistant, and nobody else sees it.")}</div>
 <label for="aid">{T("Apple Account email")}</label><input id="aid" type="email" autocomplete="username" autocapitalize="off" spellcheck="false">
 <label for="pw">{T("Password")}</label><input id="pw" type="password" autocomplete="current-password">
+<label class="keep"><input id="keep" type="checkbox"> <span><b>{T("Keep me signed in")}</b><br>{T("Apple now signs Family Locator out within a day. Tick this so your family's Home Assistant can sign you back in by itself: your password is saved there, encrypted, and used for nothing else. You'll only need a new code about every two months. Leave it off and you'll need to sign in again each time Apple signs you out.")}</span></label>
 <button class="btn go" id="b-signin">{T("Sign in")}</button>
 <div class="err" id="e-signin"></div>
 </div>
@@ -183,7 +186,7 @@ def render_findmy_page(member: dict[str, Any] | None, mode: str | None, lang: st
 <div class="step hide" id="s-done"><h2>✅ {T("Done")}</h2><div class="ok" id="m-done"></div>
 <div class="note">{T("To stop it at any time, ask whoever runs your family's Home Assistant, or change your Apple Account password.")}</div></div>
 
-<div class="note">&#128274; {T("Find My locations are less exact than OwnTracks and have no crash check. Your family's Home Assistant keeps Apple's sign-in session (never your password) so it can ask Find My where your iPhone is.")}</div>
+<div class="note">&#128274; {T("Find My locations are less exact than OwnTracks and have no crash check. Your family's Home Assistant keeps Apple's sign-in session (and your password, encrypted, only if you ticked Keep me signed in) so it can ask Find My where your iPhone is.")}</div>
 <script>
 (function(){{
 const $=id=>document.getElementById(id);
@@ -206,7 +209,7 @@ function handle(j,err){{
   else if(j.state==='signin'){{show('signin');$('e-signin').textContent=j.msg||'';}}
   else{{$(err).textContent=j.msg||'';}}
 }}
-$('b-signin').onclick=()=>{{const p=$('pw').value;$('pw').value='';post({{step:'signin',apple_id:$('aid').value,password:p}},$('b-signin'),'e-signin');}};
+$('b-signin').onclick=()=>{{const p=$('pw').value;$('pw').value='';post({{step:'signin',apple_id:$('aid').value,password:p,keep:$('keep').checked}},$('b-signin'),'e-signin');}};
 $('b-code').onclick=()=>post({{step:'code',code:$('code').value}},$('b-code'),'e-code');
 $('b-resend').onclick=()=>post({{step:'resend'}},$('b-resend'),'e-code');
 $('b-pick').onclick=()=>{{const r=document.querySelector('input[name=dev]:checked');post({{step:'pick',device:r?r.value:''}},$('b-pick'),'e-pick');}};

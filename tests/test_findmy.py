@@ -45,7 +45,7 @@ class FakeApple:
         self.signed_in.append(apple_id)
         return object(), True
 
-    def resume(self, apple_id, folder):
+    def resume(self, apple_id, folder, base=None):
         if self.expired:
             raise fm.SignInNeeded
         return object()
@@ -103,7 +103,7 @@ async def test_person_signs_in_themselves(hass, apple):
     await fl.async_add_member("Alexa")
     link, post, page = await _sign_up(fl, "alexa")
     assert "Hi Alexa! Connect Find My" in page.text
-    assert "never saved" in page.text
+    assert "Keep me signed in" in page.text and "nobody else sees it" in page.text
 
     r = await post(step="signin", apple_id="alexa@icloud.com", password="wrong")
     assert r["state"] == "error" and "didn't work" in r["msg"]
