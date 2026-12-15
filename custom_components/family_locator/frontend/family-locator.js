@@ -1,4 +1,4 @@
-// Family Locator card v2.16.9  https://github.com/hurrell87/family-locator
+// Family Locator card v2.16.10  https://github.com/hurrell87/family-locator
 // custom:people-map-card -> live family map (Map / Satellite / 3D), trips, alerts, saved places, phones
 (() => {
   const ML_VER = '4.7.1';
@@ -18,8 +18,9 @@
   const GUIDE_URL = 'https://github.com/hurrell87/family-locator/blob/main/docs/troubleshooting.md';
   const ISSUES_URL = 'https://github.com/hurrell87/family-locator/issues';
   const RELEASES_URL = 'https://github.com/hurrell87/family-locator/releases';
-  const NEW_VERSION = '0.7.9';
+  const NEW_VERSION = '0.7.10';
   const NEW_IN = [
+    'When a new version is out, admins see it at the top of the map with an Update button.',
     'The overview map zooms and pans by itself to keep everyone in view (card option auto_zoom).',
     'Compact layout without the title bar (card option hide_header).',
     'Tapping a crash alert or a Find My notice opens the Family Locator map.',
