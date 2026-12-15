@@ -72,11 +72,19 @@ async def ws_track(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None
     if not access.can_history(fl, connection.user, msg["member"]):
         return _not_allowed(connection, msg)
     end = msg.get("end") or int(time.time()) + 60
-    rows = await hass.async_add_executor_job(fl.db.track, msg["member"], msg["start"], end)
+    rows = await hass.async_add_executor_job(fl.db.track, msg["member"], msg["start"], end, TRACK_PAGE + 1)
+    more = len(rows) > TRACK_PAGE
+    rows = rows[:TRACK_PAGE]
     connection.send_result(msg["id"], {
         "fields": ["tst", "lat", "lon", "acc", "vel", "alt", "cog", "batt", "bs", "conn", "trig", "received", "backfilled"],
         "points": rows,
+        # A long range comes in pages, oldest first: ask again from next_start for the rest (#68).
+        "more": more,
+        "next_start": int(rows[-1][0]) + 1 if more else None,
     })
+
+
+TRACK_PAGE = 20000  # points per page of family_locator/track
 
 
 @websocket_api.websocket_command({

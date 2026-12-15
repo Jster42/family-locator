@@ -16,8 +16,9 @@ Find your problem below. Each answer starts with the most likely fix. If nothing
 ## Installing
 
 ### Family Locator isn't in the list when I add an integration
-Install it first: **Settings → Marketplace** (HACS on Home Assistant 2026.10 and older), search for
-**Family Locator**, install it, then **restart Home Assistant**. After the restart, go to
+Install it first. On Home Assistant 2026.11 and newer: **Settings → Marketplace → Add from link**, enter
+`hurrell87/family-locator` (connect GitHub if it asks), install it, then **restart Home Assistant**. On 2026.10 and
+older, add it to HACS as a custom repository (see the [README](../README.md#install)). After the restart, go to
 **Settings → Devices & services → Add integration → Family Locator**.
 
 ### "Family Locator needs your Home Assistant to be reachable from outside your home"
