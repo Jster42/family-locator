@@ -226,7 +226,9 @@ able to change anything. To limit one, use **Phones → Permissions for wall dis
 ## Saved places and alerts
 
 - **Saved places:** tap **Add place** on the map, or use any Home Assistant zone. Phones get your saved places when they connect, so arrivals and departures are detected right on the phone.
-- **Alerts:** tap **New alert**. Choose who, what (arrives at, leaves, or hasn't left or arrived by a time), the place, the days, and which phones get notified. Alerts are saved as normal Home Assistant automations, so you can pause or delete them from the map.
+- **Edit a place:** tap **Edit** next to it to rename it, move it or change its size. Home's spot and size are set in Home Assistant (Settings → System → General).
+- **A place's own address:** in the place's form, fill in **Address to show**. While someone is there, the map shows that address instead of the one looked up from the map, which can be off by a house or two.
+- **Alerts:** tap **New alert**. Choose who, what (arrives at, leaves, or hasn't left or arrived by a time), the place, the days, and which phones get notified. Alerts are saved as normal Home Assistant automations, so you can pause, edit or delete them from the map.
 
 ## Crash check
 
@@ -256,6 +258,7 @@ Tap someone on the map, then **Driving report** (or the steering-wheel button ne
 - **Tiles with a trend against the week before:** all drives, speeding, hard braking and rapid acceleration.
 - **A four-week bar chart:** tap a tile to switch what it counts.
 - **Every drive, day by day:** where it started and ended, miles, minutes, top speed and any events. Tap a drive to see it on the map, with a marker where each event happened; tap a marker to see what it was.
+- **Play it back:** press play under the map to watch the drive (or any trip) unfold, with the time and speed as it goes. Drag the slider to jump, and tap the speed button for 10× to 120×.
 
 ### How speeding works
 
