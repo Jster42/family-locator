@@ -162,9 +162,9 @@ logins for MQTT or other apps. Anyone without a phone (no device tracker) is lef
 else, tap them as an admin and choose **Hide from map**. They're hidden for everyone; you can bring them back
 from **Hidden from the map** at the bottom of the People list.
 
-**Each person's colour:** everyone gets a colour automatically for their pin, trail and trips. To pick a different one,
-tap the person as an admin and choose **Colour**. Pick one of the colours shown or any colour you like, then **Save**.
-It changes on every screen in the family. **Go back to the automatic colour** undoes it.
+**Each person's color:** everyone gets a color automatically for their pin, trail and trips. To pick a different one,
+tap the person as an admin and choose **Color**. Pick one of the colors shown or any color you like, then **Save**.
+It changes on every screen in the family. **Go back to the automatic color** undoes it.
 
 **Other trackers (Traccar, a car tracker, the Home Assistant app):** anyone with a Home Assistant person shows on the map using whatever trackers are assigned to that person under **Settings → People**, so a Traccar tracker works if you add it there. To show a tracker that isn't a person, like a car, list it under `trackers:`. Family Locator's own features (live mode, encryption, crash check, "No signal" vs "Phone dead") need a phone set up with a Family Locator link.
 

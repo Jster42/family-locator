@@ -172,7 +172,7 @@ class FamilyLocator:
                 "access": stored.get("access", {}),
                 "hidden": stored.get("hidden", []),  # people an admin hid from the map (e.g. an mqtt login)
                 "things": stored.get("things", []),  # tags and trackers shown on the map: Tile, AirTag, a car (#15, #25)
-                "colors": stored.get("colors", {}),  # colour an admin picked for a person, the same on every screen
+                "colors": stored.get("colors", {}),  # color an admin picked for a person, the same on every screen
                 "card_page": stored.get("card_page"),  # the dashboard page the card is on, for notifications to open
             }
             if "access" not in stored:

@@ -280,7 +280,7 @@ async def ws_hidden_set(hass: HomeAssistant, connection, msg: dict[str, Any]) ->
 @websocket_api.require_admin
 @websocket_api.async_response
 async def ws_color_set(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
-    """Pick a person's colour on the map for everyone, or None to go back to the automatic one."""
+    """Pick a person's color on the map for everyone, or None to go back to the automatic one."""
     fl = _fl(hass)
     if fl is None:
         return _not_ready(connection, msg)

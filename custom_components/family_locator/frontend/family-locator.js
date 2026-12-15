@@ -7,7 +7,7 @@
   const ML_JS = `/family_locator_static/maplibre-gl.js?v=${ML_VER}`;
   const ML_CSS = `/family_locator_static/maplibre-gl.css?v=${ML_VER}`;
   const COLORS = ['#4fd1ff', '#ff6bd6', '#ffb020', '#3ddc84', '#a78bfa', '#ff7a59', '#f9f871'];
-  // Choices in the colour picker: the automatic colours first, then more that stand out on both map styles.
+  // Choices in the color picker: the automatic colors first, then more that stand out on both map styles.
   const PICK_COLORS = [...COLORS, '#ff5470', '#2dd4bf', '#60a5fa', '#a3e635', '#f97316', '#e879f9', '#ffffff'];
   const HEX = /^#[0-9a-f]{6}$/i;
   const EMPTY = { type: 'FeatureCollection', features: [] };
@@ -1634,7 +1634,7 @@
     }
 
     _color(pid) {
-      // While picking, show the choice right away; then the colour an admin saved; else the automatic one.
+      // While picking, show the choice right away; then the color an admin saved; else the automatic one.
       const pv = this._colorPreview;
       if (pv && pv.pid === pid && HEX.test(pv.color || '')) return pv.color;
       const picked = (this._colors || {})[pid];
@@ -1648,12 +1648,12 @@
       const cur = (f.color || this._color(f.pid)).toLowerCase();
       const saved = (this._colors || {})[f.pid];
       return `<div class="form">
-        <div class="fh">${tr('Colour for {name}', { name })}</div>
+        <div class="fh">${tr('Color for {name}', { name })}</div>
         <div class="sub">${tr("Used for {name}'s pin, trail and trips, on every screen in the family.", { name })}</div>
         <div class="swatches">${PICK_COLORS.map((c) => `<button class="sw ${c === cur ? 'on' : ''}" style="background:${c}" data-act="color-pick" data-c="${c}" title="${c}" aria-label="${c}"></button>`).join('')}</div>
-        <label class="f">${tr('Or pick any colour')}</label>
+        <label class="f">${tr('Or pick any color')}</label>
         <input class="in colorin" type="color" name="color" value="${esc(cur)}">
-        ${saved ? `<button class="btn small ghost" data-act="color-auto">${tr('Go back to the automatic colour')}</button>` : ''}
+        ${saved ? `<button class="btn small ghost" data-act="color-auto">${tr('Go back to the automatic color')}</button>` : ''}
         ${f.err ? `<div class="msg">${esc(f.err)}</div>` : ''}
         <div class="row"><button class="btn ghost" data-act="cancel">${tr('Cancel')}</button><button class="btn" data-act="color-save">${f.saving ? tr('Saving…') : tr('Save')}</button></div>
       </div>`;
@@ -3706,7 +3706,7 @@
       let html = `<button class="allback"><ha-icon icon="mdi:chevron-left"></ha-icon>${tr('Everyone')}</button>
         <div class="tphead">${this._avatar(pid, true)}<div><div class="nm">${tr("{name}'s trips", { name: esc(first) })}</div><div class="sub">${tn(trips.length, '{n} trip', '{n} trips')} · ${dist(total)} · ${range}</div></div></div>`
         + (this._flMemberOf(pid) && this._canHist(pid) ? `<div class="row"><button class="btn small" data-act="drv-open" data-id="${esc(this._flMemberOf(pid))}" data-back="${esc(pid)}"><ha-icon icon="mdi:steering"></ha-icon>${tr('Driving report')}</button></div>` : '')
-        + (this._isAdmin() ? `<div class="row acts"><button class="btn small ghost" data-act="new-alert" data-for="${esc(pid)}">${tr('+ New alert for {name}', { name: esc(first) })}</button><button class="btn small ghost" data-act="color-open" data-id="${esc(pid)}"><span class="swdot" style="background:${this._color(pid)}"></span>${tr('Colour')}</button>${a.user_id && a.user_id !== this._hass.user.id ? `<button class="btn small ghost" data-act="kid-toggle" data-id="${esc(pid)}">${this._isKidPerson(pid) ? tr('Kid ✓ (tap to undo)') : tr('Mark as kid')}</button><button class="btn small ghost" data-act="acc-open" data-uid="${esc(a.user_id)}" data-pid="${esc(pid)}"><ha-icon icon="mdi:account-lock-outline"></ha-icon>${tr('Permissions')}</button>` : ''}${!this._isOwn(pid) && this._flOk ? `<button class="btn small ghost" data-act="hide-person" data-id="${esc(pid)}"><ha-icon icon="mdi:eye-off-outline"></ha-icon>${this._confirm === 'hide:' + pid ? tr('Tap again to hide') : tr('Hide from map')}</button>` : ''}</div>` : '');
+        + (this._isAdmin() ? `<div class="row acts"><button class="btn small ghost" data-act="new-alert" data-for="${esc(pid)}">${tr('+ New alert for {name}', { name: esc(first) })}</button><button class="btn small ghost" data-act="color-open" data-id="${esc(pid)}"><span class="swdot" style="background:${this._color(pid)}"></span>${tr('Color')}</button>${a.user_id && a.user_id !== this._hass.user.id ? `<button class="btn small ghost" data-act="kid-toggle" data-id="${esc(pid)}">${this._isKidPerson(pid) ? tr('Kid ✓ (tap to undo)') : tr('Mark as kid')}</button><button class="btn small ghost" data-act="acc-open" data-uid="${esc(a.user_id)}" data-pid="${esc(pid)}"><ha-icon icon="mdi:account-lock-outline"></ha-icon>${tr('Permissions')}</button>` : ''}${!this._isOwn(pid) && this._flOk ? `<button class="btn small ghost" data-act="hide-person" data-id="${esc(pid)}"><ha-icon icon="mdi:eye-off-outline"></ha-icon>${this._confirm === 'hide:' + pid ? tr('Tap again to hide') : tr('Hide from map')}</button>` : ''}</div>` : '');
       if (a.fl_thing) html += `<div class="hint">${tr('Tags only update when a phone with their app passes nearby, so they can be minutes or hours behind. Great for “where did I leave it”, not for following live.')}</div>`;
       if (!this._canHist(pid)) return html + `<div class="empty">${tr('Trip history for {name} is turned off for your login. An admin can change this under Permissions.', { name: esc(first) })}</div>`;
       if (PREF.allMove && this._trk(pid)) {
