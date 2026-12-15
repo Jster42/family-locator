@@ -1,9 +1,11 @@
 """Locating an iPhone through Apple's Find My, signed in by its owner.
 
-Each person signs in to their own Apple account on their setup page. The password is used once, to
-sign in, and is never stored or logged: Family Locator keeps only the session Apple hands back (in
-.storage/family_locator_findmy/<person>), which lets it ask Find My where the chosen iPhone is. When
-Apple ends that session, the person signs in again themselves.
+Each person signs in to their own Apple account on their setup page. Family Locator keeps the session
+Apple hands back (in .storage/family_locator_findmy/<person>), which lets it ask Find My where the
+chosen iPhone is. Apple now ends a password-less session within hours, so the person can tick "Keep
+me signed in": then their password is kept encrypted next to the session (keep.bin, key in .key) and
+used only to sign back in by itself, the way Home Assistant's own iCloud integration does. Without
+that, the password is used once and thrown away. It is never logged or shown.
 
 This uses pyicloud, the same library as Home Assistant's own Apple iCloud integration, and follows
 the same sign-in steps. Everything here blocks, so call it from the executor.
@@ -13,6 +15,7 @@ from __future__ import annotations
 
 import inspect
 import logging
+import os
 import shutil
 from pathlib import Path
 from typing import Any
@@ -58,6 +61,57 @@ def folder_for(base: str, mid: str) -> str:
     path.mkdir(parents=True, exist_ok=True)
     path.chmod(0o700)
     return str(path)
+
+
+# ---------- "Keep me signed in": the password, encrypted ----------
+KEEP_FILE = "keep.bin"
+KEY_FILE = ".key"
+
+
+def _private_write(path: Path, data: bytes) -> None:
+    """Write a file only Home Assistant's user can read, replacing any old one in one step."""
+    tmp = path.with_name(path.name + ".tmp")
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    try:
+        os.write(fd, data)
+    finally:
+        os.close(fd)
+    os.chmod(tmp, 0o600)
+    os.replace(tmp, path)
+
+
+def _fernet(base: str):
+    from cryptography.fernet import Fernet  # shipped with Home Assistant
+
+    key_path = Path(base) / KEY_FILE
+    if not key_path.exists():
+        Path(base).mkdir(parents=True, exist_ok=True)
+        _private_write(key_path, Fernet.generate_key())
+    return Fernet(key_path.read_bytes().strip())
+
+
+def keep_password(base: str, folder: str, password: str) -> None:
+    """Save the password, encrypted, so the session can be renewed without the person."""
+    _private_write(Path(folder) / KEEP_FILE, _fernet(base).encrypt(password.encode()))
+
+
+def kept_password(base: str, folder: str) -> str | None:
+    path = Path(folder) / KEEP_FILE
+    if not path.exists():
+        return None
+    try:
+        return _fernet(base).decrypt(path.read_bytes()).decode()
+    except Exception:  # noqa: BLE001 - unreadable (key gone or file damaged): act as if none was kept
+        _LOGGER.warning("Couldn't read a saved Apple sign-in; the person will need to sign in again")
+        return None
+
+
+def forget_password(folder: str) -> None:
+    (Path(folder) / KEEP_FILE).unlink(missing_ok=True)
+
+
+def keeps_password(folder: str) -> bool:
+    return (Path(folder) / KEEP_FILE).exists()
 
 
 def forget(base: str, mid: str) -> None:
@@ -113,7 +167,7 @@ def check_code(api: Any, code: str) -> bool:
     return ok
 
 
-def resume(apple_id: str, folder: str) -> Any:
+def resume(apple_id: str, folder: str, base: str | None = None) -> Any:
     """Pick up the saved session, without a password. Raises SignInNeeded only if Apple really ended it.
 
     Apple's sign-in has two parts: a short-lived web session (cookies that run out within about a day)
@@ -136,7 +190,47 @@ def resume(apple_id: str, folder: str) -> Any:
             raise  # Apple hiccup (5xx, timeout): try again later, keep the session
         stale = True
     if stale:
-        _renew(api, exc)
+        try:
+            _renew(api, exc)
+        except SignInNeeded:
+            if base is None:
+                raise
+            return _sign_in_again(apple_id, folder, base)
+    return api
+
+
+def _sign_in_again(apple_id: str, folder: str, base: str) -> Any:
+    """Apple refused the saved token. Sign in with the kept password, if the person asked us to keep it.
+
+    Apple still trusts this Home Assistant from the earlier 6-digit code (about two months), so no code
+    is needed. Raises SignInNeeded if no password was kept, it no longer works, or Apple wants a code.
+    """
+    password = kept_password(base, folder)
+    if not password:
+        raise SignInNeeded
+    _cls, exc = _lib()
+    api = _service(apple_id, password, folder)
+    try:
+        api.authenticate()
+    except exc.PyiCloud2FARequiredException as err:
+        raise SignInNeeded from err  # Apple's trust ran out: the person enters a new code on a new link
+    except exc.PyiCloudFailedLoginException as err:
+        if isinstance(err, getattr(exc, "PyiCloudAccountLockedException", ())):
+            raise SignInNeeded from err
+        code = getattr(err, "code", None)
+        if code in (401, 403):
+            forget_password(folder)  # wrong password now (changed?): don't keep trying it
+        raise SignInNeeded from err
+    except exc.PyiCloudAPIResponseException as err:
+        if getattr(err, "code", None) in (409, 450):
+            raise SignInNeeded from err
+        raise  # Apple hiccup: try again later
+    finally:
+        password = None  # noqa: F841
+        _drop_password(api)
+    if getattr(api, "requires_2fa", False) or getattr(api, "requires_2sa", False):
+        raise SignInNeeded
+    _LOGGER.debug("Signed back in to Apple with the kept password")
     return api
 
 

@@ -184,7 +184,7 @@ Got a new phone? Tap **New phone** next to the person and send them the fresh li
 OwnTracks stops if someone swipes it closed. Tick **Also use Find My as a backup (iPhone)** when adding them (or
 Phones → the person → **Add Find My backup**): they sign in to their own Apple Account on their setup link, and if
 OwnTracks ever stops, Find My keeps them on the map and they're reminded to open it. You never see their Apple
-password. Details and trade-offs: **[docs/find-my.md](docs/find-my.md)**.
+password. Have them tick **Keep me signed in**, or Apple signs Find My out about once a day. Details and trade-offs: **[docs/find-my.md](docs/find-my.md)**.
 
 ### Someone who won't install OwnTracks
 

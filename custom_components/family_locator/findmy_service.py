@@ -3,7 +3,8 @@ either as their only source or as a backup for OwnTracks.
 
 * Setup: an admin sends a link (or ticks "Also use Find My as a backup" when adding someone). The
   person signs in to Apple on that page themselves, enters Apple's code and picks their iPhone. The
-  password is used for that one sign-in and never stored; only Apple's session is kept.
+  password is used for that one sign-in and thrown away, unless they tick "Keep me signed in": then it's
+  kept encrypted and used only to sign back in by itself when Apple ends the session (see findmy.py).
 * Backup: while OwnTracks reports, Find My is only checked now and then to keep the session alive.
   When OwnTracks goes quiet, Find My fills in: every minute while they move, every 5 minutes when
   they're away, every 15 at home. As soon as OwnTracks reports again, it takes over.
@@ -82,6 +83,8 @@ class FindMyService:
                 self._register(token)
             else:
                 self.links.pop(token)
+        # Sign-ins left unfinished before a restart leave nothing behind.
+        self.hass.async_add_executor_job(_sweep_pending, self.base)
         for mid, p in self.fl.last.items():
             if p.get("trig") not in ("findmy", "tracker"):
                 self._ot_last[mid] = p["tst"]
@@ -168,11 +171,14 @@ class FindMyService:
     async def _step_signin(self, token, link, mid, body, lang) -> dict[str, Any]:
         apple_id = str(body.get("apple_id") or "").strip()
         password = str(body.get("password") or "")
+        keep = body.get("keep") is True
         if not apple_id or not password:
             return {"state": "error", "msg": tr("Enter your Apple Account email and password.", lang)}
         folder = await self.hass.async_add_executor_job(fm.folder_for, self.base, f"pending_{token[:8]}")
         try:
             api, needs_code = await self.hass.async_add_executor_job(fm.sign_in, apple_id, password, folder)
+            if keep:   # only once Apple accepted it, so a mistyped password is never kept
+                await self.hass.async_add_executor_job(fm.keep_password, self.base, folder, password)
         except fm.SignInFailed:
             if await self._tried(token, link):
                 return {"state": "error", "msg": tr("Too many tries. Ask for a new link.", lang)}
@@ -180,7 +186,7 @@ class FindMyService:
         finally:
             password = ""  # noqa: F841 - drop our reference right away
             body.pop("password", None)
-        self._pending[token] = {"api": api, "apple_id": apple_id, "folder": folder, "t": time.time()}
+        self._pending[token] = {"api": api, "apple_id": apple_id, "folder": folder, "t": time.time(), "keep": keep}
         if needs_code:
             sent = await self.hass.async_add_executor_job(fm.send_code, api)
             return {"state": "code", "msg": "" if sent else tr("Apple didn't send a code. Tap Send a new code.", lang)}
@@ -219,7 +225,7 @@ class FindMyService:
         await self.hass.async_add_executor_job(_move, pend["folder"], self.base, mid)
         m = self.fl.members[mid]
         m["findmy"] = {"apple_id": pend["apple_id"], "device": dev["id"], "device_name": dev["name"],
-                       "model": dev["model"], "state": "ok", "since": int(time.time())}
+                       "model": dev["model"], "state": "ok", "since": int(time.time()), "kept": bool(pend.get("keep"))}
         self._api.pop(mid, None)  # signs in from the saved session on first use
         self._next[mid] = 0
         if link.get("mode") == "only":
@@ -257,7 +263,7 @@ class FindMyService:
             "set": True, "state": f.get("state", "ok"), "device": f.get("device_name"), "model": f.get("model"),
             "only": self.fl.source_of(m) == SOURCE_FINDMY,
             "backup_active": self.backup_active(mid), "ot_quiet_since": self._ot_last.get(mid),
-            "link_pending": pending,
+            "link_pending": pending, "kept": bool(f.get("kept")),
         }
 
     # ---------- OwnTracks or Find My ----------
@@ -319,6 +325,8 @@ class FindMyService:
         for token, pend in list(self._pending.items()):
             if now - pend["t"] > PENDING_SECONDS:
                 self._pending.pop(token, None)
+                # An unfinished sign-in leaves nothing behind: not Apple's session, not a kept password.
+                self.hass.async_add_executor_job(_remove, pend["folder"])
 
     async def _retry(self, mid: str) -> None:
         try:
@@ -326,7 +334,7 @@ class FindMyService:
             if not f or f.get("state") != "reauth" or not f.get("apple_id"):
                 return
             try:
-                api = await self.hass.async_add_executor_job(fm.resume, f["apple_id"], fm.folder_for(self.base, mid))
+                api = await self.hass.async_add_executor_job(lambda: fm.resume(f["apple_id"], fm.folder_for(self.base, mid), self.base))
             except Exception:  # noqa: BLE001 - still signed out (or Apple busy): keep waiting for a new sign-in
                 return
             self._api[mid] = api
@@ -349,6 +357,8 @@ class FindMyService:
             except fm.SignInNeeded:
                 f["state"] = "reauth"
                 self._api.pop(mid, None)
+                # A kept password that stopped working was deleted: the next link asks again.
+                f["kept"] = await self.hass.async_add_executor_job(lambda: fm.keeps_password(fm.folder_for(self.base, mid)))
                 # Tell people once per sign-in problem. The hourly retry can bring the session back for a
                 # moment and lose it again on the next check; that's the same problem, not a new one.
                 first_time = not f.get("reauth_told")
@@ -385,7 +395,7 @@ class FindMyService:
                 return fm.locate(api, f["device"], fresh)
             except fm.SessionStale:
                 self._api.pop(mid, None)  # renew below; only a refused renewal means signing in again
-        api = fm.resume(f["apple_id"], fm.folder_for(self.base, mid))
+        api = fm.resume(f["apple_id"], fm.folder_for(self.base, mid), self.base)
         self._api[mid] = api
         try:
             return fm.locate(api, f["device"], fresh)
@@ -443,6 +453,21 @@ class FindMyService:
 
     def _last_ot_point(self, mid: str) -> dict[str, Any] | None:
         return self._ot_pt.get(mid)
+
+
+def _sweep_pending(base: str) -> None:
+    from pathlib import Path  # noqa: PLC0415
+
+    root = Path(base)
+    if root.is_dir():
+        for d in root.glob("pending_*"):
+            _remove(str(d))
+
+
+def _remove(folder: str) -> None:
+    import shutil  # noqa: PLC0415
+
+    shutil.rmtree(folder, ignore_errors=True)
 
 
 def _move(src: str, base: str, mid: str) -> None:

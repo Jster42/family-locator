@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.8.1
+- **Find My stays signed in.** Apple now ends a Find My sign-in that has no password behind it within hours, so
+  iPhones on Find My needed a new link every day. The Find My link now has a **Keep me signed in** box. With it
+  ticked, the person's Apple password is saved on your Home Assistant, encrypted, and used only to sign back in by
+  itself, the way Home Assistant's own iCloud integration does. A new 6-digit code is only needed about every two
+  months. It's off unless they tick it; without it, the password is still used once and thrown away.
+- **Phones** shows "stays signed in" for Find My, or a **Reconnect Find My** button if it was set up without it.
+- A kept password that Apple rejects (they changed it) is deleted right away, **Stop Find My** deletes it, and an
+  unfinished sign-in leaves nothing behind. See [docs/find-my.md](docs/find-my.md) and SECURITY.md.
+
 ## 0.8.0
 - **Trip playback (#64).** Pick a trip, or a drive in a driving report, and press play: a dot moves along the route
   with the time and the speed at that moment. Drag the slider to jump around, and tap **30×** to switch between

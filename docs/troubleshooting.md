@@ -206,6 +206,12 @@ sign in again.
 After 5 wrong passwords or codes the link stops working, to keep your account safe. In **Phones**, tap the
 person, then **Add Find My backup** (or **Reconnect Find My**) for a new link.
 
+### Find My keeps signing out (every day or so)
+Apple now ends a sign-in that has no password behind it within hours. Since 0.8.1 the Find My link has a **Keep me
+signed in** box: in **Phones**, tap the person, **Reconnect Find My**, send the link, and have them tick it. Family
+Locator then signs back in by itself; a code is only needed again about every two months. Their row shows
+"stays signed in" when it's on.
+
 ### Their row says "Apple sign-in expired"
 Since 0.7.4 Family Locator renews Apple's sign-in by itself: the short web session Apple gives out runs out within
 about a day, and it's renewed from the "keep me signed in" token without a password or code. It also retries every

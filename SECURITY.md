@@ -128,7 +128,12 @@ Phones list shows each person's source. Everyone on OwnTracks is unaffected.
 ## Find My (iPhones)
 
 People can sign in to their own Apple Account on their setup link so Family Locator can locate their iPhone through
-Find My ([docs/find-my.md](docs/find-my.md)). The Apple password is used once to sign in and never stored or logged.
+Find My ([docs/find-my.md](docs/find-my.md)). The Apple password is never logged or shown. It's used once and thrown
+away, unless the person ticks **Keep me signed in**: then it's stored encrypted (Fernet) in
+`.storage/family_locator_findmy/<person>/keep.bin`, with the key in `.storage/family_locator_findmy/.key` (both mode
+600), and used only to sign back in when Apple ends the session. The key is on the same machine, so anyone with full
+access to the Home Assistant files or backups could decrypt it. **Stop Find My** deletes it, and so does a sign-in
+Apple rejects for a wrong password. An unfinished sign-in leaves nothing behind.
 Home Assistant keeps Apple's session in `.storage/family_locator_findmy/<person>`; anyone with full access to the
 Home Assistant files could misuse it while it's valid. Each setup link allows 5 wrong passwords or codes, then stops
 working. **Stop Find My** deletes the session. Find My locations are not end-to-end encrypted by Family Locator.

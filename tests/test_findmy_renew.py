@@ -100,7 +100,7 @@ async def test_stale_session_is_renewed_not_reauth(hass, apple):  # noqa: F811
             raise fm.SessionStale
         return dict(apple.point)
 
-    def resume(apple_id, folder):
+    def resume(apple_id, folder, base=None):
         state["resumed"] += 1
         return object()
 

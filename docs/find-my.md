@@ -29,7 +29,7 @@ or types their Apple password. Only the person being located needs an iPhone; th
 Find My**. Send them the link it shows.
 
 **What they do on their link:**
-1. Sign in with their Apple Account email and password.
+1. Sign in with their Apple Account email and password, and tick **Keep me signed in** (see below).
 2. Type the 6-digit code Apple sends to their iPhone.
 3. Pick their iPhone from the list. Only that device is located.
 
@@ -49,18 +49,31 @@ At most one reminder every 3 hours, none between 10 PM and 7 AM. As soon as OwnT
 
 ## Privacy and security
 
-- Their Apple password is used once, to sign in, then thrown away. It's never saved, logged or shown to anyone.
+- **Keep me signed in** (recommended): Apple now ends a sign-in that has no password behind it within hours. With
+  this ticked, their password is saved on your Home Assistant, encrypted (`.storage/family_locator_findmy/<person>/keep.bin`,
+  key in `.storage/family_locator_findmy/.key`, both readable only by Home Assistant), and used only to sign back in
+  by itself, the same way Home Assistant's own iCloud integration does. Apple still trusts your Home Assistant from
+  the 6-digit code, so no code is needed until that trust runs out (about every two months). It's never logged or
+  shown to anyone. The key sits on the same machine, so this protects the password from casual reading, not from
+  someone with full access to your Home Assistant's files or backups.
+- Without it, their Apple password is used once, to sign in, then thrown away, and they'll have to sign in again each
+  time Apple ends the session (often daily).
 - Home Assistant keeps Apple's sign-in session (in `.storage/family_locator_findmy/`), which lets it ask Find My
   where the chosen iPhone is. Anyone with full access to your Home Assistant's files could misuse that session while
   it's valid, so only use this if the person trusts whoever runs your Home Assistant.
-- To stop it: an admin taps **Stop Find My** (this deletes the session), or the person changes their Apple Account
-  password.
+- To stop it: an admin taps **Stop Find My** (this deletes the session and any kept password), or the person
+  changes their Apple Account password (a kept password that stops working is deleted on its own).
 - Find My locations aren't end-to-end encrypted by Family Locator the way OwnTracks locations are.
 
 ## When Apple ends the session
 
-Apple ends sessions now and then. The person's row then says **Apple sign-in expired**, and the parents get a
-notification. Tap **Reconnect Find My** and send them the new link; they sign in again themselves.
+With **Keep me signed in**, Family Locator signs back in by itself and nobody notices. Without it, Apple ends the
+session within about a day. The person's row then says **Apple sign-in expired**, and the parents get a
+notification. Tap **Reconnect Find My** and send them the new link; they sign in again themselves, this time ticking
+**Keep me signed in**. A row that says "Apple signs it out daily" is set up without it: reconnect once to fix that.
+
+A new sign-in with a code is still needed if they change their Apple Account password, remove your Home Assistant
+from their trusted browsers, or Apple's trust runs out (about every two months).
 
 ## Limits
 
