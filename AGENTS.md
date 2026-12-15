@@ -98,4 +98,8 @@ of the buttons as they appear in the card.
 When you stop, add a short entry at the top of this list. Say what you did, which branch or pull request it's
 on, what's unfinished, and anything the next agent must know.
 
+- 2026-12-15 (Claude, for contributor lewisfab): Settings dropdowns closed by themselves a second or two after
+  opening, because location updates redraw the side panel. `_renderSide` now waits while a dropdown, text box or
+  colour picker in the panel has focus, and redraws on blur; a person's own change still redraws at once.
+  Branch `lewisfab:settings-dropdowns-stay-open`. Card only; `CARD_VERSION` bump left for Jonathan.
 - 2026-12-15 (Claude): 0.8.2 holiday decorations on branch v0.8.2 (PR open). Also wrote this file. v0.8.0 and v0.8.1 are merged and published. No unfinished branches.

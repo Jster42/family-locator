@@ -2679,6 +2679,13 @@
         const k = t.dataset.pref;
         PREF[k] = t.type === 'checkbox' ? t.checked : t.value;
         this._savePrefs();
+        if (e.type === 'input') {
+          // Dragging in a colour picker: show it on the map as it changes, but keep the picker open.
+          Object.values(this._hist).forEach((r) => { r.drawn = null; });
+          this._draw(false);
+          return;
+        }
+        this._userRender = true;  // their own choice: show it now
         if (k === 'lang') { const h = this._raw; loadLang(PREF.lang !== 'auto' ? PREF.lang : this._config.language && this._config.language !== 'auto' ? this._config.language : (h.locale && h.locale.language) || h.language, () => this._langReady()); }
         if (k === 'map' && PREF.map !== 'auto') this._setMode(PREF.map);
         if (k === 'units' || k === 'clock') { this.hass = this._raw; }
@@ -3195,6 +3202,17 @@
 
     _renderSide() {
       const side = this._root.querySelector('.side');
+      // Someone is using a dropdown, text box or colour picker in the panel: redrawing now would close it under
+      // their finger (location updates redraw the panel every few seconds). Redraw once they're done with it.
+      const a = this._root.activeElement;
+      if (!this._userRender && a && side.contains(a) && ['SELECT', 'INPUT', 'TEXTAREA'].includes(a.tagName) && a.type !== 'checkbox') {
+        if (!this._renderLater) {
+          this._renderLater = true;
+          a.addEventListener('blur', () => { this._renderLater = false; this._sig = ''; this._update(); }, { once: true });
+        }
+        return;
+      }
+      this._userRender = false;
       // Keep open sections open when the panel refreshes (it does on every location update).
       const openD = new Set([...side.querySelectorAll('details[open] > summary')].map((x) => x.textContent));
       this._renderSideInner(side);
