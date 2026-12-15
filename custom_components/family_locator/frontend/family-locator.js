@@ -1,4 +1,4 @@
-// Family Locator card v2.16.8  https://github.com/hurrell87/family-locator
+// Family Locator card v2.16.9  https://github.com/hurrell87/family-locator
 // custom:people-map-card -> live family map (Map / Satellite / 3D), trips, alerts, saved places, phones
 (() => {
   const ML_VER = '4.7.1';
@@ -18,7 +18,7 @@
   const GUIDE_URL = 'https://github.com/hurrell87/family-locator/blob/main/docs/troubleshooting.md';
   const ISSUES_URL = 'https://github.com/hurrell87/family-locator/issues';
   const RELEASES_URL = 'https://github.com/hurrell87/family-locator/releases';
-  const NEW_VERSION = '0.7.8';
+  const NEW_VERSION = '0.7.9';
   const NEW_IN = [
     'The overview map zooms and pans by itself to keep everyone in view (card option auto_zoom).',
     'Compact layout without the title bar (card option hide_header).',
@@ -52,6 +52,7 @@
     ['iPhone shows "URI or file configuration not allowed"', 'In OwnTracks tap ⓘ → Settings → Remote Control, turn on Allow external configuration, then open the setup link again.'],
   ];
   const FIXED = [
+    ['0.7.9', ['A moment of unknown speed counted as hard braking.', 'Two short bursts over the speeding speed counted as sustained speeding.', 'Long history ranges left out the newest points.']],
     ['0.7.8', ['A public address set in Configure was ignored when Home Assistant Cloud was on.', 'People without a Home Assistant login couldn\u2019t be picked when making an alert for several people.', 'The Find My "sign in again" notice kept repeating.']],
     ['0.7.7', ['In stop-and-go traffic the status kept switching between Driving, Walking and Stopped.']],
     ['0.7.6', ['Setup stopped with "needs to be reachable from outside your home" for Cloudflare Tunnel users.', 'iPhones signed in to the Home Assistant app showed "no phone" when making an alert.', 'Other trackers showed 0 and Stopped while driving.', 'Driving reports showed miles and mph for km/h users.']],
@@ -1839,20 +1840,33 @@
       }
     }
 
+    // A member's points from start to end (now when null), every page of them, oldest first (#68).
+    async _trackAll(member, start, end) {
+      const msg = { type: 'family_locator/track', member, start };
+      if (end) msg.end = end;
+      let r = await this._hass.callWS(msg);
+      const out = { fields: r.fields, points: r.points.slice() };
+      for (let pages = 1; r.more && r.next_start != null && pages < 15; pages++) {
+        r = await this._hass.callWS({ ...msg, start: r.next_start });
+        for (const row of r.points) out.points.push(row);
+      }
+      return out;
+    }
+
     // Family Locator phones: points stored by the time the phone recorded them (offline stretches backfill).
     async _fetchHist(trk, pid) {
       const h = this._hass, st = h.states[trk];
       if (!st || !st.attributes.member_id) return this._fetchRec(trk);
       const rg = this._range && this._range.pid === pid ? this._range : null;
       const start = Math.floor(rg ? rg.from / 1000 : Date.now() / 1000 - this._hours * 3600);
-      const r = await h.callWS({ type: 'family_locator/track', member: st.attributes.member_id, start });
+      const r = await this._trackAll(st.attributes.member_id, start, rg ? Math.ceil(rg.to / 1000) : null);
       if (rg) r.points = r.points.filter((row) => row[r.fields.indexOf('tst')] * 1000 <= rg.to);
       const F = r.fields, ix = (k) => F.indexOf(k);
       const iT = ix('tst'), iLa = ix('lat'), iLo = ix('lon'), iA = ix('acc'), iV = ix('vel'), iB = ix('backfilled');
       const fl = [];
       for (const row of r.points) {
         if (row[iA] != null && row[iA] > 250) continue;
-        const p = { t: row[iT] * 1000, lat: row[iLa], lon: row[iLo], spd: row[iV] != null ? Math.max(0, row[iV]) / 3.6 : null, bf: !!row[iB] };
+        const p = { t: row[iT] * 1000, lat: row[iLa], lon: row[iLo], spd: row[iV] != null && row[iV] >= 0 ? row[iV] / 3.6 : null, bf: !!row[iB] };
         const q = fl[fl.length - 1];
         if (q) {
           const d = mi(q, p), hrs = Math.max((p.t - q.t) / 3600e3, 1 / 3600);
@@ -3346,14 +3360,14 @@
       const mb = this._root.querySelector('.mapbox');
       if (mb) mb.scrollIntoView({ behavior: 'smooth', block: 'start' });
       try {
-        const r = await this._hass.callWS({ type: 'family_locator/track', member: d.mid, start: Math.floor(dr.t0 - 60) });
+        const r = await this._trackAll(d.mid, Math.floor(dr.t0 - 60), Math.ceil(dr.t1 + 60));
         const F = r.fields, iT = F.indexOf('tst'), iLa = F.indexOf('lat'), iLo = F.indexOf('lon'), iA = F.indexOf('acc'), iV = F.indexOf('vel');
         const pts = [];
         for (const row of r.points) {
           const t = row[iT];
           if (t < dr.t0 - 60 || t > dr.t1 + 60) continue;
           if (row[iA] != null && row[iA] > 250) continue;
-          pts.push({ t: t * 1000, lat: row[iLa], lon: row[iLo], spd: row[iV] != null ? Math.max(0, row[iV]) / 3.6 : null });
+          pts.push({ t: t * 1000, lat: row[iLa], lon: row[iLo], spd: row[iV] != null && row[iV] >= 0 ? row[iV] / 3.6 : null });
         }
         if (pts.length < 2 && dr.from && dr.to) pts.splice(0, pts.length, { t: dr.t0 * 1000, lat: dr.from.lat, lon: dr.from.lon }, { t: dr.t1 * 1000, lat: dr.to.lat, lon: dr.to.lon });
         sel.pts = pts;

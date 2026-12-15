@@ -65,7 +65,7 @@ Free and open source. Works with **iPhone and Android** through the free [OwnTra
 
 ## How private is it?
 
-- **Your location history is stored only on your own Home Assistant**, in a small database in your config folder. It's deleted automatically after 90 days (you can change that).
+- **Your location history is stored only on your own Home Assistant**, in a small database in your config folder. It's deleted automatically after 90 days (you can change that). There's no Family Locator cloud or account.
 - **End-to-end encryption.** Each location is encrypted on the phone (libsodium secretbox, XSalsa20-Poly1305) before it leaves. The relay in the middle (Home Assistant Cloud or Cloudflare) only passes along scrambled data it can't read.
 - **The key never goes through a server.** It travels in the part of the setup link after `#`, which browsers never send anywhere. Every new setup link gets a new key.
 - **No downgrades.** Once a phone sends encrypted data, unencrypted messages in its name are refused.
@@ -73,7 +73,9 @@ Free and open source. Works with **iPhone and Android** through the free [OwnTra
 - **No router ports to open.** Phones reach your home over HTTPS through Home Assistant Cloud or a Cloudflare Tunnel.
 - **No ads, no tracking and nothing sold.** The code is open for anyone to check.
 
-The full details, including which free map services see which coordinates, are in **[SECURITY.md](SECURITY.md)**.
+- **What does leave your home:** to show street names, draw trips along roads and estimate drive times, the map asks free public services (OpenStreetMap Nominatim and OSRM) about coordinates, and the map tiles come from Esri and OpenFreeMap. They see the coordinates asked about, never names. Notifications go through Apple's or Google's push service, like any app notification.
+
+The full details, including which service sees what, are in **[SECURITY.md](SECURITY.md)**.
 
 ## How accurate is it?
 
@@ -104,7 +106,14 @@ GPS is only as good as the phone's view of the sky. Inside buildings, a location
 
 ## Install
 
-### With HACS (recommended)
+### Home Assistant 2026.11 and newer: Marketplace (recommended)
+
+1. Go to **Settings → Marketplace → Add from link** and enter `hurrell87/family-locator`.
+2. Connect GitHub if it asks, then install **Family Locator**.
+3. **Restart Home Assistant.**
+4. Go to **Settings → Devices & services → Add integration → Family Locator**.
+
+### Home Assistant 2026.10 and older: HACS
 
 1. In HACS, open the ⋮ menu → **Custom repositories**.
 2. Add `https://github.com/hurrell87/family-locator` with type **Integration**.

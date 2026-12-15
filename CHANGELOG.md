@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.7.9
+- **No more false hard braking.** When the phone briefly doesn't know its speed (OwnTracks sends -1), the driving
+  report counted it as 0 mph, so a drive at 30 mph could show a hard brake that never happened. Unknown speed is now
+  treated as missing, in the driving report and on the map.
+- **Speeding has to last.** Two one-second bursts over the speeding speed with slightly slower driving between them
+  counted as one 30-second speeding event. Now only time actually over the speed counts toward the 10 seconds; a
+  short dip still keeps one stretch as one event.
+- **Long history isn't cut short.** A time range with more than 20,000 points showed only the oldest 20,000, so the
+  newest trips could be missing. History now comes in pages, and the From / To picker and driving report drives ask
+  for exactly their time range.
+- **README:** install from Home Assistant's Marketplace on 2026.11 and newer (HACS steps kept for older versions),
+  and a clearer list of what leaves your home (map tiles, street names, road matching, notifications).
+- Thanks @curfew3749 for the careful review (#68).
+
 ## 0.7.8
 - **Your own public address wins over Home Assistant Cloud.** With a Nabu Casa subscription, setup links always
   went through Nabu Casa, even when you'd set your own address under Family Locator → Configure. Now your address
