@@ -196,6 +196,14 @@ Setup steps and a comparison: **[docs/google-maps.md](docs/google-maps.md)**.
 
 This option comes from **Family Map** by [@woody4165](https://github.com/woody4165).
 
+## Updates
+
+When a new version is out, Home Assistant shows **Family Locator update available** under **Settings → Updates**,
+and admins see a banner at the top of the Family Locator map with what's new and an **Update** button.
+
+Want an email for every new version? On this GitHub page tap **Watch → Custom → Releases → Apply** (you need a free
+GitHub account).
+
 ## On your phone
 
 Home Assistant's phone apps can't show a live map as a home-screen widget, but you can get close:

@@ -887,6 +887,10 @@
   .evm.on{transform:scale(1.25)}
   .evpop{position:absolute;transform:translate(-50%,calc(-100% - 22px));background:#0f1726;color:#e9f1ff;border:1px solid rgba(255,255,255,.14);border-radius:12px;padding:9px 12px;font-size:13px;line-height:1.35;white-space:nowrap;box-shadow:0 8px 24px rgba(0,0,0,.55);pointer-events:none;z-index:5}
   .evpop b{display:block;font-size:14px;margin-bottom:2px}.evpop b.r{color:#ff6b75}.evpop b.o{color:#fbbf24}
+  .updbar{display:flex;align-items:center;gap:10px;margin:2px 0 12px;padding:10px 12px;border-radius:14px;background:linear-gradient(90deg,rgba(79,209,255,.16),rgba(86,240,168,.12));border:1px solid rgba(79,209,255,.35)}
+  .updbar ha-icon{color:#4fd1ff;--mdc-icon-size:26px;flex:none}
+  .updbar .t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;font-size:13px}
+  .updbar .t b{font-size:14px}.updbar .t span{opacity:.8}.updbar .lnk{background:none;border:0;padding:0;font:inherit;color:#4fd1ff;text-decoration:underline;cursor:pointer}
   .dfilter{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:14px 0 2px;padding:10px 12px;border-radius:12px;background:rgba(79,209,255,.08);border:1px solid rgba(79,209,255,.25);font-size:13px;color:#cfe9ff}
   .chip.bad.hl{box-shadow:0 0 0 2px #ff6b75 inset;color:#fff}
   .trip.drv{cursor:pointer;text-align:left;width:100%;font:inherit;color:inherit}
@@ -1191,6 +1195,20 @@
       if (!st) return {};
       const a = st.attributes;
       return { installed: a.installed_version, latest: a.latest_version, update: st.state === 'on', url: a.release_url, summary: a.release_summary, entity: st.entity_id };
+    }
+
+    // A new Family Locator version is out: say so at the top of the map for the people who can install it
+    // (admins), with what's new and an Update button. "Later" hides it until the next version.
+    _updateBanner() {
+      if (!this._isAdmin()) return '';
+      const u = this._update_info();
+      if (!u.update || !u.latest) return '';
+      let later = null;
+      try { later = localStorage.getItem('fl.update.later'); } catch (e) { /* private mode */ }
+      if (later === u.latest) return '';
+      return `<div class="updbar"><ha-icon icon="mdi:arrow-up-circle"></ha-icon><div class="t"><b>${esc(tr('Family Locator {v} is available', { v: String(u.latest).replace(/^v/, '') }))}</b>`
+        + `<span>${esc(tr('You have {v}.', { v: String(u.installed || '').replace(/^v/, '') }))} <button class="lnk" data-act="upd-news">${esc(tr("What's new"))}</button></span></div>`
+        + `<button class="btn small" data-act="upd-open">${esc(tr('Update'))}</button><button class="btn small ghost" data-act="upd-later">${esc(tr('Later'))}</button></div>`;
     }
 
     _settingsHtml() {
@@ -2454,6 +2472,16 @@
         this._refresh(true);
         return;
       }
+      if (act === 'upd-open' || act === 'upd-news') {
+        const u = this._update_info();
+        if (act === 'upd-news' && u.url) { window.open(u.url, '_blank', 'noopener'); return; }
+        if (u.entity) this.dispatchEvent(new CustomEvent('hass-more-info', { detail: { entityId: u.entity }, bubbles: true, composed: true }));
+        return;
+      }
+      if (act === 'upd-later') {
+        try { localStorage.setItem('fl.update.later', this._update_info().latest || ''); } catch (e) { /* private mode */ }
+        this._sig = ''; return this._update();
+      }
       if (act === 'speed-save') {
         const inp = this._root.querySelector('.side [name=speedmph]');
         const raw = inp ? +inp.value : NaN;
@@ -2883,7 +2911,7 @@
       else {
         const admin = this._isAdmin();
         if (this._flash && !this._flashT) this._flashT = setTimeout(() => { this._flash = null; this._flashT = null; this._sig = ''; this._update(); }, 10000);
-        side.innerHTML = `<div class="sec people-heading">${tr('People')}</div>${this._peopleHtml()}${admin ? this._hiddenHtml() : ''}`
+        side.innerHTML = this._updateBanner() + `<div class="sec people-heading">${tr('People')}</div>${this._peopleHtml()}${admin ? this._hiddenHtml() : ''}`
           + (this._flash ? `<div class="msg">${esc(this._flash)}</div>` : '')
           + (admin ? `<div class="sech"><div class="sec">${tr('My alerts')}</div><button class="btn small ghost" data-act="new-alert">${tr('+ New alert')}</button></div>${this._rulesHtml('mine')}` : '')
           + (admin && this._rulesHtml('others') ? `<div class="sec">${tr("Other parents' alerts")}</div>${this._rulesHtml('others')}<div class="hint">${tr('Tap “Get these too” to also get an alert on your phone. You can stop any time.')}</div>` : '')
