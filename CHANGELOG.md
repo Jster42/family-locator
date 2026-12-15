@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.8.2
+- **🎄 Holiday decorations.** Every year from December 1 to December 26, the map dresses up for the holidays:
+  Christmas lights twinkle around the map, everyone wears a Santa hat, and whoever is driving turns into Santa's
+  sleigh, with their name still under it. A Happy Holidays greeting sits above the People list. On December 27
+  everything goes back to normal by itself, with no update needed, and it comes back next December.
+- Don't want it? Tap **Turn off** in the greeting, or turn off **Holiday decorations** in Settings (⋮ → Settings).
+  Like other settings, it's just for you and follows your login to every device.
+- After this update, everyone sees a short note explaining it once. Tap **OK** and it doesn't come back.
+- Phones set to reduce motion get still lights, without the twinkle.
+
 ## 0.8.1
 - **Find My stays signed in.** Apple now ends a Find My sign-in that has no password behind it within hours, so
   iPhones on Find My needed a new link every day. The Find My link now has a **Keep me signed in** box. With it
