@@ -98,4 +98,8 @@ of the buttons as they appear in the card.
 When you stop, add a short entry at the top of this list. Say what you did, which branch or pull request it's
 on, what's unfinished, and anything the next agent must know.
 
+- 2026-12-15 (Claude, for contributor lewisfab): colour picker for each person (admins: tap a person → **Colour**;
+  `family_locator/color/set`, kept in `fl.data["colors"]`, sent with `family_locator/members`). Branch
+  `lewisfab:person-colour-picker`, pull request from the fork. Versions, `NEW_IN`/`FIXED` and CHANGELOG are left for
+  Jonathan. New card strings have no translations yet.
 - 2026-12-15 (Claude): 0.8.2 holiday decorations on branch v0.8.2 (PR open). Also wrote this file. v0.8.0 and v0.8.1 are merged and published. No unfinished branches.
