@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.8.3
+- **The holiday note shows up.** The one-time note explaining the holiday decorations could miss its moment when
+  the map opened, or end up hidden inside a dashboard you swipe between pages. It now opens on top of the whole
+  screen once the map is ready. Tap **OK** and it doesn't come back.
+- If your map still looks like before the update, see "The map didn't change after an update" in
+  [docs/troubleshooting.md](docs/troubleshooting.md).
+
 ## 0.8.2
 - **🎄 Holiday decorations.** Every year from December 1 to December 26, the map dresses up for the holidays:
   Christmas lights twinkle around the map, everyone wears a Santa hat, and whoever is driving turns into Santa's
