@@ -23,7 +23,7 @@ def async_register_websocket(hass: HomeAssistant) -> None:
     for cmd in (
         ws_members, ws_track, ws_driving, ws_add, ws_update, ws_remove, ws_invite, ws_revoke, ws_watch,
         ws_access_list, ws_access_set, ws_hidden_set, ws_things_set, ws_sources, ws_set_source, ws_findmy_link, ws_findmy_stop,
-        ws_settings_set,
+        ws_settings_set, ws_places_set,
     ):
         websocket_api.async_register_command(hass, cmd)
 
@@ -53,6 +53,7 @@ def ws_members(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
         "me": access.perms_for(fl, user),
         "hidden": sorted(fl.data.get("hidden", [])),
         "things": fl.data.get("things", []),
+        "places": fl.data.get("places", {}),
         "settings": {"speeding_mph": round(fl.speeding_mph)},
         "my_phones": fl.notify_services_for(connection.user.id if connection.user else None),
     })
@@ -390,3 +391,27 @@ async def ws_settings_set(hass: HomeAssistant, connection, msg: dict[str, Any]) 
         fl.skip_reload = True
         hass.config_entries.async_update_entry(fl.entry, options=opts)
     connection.send_result(msg["id"], {"speeding_mph": round(fl.speeding_mph)})
+
+
+@websocket_api.websocket_command({
+    vol.Required("type"): "family_locator/places/set",
+    vol.Required("zone"): vol.Match(r"^zone\.[a-z0-9_]+$"),
+    vol.Optional("address", default=""): vol.All(str, vol.Length(max=200)),
+})
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_places_set(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
+    """A saved place's own street address, shown instead of the looked-up one while someone is there (#65).
+    An empty address goes back to the looked-up one."""
+    fl = _fl(hass)
+    if fl is None:
+        return _not_ready(connection, msg)
+    places = dict(fl.data.get("places", {}))
+    addr = " ".join(msg["address"].split())
+    if addr:
+        places[msg["zone"]] = {**places.get(msg["zone"], {}), "address": addr}
+    else:
+        places.pop(msg["zone"], None)
+    fl.data["places"] = places
+    await fl.async_save()
+    connection.send_result(msg["id"], {"places": places})

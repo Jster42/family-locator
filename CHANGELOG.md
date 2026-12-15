@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.8.0
+- **Trip playback (#64).** Pick a trip, or a drive in a driving report, and press play: a dot moves along the route
+  with the time and the speed at that moment. Drag the slider to jump around, and tap **30×** to switch between
+  10×, 30×, 60× and 120×.
+- **Edit saved places and alerts (#71).** Places have an **Edit** button: change the name, move it or change its
+  size. Home's spot and size stay in Home Assistant's settings, but you can still set its address. Alerts have an
+  **Edit** button for the person who made them; other parents who chose **Get these too** keep getting them.
+- **A saved place's own address (#65).** Give a place the address you want to see. While someone is there, the
+  People list shows it instead of the street address looked up from the map, which can be off by a house or two.
+  Leave it empty to go back to the looked-up one.
+- **iPhone setup:** the setup page and Help now say what to do when OwnTracks 26.2.3 or newer says "not allowed"
+  again after an update.
+
 ## 0.7.10
 - **New versions show up on the map.** When a Family Locator update is out, admins see a banner at the top of the
   People list: the new version, the one you have, **What's new** (the release notes) and **Update**, which opens Home
