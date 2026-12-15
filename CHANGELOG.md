@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.7.10
+- **New versions show up on the map.** When a Family Locator update is out, admins see a banner at the top of the
+  People list: the new version, the one you have, **What's new** (the release notes) and **Update**, which opens Home
+  Assistant's update window with the Install button. **Later** hides it until the next version. People who can't
+  install updates (not admins) don't see it.
+- **Get an email for every release:** the README explains GitHub's **Watch → Custom → Releases**.
+
 ## 0.7.9
 - **No more false hard braking.** When the phone briefly doesn't know its speed (OwnTracks sends -1), the driving
   report counted it as 0 mph, so a drive at 30 mph could show a hard brake that never happened. Unknown speed is now
