@@ -22,7 +22,7 @@ def _fl(hass: HomeAssistant):
 def async_register_websocket(hass: HomeAssistant) -> None:
     for cmd in (
         ws_members, ws_track, ws_driving, ws_add, ws_update, ws_remove, ws_invite, ws_revoke, ws_watch,
-        ws_access_list, ws_access_set, ws_hidden_set, ws_things_set, ws_sources, ws_set_source, ws_findmy_link, ws_findmy_stop,
+        ws_access_list, ws_access_set, ws_hidden_set, ws_things_set, ws_sources, ws_set_source, ws_set_app_backup, ws_findmy_link, ws_findmy_stop,
         ws_settings_set, ws_places_set,
     ):
         websocket_api.async_register_command(hass, cmd)
@@ -313,7 +313,32 @@ def ws_sources(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
     m = fl.members[msg["member"]]
     connection.send_result(msg["id"], {
         "current": fl.source_of(m), "person": m.get("person"), "sources": fl.source_candidates(msg["member"]),
+        "app_backup": m.get("app_backup"), "app_backup_active": msg["member"] in fl._app_active,
     })
+
+
+# The Home Assistant app on their phone as OwnTracks' backup: fills in, and switches its GPS on, when OwnTracks goes quiet.
+@websocket_api.websocket_command({
+    vol.Required("type"): "family_locator/set_app_backup",
+    vol.Required("member"): str,
+    vol.Optional("tracker"): vol.Any(None, str),
+})
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_set_app_backup(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
+    fl = _fl(hass)
+    if fl is None:
+        return _not_ready(connection, msg)
+    mid, trk = msg["member"], msg.get("tracker")
+    if mid not in fl.members:
+        return connection.send_error(msg["id"], "not_found", "Unknown member")
+    if trk:
+        if not fl.is_owntracks(fl.members[mid]):
+            return connection.send_error(msg["id"], "not_owntracks", "A backup is only for people located by OwnTracks")
+        if trk not in {c["id"] for c in fl.app_backup_candidates(mid)}:
+            return connection.send_error(msg["id"], "bad_tracker", "That isn't this person's Home Assistant app")
+    await fl.async_set_app_backup(mid, trk)
+    connection.send_result(msg["id"], fl.member_info(mid))
 
 
 @websocket_api.websocket_command({

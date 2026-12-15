@@ -1,4 +1,4 @@
-// Family Locator card v2.18.1  https://github.com/hurrell87/family-locator
+// Family Locator card v2.19.0  https://github.com/hurrell87/family-locator
 // custom:people-map-card -> live family map (Map / Satellite / 3D), trips, alerts, saved places, phones
 (() => {
   const ML_VER = '4.7.1';
@@ -18,8 +18,9 @@
   const GUIDE_URL = 'https://github.com/hurrell87/family-locator/blob/main/docs/troubleshooting.md';
   const ISSUES_URL = 'https://github.com/hurrell87/family-locator/issues';
   const RELEASES_URL = 'https://github.com/hurrell87/family-locator/releases';
-  const NEW_VERSION = '0.8.3';
+  const NEW_VERSION = '0.9.0';
   const NEW_IN = [
+    'The Home Assistant app can back up OwnTracks: if OwnTracks goes quiet, the app fills in and switches its GPS on. Phones → Change source.',
     'Holiday decorations from December 1 to 26: Christmas lights, Santa hats, and a sleigh for whoever is driving. Turn them off in Settings.',
     'Find My can stay signed in: tick Keep me signed in on the Find My link, and Apple no longer signs it out every day.',
     'Play back a trip or a drive: a dot moves along the route with the time and speed, at 10× to 120×.',
@@ -2861,8 +2862,20 @@
         this._showForm();
         try {
           const r = await h.callWS({ type: 'family_locator/sources', member: m.id });
-          if (this._form && this._form.kind === 'source') { this._form.list = r.sources; this._form.current = r.current; }
+          if (this._form && this._form.kind === 'source') { this._form.list = r.sources; this._form.current = r.current; this._form.backup = r.app_backup || null; this._form.backupActive = !!r.app_backup_active; }
         } catch (e) { if (this._form) this._form.err = tr("Couldn't list the trackers: {err}", { err: ((e && e.message) || e) }); }
+        return this._showForm();
+      }
+      if (act === 'bk-set' && f && f.kind === 'source') {
+        const want = el.dataset.id || null;
+        f.bkSaving = true; f.err = null;
+        this._showForm();
+        try {
+          const r = await h.callWS({ type: 'family_locator/set_app_backup', member: f.mid, tracker: want });
+          f.backup = r.app_backup || null; f.backupActive = !!r.app_backup_active;
+          this._flAt = 0; this._flPoll();
+        } catch (e) { f.err = tr("Couldn't change the backup: {err}", { err: ((e && e.message) || e) }); }
+        f.bkSaving = false;
         return this._showForm();
       }
       if (act === 'src-pick' && f && f.kind === 'source') {
@@ -3347,7 +3360,7 @@
         const ro = this._phoneOpen === m.id || again || del;
         return `<div class="ph ${ro ? 'open' : ''}">
           <button class="phr" data-act="fl-row" data-id="${esc(m.id)}"><span class="dot ${ok(m) ? 'ok' : 'bad'}"></span><span class="pn">${esc(m.name)}</span><span class="pw">${esc([st, seen].filter(Boolean).join(' · '))}</span><ha-icon icon="mdi:chevron-down"></ha-icon></button>
-          ${ro ? `<div class="phx">${this._fmLine(m)}<div class="pw"><ha-icon icon="${SRC_ICON[kind] || SRC_ICON.other}" style="--mdc-icon-size:15px;vertical-align:-2px"></ha-icon> ${esc([SRC[kind] || SRC.other, ot ? plat : '', ot ? (m.encrypted ? '🔒 ' + tr('encrypted') : tr('not encrypted yet')) : tr('not encrypted')].filter(Boolean).join(' · '))}</div><div class="row">
+          ${ro ? `<div class="phx">${this._fmLine(m)}${m.app_backup ? `<div class="pw"><ha-icon icon="mdi:lifebuoy" style="--mdc-icon-size:15px;vertical-align:-2px"></ha-icon> ${esc(m.app_backup_active ? tr('Home Assistant app is filling in: OwnTracks has gone quiet') : tr('Backup: Home Assistant app'))}</div>` : ''}<div class="pw"><ha-icon icon="${SRC_ICON[kind] || SRC_ICON.other}" style="--mdc-icon-size:15px;vertical-align:-2px"></ha-icon> ${esc([SRC[kind] || SRC.other, ot ? plat : '', ot ? (m.encrypted ? '🔒 ' + tr('encrypted') : tr('not encrypted yet')) : tr('not encrypted')].filter(Boolean).join(' · '))}</div><div class="row">
             ${ot ? `<button class="btn small ghost" data-act="fl-link" data-id="${esc(m.id)}">${again ? tr('Tap again') : m.connected ? tr('New phone') : tr('Send link')}</button>` : ''}
             ${m.connected ? `<button class="btn small ghost" data-act="drv-open" data-id="${esc(m.id)}"><ha-icon icon="mdi:steering"></ha-icon>${tr('Driving')}</button>` : ''}
             <button class="btn small ghost" data-act="src-open" data-id="${esc(m.id)}">${tr('Change source')}</button>
@@ -3555,6 +3568,20 @@
             <span class="pw">${esc(note)}</span>${cur ? '<ha-icon icon="mdi:check"></ha-icon>' : ''}</button>`;
         }).join('');
         if (!f.list.some((c) => c.kind === 'google')) rows += `<div class="hint">${tr('No Google Maps tracker for {name} yet.', { name: first })} <a href="${GMAPS_GUIDE}" target="_blank" rel="noopener">${tr('How to set one up')}</a>.</div>`;
+        // The Home Assistant app as OwnTracks' backup.
+        const apps = f.list.filter((c) => c.kind === 'app');
+        if (f.current === 'owntracks') {
+          rows += `<div class="fh" style="margin-top:14px;font-size:15px"><ha-icon icon="mdi:lifebuoy"></ha-icon> ${tr('Backup when OwnTracks goes quiet')}</div>
+            <div class="sub">${tr("If OwnTracks stops reporting for 15 minutes, {name}'s Home Assistant app fills in. Once it shows them moving, Family Locator tells the app to switch its GPS on and keeps asking it where they are until OwnTracks is back. Not end-to-end encrypted, and no crash check while it fills in.", { name: first })}</div>`;
+          if (!apps.length) rows += `<div class="hint">${tr("{name} doesn't have the Home Assistant app on this person yet. Install it on their phone, sign in with their login, and allow location all the time.", { name: first })}</div>`;
+          if (apps.some((c) => c.id === f.backup)) rows += `<div class="hint">${tr('Tap it again to turn the backup off.')}</div>`;
+          for (const c of apps) {
+            const on = f.backup === c.id;
+            rows += `<button class="phr srcopt ${on ? 'cur' : ''}" data-act="bk-set" data-id="${on ? '' : esc(c.id)}" title="${on ? esc(tr('Tap to turn the backup off')) : ''}">
+              <ha-icon icon="${SRC_ICON.app}"></ha-icon><span class="pn">${tr('Home Assistant app')}<br><span class="dim" style="font-weight:400;font-size:12px">${esc(c.name)}</span></span>
+              <span class="pw">${f.bkSaving ? tr('Saving…') : on ? (f.backupActive ? tr('Filling in') : tr('On')) : c.ready ? tr('Use as backup') : tr('No location yet')}</span>${on ? '<ha-icon icon="mdi:check"></ha-icon>' : ''}</button>`;
+          }
+        }
       }
       return `<div class="form">
         <div class="fh">${tr('Change source for {name}', { name: first })}</div>

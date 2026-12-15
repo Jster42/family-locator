@@ -316,6 +316,12 @@ Each person also gets a `device_tracker.family_locator_<name>` entity (with stat
 
 Speeds and distances follow your Home Assistant unit system (**Settings → System → General**), so metric homes see km/h and km. Anyone can change that just for themselves in the card: **⋮ → Settings → Units**.
 
+### A backup for OwnTracks
+
+If someone also has the Home Assistant app, it can fill in whenever OwnTracks goes quiet, and switch its GPS on when
+they're on the move. **⋮ → Phones → the person → Change source → Backup when OwnTracks goes quiet.** See
+[docs/app-backup.md](docs/app-backup.md).
+
 ### Holiday decorations
 
 From December 1 to December 26 every year, the map gets Christmas lights, Santa hats, and a sleigh for whoever is

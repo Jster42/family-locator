@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.9.0
+- **The Home Assistant app as OwnTracks' backup.** If someone also has the Home Assistant app on their phone, it can
+  fill in when OwnTracks goes quiet, so you don't lose them. OwnTracks stays the main source. After 15 minutes of
+  silence the app's location shows on the map, and once it shows them on the move (or OwnTracks doesn't answer),
+  Family Locator switches the app's GPS on: high accuracy mode on Android, and a fresh location every 5 minutes on
+  both. When OwnTracks is back, everything goes back to normal.
+- Turn it on in **⋮ → Phones → the person → Change source → Backup when OwnTracks goes quiet**. Phones shows
+  "Backup: Home Assistant app", or "filling in" while it's working.
+- See [docs/app-backup.md](docs/app-backup.md) for the phone settings the app needs on iPhone and Android.
+
 ## 0.8.3
 - **The holiday note shows up.** The one-time note explaining the holiday decorations could miss its moment when
   the map opened, or end up hidden inside a dashboard you swipe between pages. It now opens on top of the whole
