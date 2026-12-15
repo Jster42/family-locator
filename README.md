@@ -316,6 +316,13 @@ Each person also gets a `device_tracker.family_locator_<name>` entity (with stat
 
 Speeds and distances follow your Home Assistant unit system (**Settings → System → General**), so metric homes see km/h and km. Anyone can change that just for themselves in the card: **⋮ → Settings → Units**.
 
+### Holiday decorations
+
+From December 1 to December 26 every year, the map gets Christmas lights, Santa hats, and a sleigh for whoever is
+driving (their name stays under it). It turns itself off on December 27. To turn it off sooner, tap **Turn off** in
+the Happy Holidays greeting, or turn off **Holiday decorations** in Settings. For a dashboard that should never show
+it, add `holiday: false` to the card.
+
 ### The ⋮ menu
 
 The ⋮ button at the top of the card keeps everything else off the main screen:

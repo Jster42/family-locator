@@ -1,4 +1,4 @@
-// Family Locator card v2.17.1  https://github.com/hurrell87/family-locator
+// Family Locator card v2.18.0  https://github.com/hurrell87/family-locator
 // custom:people-map-card -> live family map (Map / Satellite / 3D), trips, alerts, saved places, phones
 (() => {
   const ML_VER = '4.7.1';
@@ -18,8 +18,9 @@
   const GUIDE_URL = 'https://github.com/hurrell87/family-locator/blob/main/docs/troubleshooting.md';
   const ISSUES_URL = 'https://github.com/hurrell87/family-locator/issues';
   const RELEASES_URL = 'https://github.com/hurrell87/family-locator/releases';
-  const NEW_VERSION = '0.8.1';
+  const NEW_VERSION = '0.8.2';
   const NEW_IN = [
+    'Holiday decorations from December 1 to 26: Christmas lights, Santa hats, and a sleigh for whoever is driving. Turn them off in Settings.',
     'Find My can stay signed in: tick Keep me signed in on the Find My link, and Apple no longer signs it out every day.',
     'Play back a trip or a drive: a dot moves along the route with the time and speed, at 10× to 120×.',
     'Edit saved places and alerts instead of deleting and making them again.',
@@ -289,8 +290,29 @@
     return e && e.platform === 'mobile_app' ? v : null;
   };
   // Personal settings, per Home Assistant login (the ⋮ menu → Settings). 'auto' = follow Home Assistant / the card.
-  const PREF_DEFAULT = { units: 'auto', allMove: false, cDrive: '#4fd1ff', cWalk: '#ffffff', open: 'everyone', map: 'auto', clock: 'auto', lang: 'auto' };
+  const PREF_DEFAULT = { units: 'auto', allMove: false, cDrive: '#4fd1ff', cWalk: '#ffffff', open: 'everyone', map: 'auto', clock: 'auto', lang: 'auto', holiday: true, holidayIntro: false };
   const PREF = Object.assign({}, PREF_DEFAULT);
+  // Holiday decorations: December 1 to 26, every year, by the phone's own date. Nothing to release or undo.
+  const HOLIDAY_SEASON = (d = new Date()) => d.getMonth() === 11 && d.getDate() <= 26;
+  const XMAS_COLORS = ['#ff3b3b', '#ffd23f', '#3bdc6b', '#4fb3ff', '#ff7ad9'];
+  const SLEIGH_SVG = '<svg class="sleigh" viewBox="0 0 64 64" aria-hidden="true"><path d="M8 40h40c6 0 10-6 10-12" fill="none" stroke="#ffd23f" stroke-width="4" stroke-linecap="round"/><path d="M12 22h26c4 0 6 3 6 6v6c0 3-2 5-5 5H17c-3 0-5-2-5-5z" fill="#fff"/><path d="M14 24h24c3 0 4 2 4 5v4c0 2-1 3-3 3H18c-2 0-4-1-4-3z" fill="#e0283f"/><path d="M8 18c4 0 6 3 6 6" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/><rect x="30" y="12" width="10" height="11" rx="2" fill="#3bdc6b"/><rect x="34" y="12" width="2" height="11" fill="#ffd23f"/><rect x="22" y="15" width="8" height="8" rx="2" fill="#4fb3ff"/><rect x="22" y="18" width="8" height="2" fill="#ffd23f"/><path d="M20 39v5M40 39v5" stroke="#ffd23f" stroke-width="3"/></svg>';
+  const HAT_SVG = '<svg class="hat" viewBox="0 0 40 30" aria-hidden="true"><path d="M4 24 C10 6, 24 0, 34 10 L26 24 Z" fill="#e0283f"/><rect x="2" y="21" width="28" height="7" rx="3.5" fill="#fff"/><circle cx="35" cy="10" r="4.5" fill="#fff"/></svg>';
+  // A string of lights for one edge of the map, drawn as an SVG that stretches to fit.
+  function lightString(horizontal, n, shift) {
+    const W = horizontal ? 1000 : 34, H = horizontal ? 34 : 1000, step = (horizontal ? W : H) / n;
+    let wire = '', bulbs = '';
+    for (let i = 0; i < n; i++) {
+      const a = i * step, m = a + step / 2, col = XMAS_COLORS[(i + shift) % XMAS_COLORS.length], delay = ((i * 0.61 + shift) % 2.4).toFixed(2);
+      if (horizontal) {
+        wire += (i ? '' : `M0,6`) + ` Q${m},20 ${a + step},6`;
+        bulbs += `<g class="bulb" style="animation-delay:-${delay}s"><rect x="${m - 2.5}" y="15" width="5" height="4" rx="1" fill="#2d3b2d"/><ellipse cx="${m}" cy="25" rx="9" ry="12" fill="${col}" opacity=".28"/><ellipse cx="${m}" cy="25" rx="4.6" ry="7" fill="${col}"/></g>`;
+      } else {
+        wire += (i ? '' : `M6,0`) + ` Q20,${m} 6,${a + step}`;
+        bulbs += `<g class="bulb" style="animation-delay:-${delay}s"><rect x="15" y="${m - 2.5}" width="4" height="5" rx="1" fill="#2d3b2d"/><ellipse cx="25" cy="${m}" rx="12" ry="9" fill="${col}" opacity=".28"/><ellipse cx="25" cy="${m}" rx="7" ry="4.6" fill="${col}"/></g>`;
+      }
+    }
+    return `<svg width="100%" height="100%" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><path d="${wire}" fill="none" stroke="#1f3a24" stroke-width="2.2" vector-effect="non-scaling-stroke"/>${bulbs}</svg>`;
+  }
   const H12 = () => (PREF.clock === '12' ? true : PREF.clock === '24' ? false : undefined);
   const fmtTime = (x) => new Date(x).toLocaleTimeString(LOC(), { hour: 'numeric', minute: '2-digit', hour12: H12() });
   // Units follow Home Assistant's unit system (metric: km/h and km), or the card's `units:` option.
@@ -728,6 +750,30 @@
   .map>*{--ha-card-border-radius:0;--ha-card-border-width:0;--ha-card-box-shadow:none}
   .modes{position:absolute;top:10px;right:10px;z-index:3}
   .recenter{all:unset;position:absolute;top:58px;right:10px;z-index:3;width:38px;height:38px;border-radius:12px;display:grid;place-items:center;cursor:pointer;background:rgba(8,18,32,.75);border:1px solid rgba(79,209,255,.3);color:#4fd1ff;backdrop-filter:blur(8px)}
+  .xmas{display:none}
+  .wrap.holiday .xmas{display:block}
+  .xmas .xl{position:absolute;z-index:3;pointer-events:none}
+  .xmas .xl.top{top:-6px;left:0;right:0;height:34px}
+  .xmas .xl.bot{bottom:-8px;left:0;right:0;height:34px;transform:scaleY(-1)}
+  .xmas .xl.lft{left:-6px;top:0;bottom:0;width:34px}
+  .xmas .xl.rgt{right:-6px;top:0;bottom:0;width:34px;transform:scaleX(-1)}
+  .xmas .bulb{animation:fltw 2.4s ease-in-out infinite}
+  @keyframes fltw{0%,100%{opacity:1}50%{opacity:.45}}
+  @media (prefers-reduced-motion: reduce){.xmas .bulb{animation:none}}
+  .wrap.holiday .maplibregl-ctrl-top-left{margin:16px 0 0 16px}
+  .wrap.holiday .maplibregl-ctrl-bottom-right,.wrap.holiday .maplibregl-ctrl-bottom-left{margin:0 16px 14px}
+  .wrap.holiday .modes{top:20px;right:20px}
+  .wrap.holiday .recenter{top:68px;right:20px}
+  .pm .pav.sleighing{background:#b3122e}
+  .pm .pav .sleigh{width:32px;height:32px}
+  .pm .hat{position:absolute;left:20px;top:-15px;width:28px;height:21px;transform:rotate(20deg);pointer-events:none;z-index:2}
+  .xmasline{margin:4px 0 10px;padding:10px 12px;border-radius:12px;background:linear-gradient(90deg,rgba(179,18,46,.25),rgba(22,128,60,.25));border:1px solid rgba(255,255,255,.12);font-size:13px;display:flex;align-items:center;gap:8px}
+  .xmasline .lnk{all:unset;margin-left:auto;font-size:12px;color:#9fb3c8;text-decoration:underline;cursor:pointer}
+  .flmodal{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:20px;background:rgba(0,0,0,.6)}
+  .flmodal .box{max-width:420px;width:100%;padding:22px 20px;border-radius:18px;background:#0f1b2b;border:1px solid rgba(79,209,255,.35);box-shadow:0 10px 40px rgba(0,0,0,.6);color:#e8f4ff;font-size:14.5px;line-height:1.5}
+  .flmodal h2{margin:0 0 10px;font-size:19px}
+  .flmodal ul{margin:8px 0 12px;padding-left:20px}
+  .flmodal .row{display:flex;justify-content:flex-end;margin-top:14px}
   .playbar{position:absolute;left:10px;bottom:10px;z-index:4;display:none;align-items:center;gap:8px;padding:6px 10px;border-radius:14px;background:rgba(8,18,32,.88);border:1px solid rgba(79,209,255,.45);backdrop-filter:blur(10px);max-width:calc(100% - 20px);box-sizing:border-box}
   .playbar.show{display:flex}
   .playbar button{all:unset;cursor:pointer;color:#4fd1ff;display:grid;place-items:center}
@@ -964,7 +1010,7 @@
       if (!this._prefAsked && h.callWS) {
         this._prefAsked = true;
         h.callWS({ type: 'frontend/get_user_data', key: 'family_locator' })
-          .then((r) => { Object.assign(PREF, (r && r.value) || {}); this._prefsLoaded(); })
+          .then((r) => { Object.assign(PREF, (r && r.value) || {}); this._prefsOk = true; this._prefsLoaded(); })
           .catch(() => this._prefsLoaded());
       }
       const u = PREF.units !== 'auto' ? PREF.units : this._config.units;
@@ -1025,6 +1071,7 @@
               <div class="seg modes">${modes.map(([v, i, l]) => `<button data-m="${v}"><ha-icon icon="${i}"></ha-icon><span>${l}</span></button>`).join('')}</div>
               <button class="recenter" title="${tr('Re-center')}"><ha-icon icon="mdi:crosshairs-gps"></ha-icon></button>
               <div class="crosshair"></div>
+              <div class="xmas"><div class="xl top">${lightString(true, 14, 0)}</div><div class="xl bot">${lightString(true, 14, 3)}</div><div class="xl lft">${lightString(false, 16, 2)}</div><div class="xl rgt">${lightString(false, 16, 4)}</div></div>
               <div class="tripcard"></div>
               <div class="playbar"></div>
               <div class="mapnote"></div>
@@ -1311,6 +1358,36 @@
       if (side && (this._stacked() || window.innerWidth <= 700)) side.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
 
+    _holidayOn() {
+      const c = this._config.holiday;
+      if (c === false || c === 'off') return false;
+      return PREF.holiday !== false && (c === 'always' || HOLIDAY_SEASON());
+    }
+
+    // Once per Home Assistant login, after the update that brought the holiday look: what it is and how to turn it off.
+    _holidayIntro() {
+      if (!this._prefsOk || PREF.holidayIntro || !this._root || this._root.querySelector('.flmodal')) return;
+      const d = document.createElement('div');
+      d.className = 'flmodal';
+      d.innerHTML = `<div class="box" role="dialog" aria-modal="true" aria-labelledby="flhol">
+        <h2 id="flhol">🎄 ${tr('A holiday update')}</h2>
+        <div>${tr('Every year from December 1 to December 26, Family Locator dresses up for the holidays:')}</div>
+        <ul><li>${tr('Christmas lights twinkle around the map.')}</li>
+        <li>${tr('Everyone on the map wears a Santa hat.')}</li>
+        <li>${tr("Whoever is driving turns into Santa's sleigh. Their name stays under it, so you always know who it is.")}</li>
+        <li>${tr('A Happy Holidays greeting sits above the People list.')}</li></ul>
+        <div>${tr('On December 27 everything goes back to normal by itself.')}</div>
+        <div style="margin-top:8px">${tr('Rather not have it? Tap Turn off in the holiday greeting, or turn off Holiday decorations in Settings (⋮ → Settings). You can turn it back on there any time.')}</div>
+        <div class="row"><button class="btn" data-hol="ok">${tr('OK')}</button></div></div>`;
+      d.addEventListener('click', (e) => {
+        if (!e.target.closest('[data-hol="ok"]')) return;
+        PREF.holidayIntro = true;
+        this._savePrefs();
+        d.remove();
+      });
+      this._root.appendChild(d);
+    }
+
     _savePrefs() {
       const v = {};
       for (const k of Object.keys(PREF_DEFAULT)) if (PREF[k] !== PREF_DEFAULT[k]) v[k] = PREF[k];
@@ -1320,6 +1397,7 @@
     _prefsLoaded() {
       if (this._prefsDone) return;
       this._prefsDone = true;
+      this._holidayIntro();
       if (PREF.map !== 'auto' && ['map', 'sat', '3d'].includes(PREF.map) && PREF.map !== this._mode) this._setMode(PREF.map);
       const want = this._config.focus || new URLSearchParams(location.search).get('person') || (PREF.open !== 'everyone' ? PREF.open : null);
       if (want) this._focusWanted = want.startsWith('person.') ? want : 'person.' + want;
@@ -1357,6 +1435,7 @@
       return `<div class="sech"><div class="sec">${tr('Settings')}</div></div>
         <div class="hint">${tr('Just for you: they follow your Home Assistant login to every phone and computer. Nobody else’s view changes.')}</div>
         ${row(tr('Units'), tr('Automatic uses the units your Home Assistant is set to.'), sel('units', [['auto', tr('Automatic')], ['imperial', tr('Miles and mph')], ['metric', tr('Kilometres and km/h')]]))}
+        ${row(tr('Holiday decorations'), tr('December 1 to 26: Christmas lights around the map, Santa hats, and a sleigh for whoever is driving.'), `<input type="checkbox" data-pref="holiday" ${PREF.holiday !== false ? 'checked' : ''}>`)}
         ${row(tr('Show all movement'), tr('Draw every saved point as a line, walks included, not just trips. Handy for retracing steps.'), `<input type="checkbox" data-pref="allMove" ${PREF.allMove ? 'checked' : ''}>`)}
         ${row(tr('Driving line colour'), '', `<input type="color" data-pref="cDrive" value="${esc(PREF.cDrive)}">`)}
         ${row(tr('Walking line colour'), '', `<input type="color" data-pref="cWalk" value="${esc(PREF.cWalk)}">`)}
@@ -1635,6 +1714,9 @@
       for (const pid of Object.keys(this._markers)) {
         if (!this._persons.includes(pid)) { this._markers[pid].remove(); delete this._markers[pid]; }
       }
+      const holiday = this._holidayOn();
+      const wrapEl = this._root.querySelector('.wrap');
+      if (wrapEl) wrapEl.classList.toggle('holiday', holiday);
       for (const pid of this._persons) {
         const a = h.states[pid].attributes;
         const want = shown.has(pid) && a.latitude != null;
@@ -1653,7 +1735,9 @@
         const name = a.friendly_name || pid;
         const pic = a.fl_thing ? `<ha-icon icon="${THING_ICON[a.fl_thing] || THING_ICON.tag}"></ha-icon>` : a.entity_picture ? `<img src="${esc(a.entity_picture)}" alt="">` : esc(initials(name));
         const pst = this._statusOf(pid);
-        const html = `<div class="needle"></div><div class="pulse"></div><div class="pst ${pst.cls}">${esc(this._pinStatus(pid))}</div><div class="pav">${pic}</div><div class="ptag">${esc(a.fl_thing ? String(name) : String(name).split(' ')[0])}</div>`;
+        // Holidays: a Santa hat, or Santa's sleigh while driving. The name tag below stays either way.
+        const xmas = holiday && !a.fl_thing, sleigh = xmas && pst.cls === 'drive';
+        const html = `<div class="needle"></div><div class="pulse"></div><div class="pst ${pst.cls}">${esc(this._pinStatus(pid))}</div><div class="pav${sleigh ? ' sleighing' : ''}">${sleigh ? SLEIGH_SVG : pic}</div>${xmas && !sleigh ? HAT_SVG : ''}<div class="ptag">${esc(a.fl_thing ? String(name) : String(name).split(' ')[0])}</div>`;
         if (el._h !== html) { el.innerHTML = html; el._h = html; }
         el.style.setProperty('--c', this._color(pid));
         m.setLngLat([a.longitude, a.latitude]);
@@ -2669,7 +2753,8 @@
         } catch (e) { this._speedMsg = tr("Couldn't save: {err}", { err: ((e && e.message) || e) }); }
         this._sig = ''; return this._update();
       }
-      if (act === 'pref-reset') { Object.assign(PREF, PREF_DEFAULT); this._savePrefs(); this.hass = this._raw; this._sig = ''; this._update(); this._draw(false); return; }
+      if (act === 'holiday-off') { PREF.holiday = false; this._savePrefs(); this._sig = ''; this._update(); this._drawLive(true); return; }
+      if (act === 'pref-reset') { const seen = PREF.holidayIntro; Object.assign(PREF, PREF_DEFAULT); PREF.holidayIntro = seen; this._savePrefs(); this.hass = this._raw; this._sig = ''; this._update(); this._draw(false); return; }
       if (act === 'help-goto') {
         const to = el.dataset.to;
         this._panel = 'people'; this._person = null;
@@ -3119,7 +3204,8 @@
       else {
         const admin = this._isAdmin();
         if (this._flash && !this._flashT) this._flashT = setTimeout(() => { this._flash = null; this._flashT = null; this._sig = ''; this._update(); }, 10000);
-        side.innerHTML = this._updateBanner() + `<div class="sec people-heading">${tr('People')}</div>${this._peopleHtml()}${admin ? this._hiddenHtml() : ''}`
+        const greet = this._holidayOn() ? `<div class="xmasline">🎄 <span>${tr('Happy Holidays from Family Locator!')}</span><button class="lnk" data-act="holiday-off">${tr('Turn off')}</button></div>` : '';
+        side.innerHTML = this._updateBanner() + greet + `<div class="sec people-heading">${tr('People')}</div>${this._peopleHtml()}${admin ? this._hiddenHtml() : ''}`
           + (this._flash ? `<div class="msg">${esc(this._flash)}</div>` : '')
           + (admin ? `<div class="sech"><div class="sec">${tr('My alerts')}</div><button class="btn small ghost" data-act="new-alert">${tr('+ New alert')}</button></div>${this._rulesHtml('mine')}` : '')
           + (admin && this._rulesHtml('others') ? `<div class="sec">${tr("Other parents' alerts")}</div>${this._rulesHtml('others')}<div class="hint">${tr('Tap “Get these too” to also get an alert on your phone. You can stop any time.')}</div>` : '')
