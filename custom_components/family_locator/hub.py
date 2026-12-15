@@ -491,7 +491,10 @@ class FamilyLocator:
 
     # ---------- URLs ----------
     async def async_public_url(self, webhook_id: str) -> str:
-        """Public URL for a webhook: Nabu Casa cloudhook, else the external URL."""
+        """Public URL for a webhook: the address set in Family Locator's options first (#59), then a
+        Nabu Casa cloudhook, then Home Assistant's external URL."""
+        if self.public_url:
+            return f"{self.public_url}{webhook.async_generate_path(webhook_id)}"
         try:
             from homeassistant.components import cloud  # noqa: PLC0415
 
@@ -499,7 +502,7 @@ class FamilyLocator:
                 return await cloud.async_get_or_create_cloudhook(self.hass, webhook_id)
         except Exception:  # noqa: BLE001
             _LOGGER.debug("Cloudhook not available, using external URL", exc_info=True)
-        base = self.public_url or get_url(self.hass, allow_internal=False, allow_ip=False, prefer_external=True)
+        base = get_url(self.hass, allow_internal=False, allow_ip=False, prefer_external=True)
         return f"{base}{webhook.async_generate_path(webhook_id)}"
 
     @property

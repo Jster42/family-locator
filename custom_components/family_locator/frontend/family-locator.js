@@ -1,4 +1,4 @@
-// Family Locator card v2.16.7  https://github.com/hurrell87/family-locator
+// Family Locator card v2.16.8  https://github.com/hurrell87/family-locator
 // custom:people-map-card -> live family map (Map / Satellite / 3D), trips, alerts, saved places, phones
 (() => {
   const ML_VER = '4.7.1';
@@ -18,8 +18,11 @@
   const GUIDE_URL = 'https://github.com/hurrell87/family-locator/blob/main/docs/troubleshooting.md';
   const ISSUES_URL = 'https://github.com/hurrell87/family-locator/issues';
   const RELEASES_URL = 'https://github.com/hurrell87/family-locator/releases';
-  const NEW_VERSION = '0.7.7';
+  const NEW_VERSION = '0.7.8';
   const NEW_IN = [
+    'The overview map zooms and pans by itself to keep everyone in view (card option auto_zoom).',
+    'Compact layout without the title bar (card option hide_header).',
+    'Tapping a crash alert or a Find My notice opens the Family Locator map.',
     'Stop-and-go traffic stays Driving instead of flipping between Driving, Walking and Stopped.',
     'iPhones on Find My stay signed in: Apple\u2019s sign-in is renewed by itself instead of asking for a new link every day or two.',
     'In a driving report, tapping Speeding, Hard braking or Rapid accel now lists only the drives that had them.',
@@ -49,6 +52,7 @@
     ['iPhone shows "URI or file configuration not allowed"', 'In OwnTracks tap ⓘ → Settings → Remote Control, turn on Allow external configuration, then open the setup link again.'],
   ];
   const FIXED = [
+    ['0.7.8', ['A public address set in Configure was ignored when Home Assistant Cloud was on.', 'People without a Home Assistant login couldn\u2019t be picked when making an alert for several people.', 'The Find My "sign in again" notice kept repeating.']],
     ['0.7.7', ['In stop-and-go traffic the status kept switching between Driving, Walking and Stopped.']],
     ['0.7.6', ['Setup stopped with "needs to be reachable from outside your home" for Cloudflare Tunnel users.', 'iPhones signed in to the Home Assistant app showed "no phone" when making an alert.', 'Other trackers showed 0 and Stopped while driving.', 'Driving reports showed miles and mph for km/h users.']],
     ['0.7.5', ['Alerts for several people failed on a test run.', 'Copy link did nothing on http or in the Home Assistant app.']],
@@ -2306,7 +2310,7 @@
       return `<div class="form">
         <div class="fh">${tr('New alert')}</div>
         <label class="f">${tr('Who')}</label>
-        <div class="days who">${this._persons.filter((p) => p.startsWith('person.')).map((p) => `<button class="day ${f.people.includes(p) ? 'on' : ''}" data-act="who" data-p="${esc(p)}">${esc(this._first(p))}</button>`).join('')}</div>
+        <div class="days who">${this._persons.filter((p) => !(this._things || []).some((t) => t.entity_id === p)).map((p) => `<button class="day ${f.people.includes(p) ? 'on' : ''}" data-act="who" data-p="${esc(p)}">${esc(this._first(p))}</button>`).join('')}</div>
         <div class="hint">${tr('Pick one person or several. Everyone you pick shares this one alert.')}</div>
         <label class="f">${tr('Alert me when they…')}</label>
         <select class="in" name="type">${types.map(([v, l]) => `<option value="${v}" ${f.type === v ? 'selected' : ''}>${l}</option>`).join('')}</select>

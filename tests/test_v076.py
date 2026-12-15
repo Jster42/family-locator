@@ -62,3 +62,29 @@ async def test_phones_from_app_sign_in(hass: HomeAssistant):
     sel = fl._companion_tracker({"person": "person.pat"})
     assert sel and sel[0] == "device_tracker.pats_iphone"
     assert fl._companion_recheck_command({"person": "person.pat"}) == "request_location_update"
+
+
+async def test_custom_public_url_wins_over_nabu_casa(hass: HomeAssistant, monkeypatch):
+    """#59: a public address set in the options is used even with an active Home Assistant Cloud."""
+    import sys  # noqa: PLC0415
+    import types  # noqa: PLC0415
+
+    from tests.test_findmy import _setup  # noqa: PLC0415
+
+    cloud = types.ModuleType("homeassistant.components.cloud")  # stand-in: the real one needs camera libraries
+    monkeypatch.setitem(sys.modules, "homeassistant.components.cloud", cloud)
+    import homeassistant.components as comps  # noqa: PLC0415
+    monkeypatch.setattr(comps, "cloud", cloud, raising=False)
+
+    await hass.config.async_update(external_url="https://family.example.com")
+    fl = await _setup(hass)
+    hass.config.components.add("cloud")
+    monkeypatch.setattr(cloud, "async_active_subscription", lambda hass: True, raising=False)
+
+    async def hook(hass, wid):
+        return f"https://hooks.nabu.casa/{wid}"
+
+    monkeypatch.setattr(cloud, "async_get_or_create_cloudhook", hook, raising=False)
+    assert (await fl.async_public_url("abc")).startswith("https://hooks.nabu.casa/")
+    hass.config_entries.async_update_entry(fl.entry, options={**fl.entry.options, CONF_PUBLIC_URL: "https://ha.mine.org"})
+    assert (await fl.async_public_url("abc")).startswith("https://ha.mine.org/api/webhook/")

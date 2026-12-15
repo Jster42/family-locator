@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.7.8
+- **Your own public address wins over Home Assistant Cloud.** With a Nabu Casa subscription, setup links always
+  went through Nabu Casa, even when you'd set your own address under Family Locator → Configure. Now your address
+  is used when it's set; Nabu Casa only when it isn't. Phones already set up keep working; tap **New phone** to move
+  one to your own address. (#59, thanks @daschmidt1994)
+- **Alerts for several people can include people without a Home Assistant login** (phone-only family members).
+  Before, only people with a Home Assistant person could be picked in **+ New alert**. (#60, thanks @richsimpson)
+- **The overview map keeps everyone in view.** It smoothly zooms and pans as people move apart or closer, and
+  pauses when you move the map yourself until you tap re-center. Turn it off with `auto_zoom: false`. (#62,
+  thanks @Xento)
+- **Compact layout:** `hide_header: true` hides the title and back button and puts 24h / 3d / 7d beside People.
+  (#61, thanks @Xento)
+- **Notifications open the map.** Tapping a crash alert, a Find My "sign in again" notice or "OwnTracks stopped"
+  opens the Family Locator page you use (it used to open a page that doesn't exist on most installs). The Find My
+  notice is sent once per problem instead of repeating, and Find My and OwnTracks notices have their own Android
+  channel, **Family Locator notices**, which can be silenced without silencing crash alarms or alerts. (#66, thanks
+  @lewisfab)
+
 ## 0.7.7
 - **Stop-and-go traffic stays "Driving".** In a traffic jam the status, the pins and the live view kept switching
   between Driving, Walking and Stopped, because creeping forward looks like walking speed. Now, once someone is
