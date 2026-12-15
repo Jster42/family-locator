@@ -306,3 +306,9 @@ For more detail, turn on debug logging for a while: **Settings → Devices & ser
 Enable debug logging**, reproduce the problem, then turn it off again and the log file downloads.
 
 **Please remove locations, addresses and setup links before posting.**
+
+### The map didn't change after an update
+Your phone or browser may still be using the copy of the map it saved before the update. In the Home Assistant app:
+**Settings → Companion app → Debugging → Reset frontend cache**, then reopen the app (or swipe the app closed and open
+it again). In a computer browser, press **Ctrl+Shift+R** (Cmd+Shift+R on a Mac). Wall displays: reload the page or
+restart the display.

@@ -1,4 +1,4 @@
-// Family Locator card v2.18.0  https://github.com/hurrell87/family-locator
+// Family Locator card v2.18.1  https://github.com/hurrell87/family-locator
 // custom:people-map-card -> live family map (Map / Satellite / 3D), trips, alerts, saved places, phones
 (() => {
   const ML_VER = '4.7.1';
@@ -18,7 +18,7 @@
   const GUIDE_URL = 'https://github.com/hurrell87/family-locator/blob/main/docs/troubleshooting.md';
   const ISSUES_URL = 'https://github.com/hurrell87/family-locator/issues';
   const RELEASES_URL = 'https://github.com/hurrell87/family-locator/releases';
-  const NEW_VERSION = '0.8.2';
+  const NEW_VERSION = '0.8.3';
   const NEW_IN = [
     'Holiday decorations from December 1 to 26: Christmas lights, Santa hats, and a sleigh for whoever is driving. Turn them off in Settings.',
     'Find My can stay signed in: tick Keep me signed in on the Find My link, and Apple no longer signs it out every day.',
@@ -59,6 +59,7 @@
     ['Still "not allowed" after turning it on', 'Newer OwnTracks for iPhone (26.2.3 and later) turns Allow external configuration off again after an update. Check it is still on, also turn on Remote configuration if you see it, then open the setup link again.'],
   ];
   const FIXED = [
+    ['0.8.3', ['The one-time holiday note sometimes didn\u2019t appear, or was hidden inside swipeable dashboards.']],
     ['0.8.1', ['Find My signed out every day or so, needing a new link each time.']],
     ['0.8.0', ['The address shown at a saved place could be a neighbor’s house number.', 'Saved places and alerts couldn’t be changed without deleting them.']],
     ['0.7.9', ['A moment of unknown speed counted as hard braking.', 'Two short bursts over the speeding speed counted as sustained speeding.', 'Long history ranges left out the newest points.']],
@@ -769,11 +770,6 @@
   .pm .hat{position:absolute;left:20px;top:-15px;width:28px;height:21px;transform:rotate(20deg);pointer-events:none;z-index:2}
   .xmasline{margin:4px 0 10px;padding:10px 12px;border-radius:12px;background:linear-gradient(90deg,rgba(179,18,46,.25),rgba(22,128,60,.25));border:1px solid rgba(255,255,255,.12);font-size:13px;display:flex;align-items:center;gap:8px}
   .xmasline .lnk{all:unset;margin-left:auto;font-size:12px;color:#9fb3c8;text-decoration:underline;cursor:pointer}
-  .flmodal{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:20px;background:rgba(0,0,0,.6)}
-  .flmodal .box{max-width:420px;width:100%;padding:22px 20px;border-radius:18px;background:#0f1b2b;border:1px solid rgba(79,209,255,.35);box-shadow:0 10px 40px rgba(0,0,0,.6);color:#e8f4ff;font-size:14.5px;line-height:1.5}
-  .flmodal h2{margin:0 0 10px;font-size:19px}
-  .flmodal ul{margin:8px 0 12px;padding-left:20px}
-  .flmodal .row{display:flex;justify-content:flex-end;margin-top:14px}
   .playbar{position:absolute;left:10px;bottom:10px;z-index:4;display:none;align-items:center;gap:8px;padding:6px 10px;border-radius:14px;background:rgba(8,18,32,.88);border:1px solid rgba(79,209,255,.45);backdrop-filter:blur(10px);max-width:calc(100% - 20px);box-sizing:border-box}
   .playbar.show{display:flex}
   .playbar button{all:unset;cursor:pointer;color:#4fd1ff;display:grid;place-items:center}
@@ -1365,12 +1361,23 @@
     }
 
     // Once per Home Assistant login, after the update that brought the holiday look: what it is and how to turn it off.
+    // It opens on top of the whole page (not inside the card), so swiping dashboards or a small card can't hide it,
+    // and it's tried again on every refresh until the card is on screen with the settings loaded.
     _holidayIntro() {
-      if (!this._prefsOk || PREF.holidayIntro || !this._root || this._root.querySelector('.flmodal')) return;
-      const d = document.createElement('div');
-      d.className = 'flmodal';
-      d.innerHTML = `<div class="box" role="dialog" aria-modal="true" aria-labelledby="flhol">
-        <h2 id="flhol">🎄 ${tr('A holiday update')}</h2>
+      if (!this._prefsOk || PREF.holidayIntro || window.__flHolidayIntro || !this.isConnected || !this._root) return;
+      window.__flHolidayIntro = true;
+      const host = document.createElement('div');
+      host.className = 'fl-holiday-intro';
+      const sr = host.attachShadow({ mode: 'open' });
+      sr.innerHTML = `<style>
+        .bg{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;padding:20px;background:rgba(0,0,0,.6);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+        .box{max-width:420px;width:100%;max-height:calc(100vh - 40px);overflow:auto;box-sizing:border-box;padding:22px 20px;border-radius:18px;background:#0f1b2b;border:1px solid rgba(79,209,255,.35);box-shadow:0 10px 40px rgba(0,0,0,.6);color:#e8f4ff;font-size:15px;line-height:1.5}
+        h2{margin:0 0 10px;font-size:20px}
+        ul{margin:8px 0 12px;padding-left:20px}
+        button{display:block;width:100%;margin-top:16px;padding:13px;border:0;border-radius:12px;background:#4fd1ff;color:#03121e;font:700 16px system-ui,sans-serif;cursor:pointer}
+      </style>
+      <div class="bg"><div class="box" role="dialog" aria-modal="true" aria-labelledby="t">
+        <h2 id="t">🎄 ${tr('A holiday update')}</h2>
         <div>${tr('Every year from December 1 to December 26, Family Locator dresses up for the holidays:')}</div>
         <ul><li>${tr('Christmas lights twinkle around the map.')}</li>
         <li>${tr('Everyone on the map wears a Santa hat.')}</li>
@@ -1378,14 +1385,13 @@
         <li>${tr('A Happy Holidays greeting sits above the People list.')}</li></ul>
         <div>${tr('On December 27 everything goes back to normal by itself.')}</div>
         <div style="margin-top:8px">${tr('Rather not have it? Tap Turn off in the holiday greeting, or turn off Holiday decorations in Settings (⋮ → Settings). You can turn it back on there any time.')}</div>
-        <div class="row"><button class="btn" data-hol="ok">${tr('OK')}</button></div></div>`;
-      d.addEventListener('click', (e) => {
-        if (!e.target.closest('[data-hol="ok"]')) return;
+        <button type="button">${tr('OK')}</button></div></div>`;
+      sr.querySelector('button').addEventListener('click', () => {
         PREF.holidayIntro = true;
         this._savePrefs();
-        d.remove();
+        host.remove();
       });
-      this._root.appendChild(d);
+      document.body.appendChild(host);
     }
 
     _savePrefs() {
@@ -2210,6 +2216,7 @@
     _update() {
       const h = this._hass;
       if (!h || !this._root) return;
+      if (this._prefsOk && !PREF.holidayIntro) this._holidayIntro();
       // Only people with a phone (at least one tracker) belong on the map. Logins for wall displays,
       // MQTT or other apps get a person in Home Assistant too, but there's nothing to track.
       const all = Object.keys(h.states).filter((id) => id.startsWith('person.') && (h.states[id].attributes.device_trackers || []).length).sort();
