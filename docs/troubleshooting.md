@@ -148,7 +148,7 @@ Trip lines follow roads using the free OSRM service. If it's busy, lines are dra
 next load. Off-road stretches are always drawn as recorded.
 
 ### Arrive and leave alerts go off when nobody moved
-Make the place bigger: in **Places**, tap **Remove** on it, then add it again with **+ Add place** and a larger
+Make the place bigger: open **Saved places**, tap **Remove** on it, then add it again with **+ Add place** and a larger
 **Size**. A house is "Small", a school or store "Large". Locations from Google Maps or other trackers jump more, so
 give their places extra room.
 

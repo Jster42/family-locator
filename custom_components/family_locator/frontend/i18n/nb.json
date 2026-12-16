@@ -477,5 +477,10 @@
  "Cancel Find My link": "Avbryt Finn-lenke",
  "Couldn't copy it here. Press and hold the link above to copy it, or use Share.": "Kunne ikke kopiere her. Hold inne lenken over for å kopiere den, eller bruk Del.",
  "Trips only": "Bare turer",
- "Home Assistant answered with error 500. Check Settings → System → Logs for the reason.": "Home Assistant svarte med feil 500. Se årsaken under Innstillinger → System → Logger."
+ "Home Assistant answered with error 500. Check Settings → System → Logs for the reason.": "Home Assistant svarte med feil 500. Se årsaken under Innstillinger → System → Logger.",
+ "Alerts": "Varsler",
+ "{n} alert": "{n} varsel",
+ "{n} alerts": "{n} varsler",
+ "{n} place": "{n} sted",
+ "{n} places": "{n} steder"
 }

@@ -1,4 +1,4 @@
-// Family Locator card v2.19.0  https://github.com/hurrell87/family-locator
+// Family Locator card v2.20.0  https://github.com/hurrell87/family-locator
 // custom:people-map-card -> live family map (Map / Satellite / 3D), trips, alerts, saved places, phones
 (() => {
   const ML_VER = '4.7.1';
@@ -18,8 +18,9 @@
   const GUIDE_URL = 'https://github.com/hurrell87/family-locator/blob/main/docs/troubleshooting.md';
   const ISSUES_URL = 'https://github.com/hurrell87/family-locator/issues';
   const RELEASES_URL = 'https://github.com/hurrell87/family-locator/releases';
-  const NEW_VERSION = '0.8.5';
+  const NEW_VERSION = '0.8.6';
   const NEW_IN = [
+    'Alerts and Saved places fold up into one line each, so there\u2019s less to scroll past. Tap one to open it.',
     'The Home Assistant app can back up OwnTracks: if OwnTracks goes quiet, the app fills in and switches its GPS on. Phones → Change source.',
     'Switch between all movement and trips only right on a person\u2019s page, without going to Settings.',
     'Use your own address lookup server (Nominatim) instead of the public one: Settings \u2192 Devices & services \u2192 Family Locator \u2192 Configure.',
@@ -62,6 +63,7 @@
     ['Still "not allowed" after turning it on', 'Newer OwnTracks for iPhone (26.2.3 and later) turns Allow external configuration off again after an update. Check it is still on, also turn on Remote configuration if you see it, then open the setup link again.'],
   ];
   const FIXED = [
+    ['0.8.6', ['Someone with both OwnTracks and the Home Assistant app could show as Home in Home Assistant after they had left.']],
     ['0.8.5', ['Dropdowns in Settings closed by themselves before you could choose.', 'A failed alert showed "[object Object]" instead of the reason.']],
     ['0.8.4', ['"Location off" never showed for iPhones, even when OwnTracks reported it.']],
     ['0.8.3', ['The one-time holiday note sometimes didn\u2019t appear, or was hidden inside swipeable dashboards.']],
@@ -165,6 +167,14 @@
   // was never added to the person in Home Assistant, so nobody shows up twice (#13).
   let flOwners = {}, flOwnersKey = '';
   let flCache = { src: null, key: null, out: null };
+  // Trackers that wait because the person's other tracker moved more recently (device_tracker.py): their status
+  // attributes stand still, so the live ones come from Family Locator's own list.
+  let flHeld = {}, flHeldKey = '';
+  const setFlHeld = (list) => {
+    flHeld = {};
+    for (const m of list || []) if (m.held) flHeld[m.id] = { status: m.status, mode: m.mode, watching: m.watching, connected: m.connected, motion: m.motion };
+    flHeldKey = JSON.stringify(flHeld);
+  };
   const setFlOwners = (o) => { flOwners = o; flOwnersKey = JSON.stringify(o); };
   // Tags and trackers an admin added (⋮ Phones → + Add a tag or tracker): shown with their own name and icon.
   const THING_ICON = { car: 'mdi:car', keys: 'mdi:key-variant', bag: 'mdi:bag-personal', pet: 'mdi:paw', bike: 'mdi:bicycle', tag: 'mdi:tag-outline' };
@@ -184,9 +194,17 @@
   };
   const flView = (h) => {
     if (!h || !h.states) return h;
-    if (flCache.src === h.states && flCache.key === flOwnersKey) return flCache.out === h.states ? h : Object.assign(Object.create(Object.getPrototypeOf(h)), h, { states: flCache.out });
+    if (flCache.src === h.states && flCache.key === flOwnersKey + flHeldKey) return flCache.out === h.states ? h : Object.assign(Object.create(Object.getPrototypeOf(h)), h, { states: flCache.out });
     const states = h.states;
     let out = null;
+    if (flHeldKey.length > 2) {
+      for (const [id, st] of Object.entries(states)) {
+        const live = id.startsWith('device_tracker.') && flHeld[st.attributes.member_id];
+        if (!live) continue;
+        out = out || Object.assign({}, states);
+        out[id] = Object.assign({}, st, { attributes: Object.assign({}, st.attributes, live) });
+      }
+    }
     for (const [id, st] of Object.entries(states)) {
       if (!id.startsWith('person.')) continue;
       const dts = st.attributes.device_trackers || [];
@@ -203,7 +221,7 @@
         attributes: Object.assign({}, st.attributes, { latitude: ft.attributes.latitude, longitude: ft.attributes.longitude, gps_accuracy: ft.attributes.gps_accuracy, source: fl, device_trackers: list }),
       });
     }
-    flCache = { src: states, key: flOwnersKey, out: out || states };
+    flCache = { src: states, key: flOwnersKey + flHeldKey, out: out || states };
     return out ? Object.assign(Object.create(Object.getPrototypeOf(h)), h, { states: out }) : h;
   };
   const placeName = (st) => (st === 'home' ? tr('Home') : st === 'not_home' ? tr('Away') : (st === 'unknown' || st === 'unavailable') ? tr('No location yet') : st);
@@ -305,7 +323,7 @@
     return e && e.platform === 'mobile_app' ? v : null;
   };
   // Personal settings, per Home Assistant login (the ⋮ menu → Settings). 'auto' = follow Home Assistant / the card.
-  const PREF_DEFAULT = { units: 'auto', allMove: false, cDrive: '#4fd1ff', cWalk: '#ffffff', open: 'everyone', map: 'auto', clock: 'auto', lang: 'auto', holiday: true, holidayIntro: false };
+  const PREF_DEFAULT = { units: 'auto', allMove: false, cDrive: '#4fd1ff', cWalk: '#ffffff', open: 'everyone', map: 'auto', clock: 'auto', lang: 'auto', holiday: true, holidayIntro: false, openAlerts: false, openPlaces: false };
   const PREF = Object.assign({}, PREF_DEFAULT);
   // Holiday decorations: December 1 to 26, every year, by the phone's own date. Nothing to release or undo.
   const HOLIDAY_SEASON = (d = new Date()) => d.getMonth() === 11 && d.getDate() <= 26;
@@ -1932,7 +1950,7 @@
       this._flBusy = true;
       // Admins: tell Family Locator which page the card is on, so tapped notifications open it.
       const page = h.user && h.user.is_admin ? (location.pathname || '').split('?')[0] : '';
-      h.callWS(page.length > 1 ? { type: 'family_locator/members', page } : { type: 'family_locator/members' }).then((r) => { setGeo(r.own_geocoder, (m) => this._hass.callWS(m)); this._fl = r.members || []; this._flOk = true; this._me = r.me || null; this._hidden = r.hidden || []; this._things = r.things || []; this._settings = r.settings || this._settings || null; this._ownPhones = r.my_phones || []; this._places = r.places || {}; this._flOwners(); })
+      h.callWS(page.length > 1 ? { type: 'family_locator/members', page } : { type: 'family_locator/members' }).then((r) => { setGeo(r.own_geocoder, (m) => this._hass.callWS(m)); this._fl = r.members || []; setFlHeld(this._fl); this._flOk = true; this._me = r.me || null; this._hidden = r.hidden || []; this._things = r.things || []; this._settings = r.settings || this._settings || null; this._ownPhones = r.my_phones || []; this._places = r.places || {}; this._flOwners(); })
         .catch(() => { this._flOk = false; })
         .finally(() => { this._flBusy = false; this._meReady = true; this._flAt = Date.now(); this._sig = ''; this._update(); });
     }
@@ -2808,10 +2826,10 @@
       if (act === 'help-goto') {
         const to = el.dataset.to;
         this._panel = 'people'; this._person = null;
-        if (to === 'phones') this._phonesOpen = true;
+        if (to === 'phones') this._phonesOpen = true; else PREF.openAlerts = true;
         if (el.dataset.id) this._phoneOpen = el.dataset.id;
         this._sig = ''; this._update();
-        setTimeout(() => { const t = this._root.querySelector(to === 'phones' ? '[data-act="fl-toggle"]' : '.sech'); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 80);
+        setTimeout(() => { const t = this._root.querySelector(to === 'phones' ? '[data-act="fl-toggle"]' : '[data-id="openAlerts"]'); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 80);
         return;
       }
       if (act === 'new-alert') return this._newAlert(el.dataset.for);
@@ -2964,6 +2982,15 @@
         } catch (e) { f.saving = false; f.err = tr("That didn't work: {err}", { err: ((e && e.message) || e) }); }
         this._flAt = 0;
         return this._showForm();
+      }
+      if (act === 'fold') {
+        const k = el.dataset.id;
+        if (k !== 'openAlerts' && k !== 'openPlaces') return;
+        PREF[k] = !PREF[k];
+        this._savePrefs();
+        this._confirm = null;
+        this._sig = '';
+        return this._update();
       }
       if (act === 'fl-toggle') { this._phonesOpen = !this._phonesOpen; this._sig = ''; return this._update(); }
       if (act === 'fl-row') { this._phoneOpen = this._phoneOpen === el.dataset.id ? null : el.dataset.id; this._sig = ''; return this._update(); }
@@ -3298,11 +3325,30 @@
         const greet = this._holidayOn() ? `<div class="xmasline">🎄 <span>${tr('Happy Holidays from Family Locator!')}</span><button class="lnk" data-act="holiday-off">${tr('Turn off')}</button></div>` : '';
         side.innerHTML = this._updateBanner() + greet + `<div class="sec people-heading">${tr('People')}</div>${this._peopleHtml()}${admin ? this._hiddenHtml() : ''}`
           + (this._flash ? `<div class="msg flashmsg">${esc(this._flash)}</div>` : '')
-          + (admin ? `<div class="sech"><div class="sec">${tr('My alerts')}</div><button class="btn small ghost" data-act="new-alert">${tr('+ New alert')}</button></div>${this._rulesHtml('mine')}` : '')
-          + (admin && this._rulesHtml('others') ? `<div class="sec">${tr("Other parents' alerts")}</div>${this._rulesHtml('others')}<div class="hint">${tr('Tap “Get these too” to also get an alert on your phone. You can stop any time.')}</div>` : '')
-          + `<div class="sech"><div class="sec">${tr('Saved places')}</div>${admin ? `<button class="btn small ghost" data-act="new-place">${tr('+ Add place')}</button>` : ''}</div>${this._placesHtml()}`
+          + (admin ? this._foldHtml('openAlerts', tr('Alerts'), this._alertsSum(), () => {
+            const others = this._rulesHtml('others');
+            return (others ? `<div class="sec">${tr('My alerts')}</div>` : '') + this._rulesHtml('mine')
+              + `<div class="row"><button class="btn small ghost" data-act="new-alert">${tr('+ New alert')}</button></div>`
+              + (others ? `<div class="sec">${tr("Other parents' alerts")}</div>${others}<div class="hint">${tr('Tap “Get these too” to also get an alert on your phone. You can stop any time.')}</div>` : '');
+          }) : '')
+          + this._foldHtml('openPlaces', tr('Saved places'), this._placesSum(), () => this._placesHtml()
+            + (admin ? `<div class="row"><button class="btn small ghost" data-act="new-place">${tr('+ Add place')}</button></div>` : ''))
           + (admin && this._flOk ? this._phonesHtml() : '');
       }
+    }
+
+    // Alerts and Saved places: one line each until they're tapped, like Phones. Remembered for each login.
+    _foldHtml(key, title, sum, body) {
+      const open = !!PREF[key];
+      return `<button class="dd ${open ? 'open' : ''}" data-act="fold" data-id="${key}" aria-expanded="${open}"><span class="ddt">${title}</span><span class="dds">${esc(sum)}</span><ha-icon icon="mdi:chevron-down"></ha-icon></button>${open ? `<div class="ddb">${body()}</div>` : ''}`;
+    }
+    _alertsSum() {
+      const n = Object.values(this._rules || {}).filter((r) => r.cfg.variables && r.cfg.variables.fl_rule).length;
+      return n ? tn(n, '{n} alert', '{n} alerts') : tr('None yet');
+    }
+    _placesSum() {
+      const n = Object.keys(this._hass.states).filter((id) => id.startsWith('zone.')).length;
+      return n ? tn(n, '{n} place', '{n} places') : tr('None yet');
     }
 
     _peopleHtml() {

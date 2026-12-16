@@ -477,5 +477,10 @@
  "Cancel Find My link": "Cancelar link do Encontrar",
  "Couldn't copy it here. Press and hold the link above to copy it, or use Share.": "Não foi possível copiar aqui. Toque e segure o link acima para copiá-lo, ou use Compartilhar.",
  "Trips only": "Só viagens",
- "Home Assistant answered with error 500. Check Settings → System → Logs for the reason.": "O Home Assistant respondeu com o erro 500. Vê o motivo em Definições → Sistema → Registos."
+ "Home Assistant answered with error 500. Check Settings → System → Logs for the reason.": "O Home Assistant respondeu com o erro 500. Vê o motivo em Definições → Sistema → Registos.",
+ "Alerts": "Alertas",
+ "{n} alert": "{n} alerta",
+ "{n} alerts": "{n} alertas",
+ "{n} place": "{n} local",
+ "{n} places": "{n} locais"
 }

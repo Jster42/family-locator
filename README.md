@@ -225,6 +225,8 @@ able to change anything. To limit one, use **Phones → Permissions for wall dis
 
 ## Saved places and alerts
 
+Both are under the People list. Tap **Alerts** or **Saved places** to open them.
+
 - **Saved places:** tap **Add place** on the map, or use any Home Assistant zone. Phones get your saved places when they connect, so arrivals and departures are detected right on the phone.
 - **Edit a place:** tap **Edit** next to it to rename it, move it or change its size. Home's spot and size are set in Home Assistant (Settings → System → General).
 - **A place's own address:** in the place's form, fill in **Address to show**. While someone is there, the map shows that address instead of the one looked up from the map, which can be off by a house or two.

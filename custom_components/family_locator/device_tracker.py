@@ -10,9 +10,13 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
+from homeassistant.util.location import distance
 
 from .const import DOMAIN, SIGNAL_MEMBER_ADDED, SIGNAL_MEMBER_UPDATED
 from .hub import KMH_TO_MPH, FamilyLocator, member_device_info
+
+# How far apart (metres, on top of both accuracies) two trackers must be before they count as disagreeing.
+APART_M = 200
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, async_add_entities: AddEntitiesCallback) -> None:
@@ -111,4 +115,42 @@ class MemberTracker(TrackerEntity):
         if self._mid not in self._fl.members:
             self.hass.async_create_task(self.async_remove(force_remove=True))
             return
+        if self._overtaken():
+            self._fl.held.add(self._mid)  # the card shows the live status from member_info meanwhile
+            return
+        self._fl.held.discard(self._mid)
         self.async_write_ha_state()
+
+    def _overtaken(self) -> bool:
+        """True when another tracker on the same person has since moved somewhere else.
+
+        Home Assistant's person goes with whichever GPS tracker was written last, and this one is written every
+        30 seconds. When OwnTracks missed a trip (or sent it hours late), that put the person back at the old spot
+        although their Home Assistant app had already reported the new one. So this tracker isn't written while the
+        other one has the newer position, until a newer point comes in here. In every other case, and for everyone
+        with one tracker, nothing is different. (Found and first fixed by lewisfab: #85, #86.)
+        """
+        p = self._p
+        moved = False
+        for person in self.hass.states.async_all("person"):
+            trackers = person.attributes.get("device_trackers") or []
+            if self.entity_id not in trackers:
+                continue
+            for trk in trackers:
+                st = self.hass.states.get(trk) if trk != self.entity_id else None
+                if st is None or st.attributes.get("source_type") != SourceType.GPS:
+                    continue
+                lat, lon = st.attributes.get("latitude"), st.attributes.get("longitude")
+                if lat is None or lon is None:
+                    continue
+                # Only a change of position counts. A restart or reload writes the old one again with a new time.
+                seen = self._fl.other_seen.get(trk)
+                if seen is None or seen[:2] != (lat, lon):
+                    at = st.last_updated.timestamp() if seen else 0.0
+                    seen = self._fl.other_seen[trk] = (lat, lon, at)
+                if p is None or seen[2] <= p["tst"]:
+                    continue
+                apart = distance(p["lat"], p["lon"], lat, lon)
+                slack = APART_M + float(p.get("acc") or 0) + float(st.attributes.get("gps_accuracy") or 0)
+                moved = moved or (apart is not None and apart > slack)
+        return moved

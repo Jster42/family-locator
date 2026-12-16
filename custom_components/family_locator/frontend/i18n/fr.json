@@ -477,5 +477,10 @@
  "Cancel Find My link": "Annuler le lien Localiser",
  "Couldn't copy it here. Press and hold the link above to copy it, or use Share.": "Impossible de copier ici. Appuyez longuement sur le lien ci-dessus pour le copier, ou utilisez Partager.",
  "Trips only": "Trajets uniquement",
- "Home Assistant answered with error 500. Check Settings → System → Logs for the reason.": "Home Assistant a répondu avec l’erreur 500. Consultez la raison dans Paramètres → Système → Journaux."
+ "Home Assistant answered with error 500. Check Settings → System → Logs for the reason.": "Home Assistant a répondu avec l’erreur 500. Consultez la raison dans Paramètres → Système → Journaux.",
+ "Alerts": "Alertes",
+ "{n} alert": "{n} alerte",
+ "{n} alerts": "{n} alertes",
+ "{n} place": "{n} lieu",
+ "{n} places": "{n} lieux"
 }

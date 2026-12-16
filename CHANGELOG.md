@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.8.6
+- **Less scrolling.** Alerts and Saved places are now one line each under the People list, like Phones. Tap one to
+  open it. Family Locator remembers what you leave open.
+- **No more "Home" after leaving.** If someone had both OwnTracks and the Home Assistant app on their person, and
+  OwnTracks missed a trip or sent it late, Home Assistant could keep them at home although the app had already
+  reported them away. The newer position now wins. Thanks to @lewisfab for finding this and how to fix it (#85, #86).
+- Nothing to change after updating: your alerts, places, automations and entities stay as they are. Only while the
+  Home Assistant app has someone's newer position does their Family Locator tracker wait, with its details standing
+  still. Their status sensor (`sensor.family_locator_<name>_status`) stays up to date the whole time.
+
 ## 0.8.5
 - **The Home Assistant app as OwnTracks' backup.** If someone also has the Home Assistant app on their phone, it can
   fill in when OwnTracks goes quiet, so you don't lose them. OwnTracks stays the main source. After 15 minutes of

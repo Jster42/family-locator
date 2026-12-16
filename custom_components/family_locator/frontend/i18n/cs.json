@@ -477,5 +477,10 @@
  "Cancel Find My link": "Zrušit odkaz Najít",
  "Couldn't copy it here. Press and hold the link above to copy it, or use Share.": "Tady se kopírování nepovedlo. Podržte odkaz výše a zkopírujte ho, nebo použijte Sdílet.",
  "Trips only": "Jen jízdy",
- "Home Assistant answered with error 500. Check Settings → System → Logs for the reason.": "Home Assistant odpověděl chybou 500. Důvod najdete v Nastavení → Systém → Protokoly."
+ "Home Assistant answered with error 500. Check Settings → System → Logs for the reason.": "Home Assistant odpověděl chybou 500. Důvod najdete v Nastavení → Systém → Protokoly.",
+ "Alerts": "Upozornění",
+ "{n} alert": "{n} upozornění",
+ "{n} alerts": "{n} upozornění",
+ "{n} place": "{n} místo",
+ "{n} places": "Místa: {n}"
 }
