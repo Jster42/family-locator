@@ -39,6 +39,8 @@ on the family's own Home Assistant.
   - `db.py`: point storage.
   - `movement.py`: Driving / Walking / Stopped, with stop-and-go traffic staying Driving. Has a JavaScript twin
     in the card (`labelMotion` / `motionNow`); keep them in step (`tests/test_movement.py` checks this).
+  - `stay.py`: where someone is staying and since when, from their saved points (pure Python). The arrival time always
+    comes from here, never from when a status changed.
   - `driving.py`: drives, speeding, hard braking, rapid acceleration (pure Python).
   - `safety.py`: crash detection.
   - `findmy.py`: Apple sign-in through the pyicloud library, session renewal, kept password.
@@ -85,7 +87,7 @@ of the buttons as they appear in the card.
 
 ## Current state
 
-- Latest release: **v0.8.5** (Dec 16, 2026): Home Assistant app backup, own address server. v0.8.4 fixed iPhone "Location off". v0.8.1 added Find My "Keep me signed in". v0.8.0 added trip playback (#64),
+- Latest release: **v0.8.6** (Dec 16, 2026). v0.8.5: Home Assistant app backup, own address server. v0.8.4 fixed iPhone "Location off". v0.8.1 added Find My "Keep me signed in". v0.8.0 added trip playback (#64),
   editing places and alerts (#71), and each place's own address (#65).
 - **Version numbers:** stay on 0.8.x until Jonathan says otherwise.
 - **The Family Locator web app is cancelled** (Dec 16, 2026). Don't start it unless Jonathan asks.
@@ -95,6 +97,8 @@ of the buttons as they appear in the card.
 When you stop, add a short entry at the top of this list. Say what you did, which branch or pull request it's
 on, what's unfinished, and anything the next agent must know.
 
+- 2026-12-16 (Claude): 0.8.7 on branch v0.8.7: staying somewhere keeps its status and arrival time (`stay.py`, `_settled`
+  and `stay_since` in `hub.py`). A quiet phone's `no_signal`/`phone_dead` is in `quiet` while they stay. Nothing unfinished.
 - 2026-12-16 (Claude): 0.8.6 on branch v0.8.6: Alerts and Saved places fold up (`_foldHtml`, remembered per login), and
   the fix behind #85 and #86 done without moving any tracker attributes, so nobody's automations change: the tracker
   isn't written while the person's other GPS tracker has a newer position elsewhere (`_overtaken` in

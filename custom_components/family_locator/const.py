@@ -28,6 +28,7 @@ STATS_EVERY_SECONDS = 600   # recompute this week's driving totals at most this 
 INVITE_HOURS = 24
 STOP_MINUTES = 4            # below walking speed this long -> back to battery-saver
 STALE_MINUTES = 35          # no report this long while moving -> "no signal"
+STAY_DAYS = 30              # how far back to look for when someone arrived
 BACKFILL_SECONDS = 300      # point delivered this late -> backfilled
 WATCH_DEFAULT_MINUTES = 15
 RECHECK_SECONDS = 30 * 60   # parked and quiet this long -> wake the phone's Home Assistant app

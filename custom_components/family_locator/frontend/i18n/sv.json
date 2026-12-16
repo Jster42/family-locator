@@ -482,5 +482,6 @@
  "{n} alert": "{n} avisering",
  "{n} alerts": "{n} aviseringar",
  "{n} place": "{n} plats",
- "{n} places": "{n} platser"
+ "{n} places": "{n} platser",
+ "Since {time}": "Sedan {time}"
 }

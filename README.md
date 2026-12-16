@@ -36,6 +36,7 @@ Free and open source. Works with **iPhone and Android** through the free [OwnTra
 | 🧭 **Trips** | Every trip is logged with start, end, miles, time, average and top speed. Trip lines follow the real roads. |
 | 🌲 **Off-road aware** | Leave the road on an ATV or a trail and the line follows exactly where you went instead of jumping to the nearest road. |
 | 📶 **No-signal gaps filled in** | The phone saves its path while it has no signal and sends it later. The map draws that stretch as a dotted line. |
+| 🕗 **How long they've been there** | "School · Since 8:00 AM · 3 hr". It stays until they leave, even when their phone goes quiet or they walk around the property. |
 | 🪫 **"No signal" vs "Phone dead"** | If a phone goes quiet, Family Locator checks on it. It tells you whether the phone lost signal or the battery died, using the last battery reading. |
 | 🔔 **Smart alerts** | "Tell me when Mia gets home", "when Grandma leaves her house", or "if Leo isn't at school by 8:00 on weekdays". Alerts skip weeks when that person is somewhere else. |
 | 🆘 **Crash check** | After a sudden stop from driving speed, the phone sounds an alarm and asks "Are you OK?". If nobody answers in 60 seconds, the family is alerted with the location. |

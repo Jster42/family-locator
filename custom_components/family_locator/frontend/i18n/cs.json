@@ -482,5 +482,6 @@
  "{n} alert": "{n} upozornění",
  "{n} alerts": "{n} upozornění",
  "{n} place": "{n} místo",
- "{n} places": "Místa: {n}"
+ "{n} places": "Místa: {n}",
+ "Since {time}": "Od {time}"
 }

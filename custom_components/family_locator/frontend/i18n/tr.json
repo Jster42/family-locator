@@ -482,5 +482,6 @@
  "{n} alert": "{n} uyarı",
  "{n} alerts": "{n} uyarı",
  "{n} place": "{n} yer",
- "{n} places": "{n} yer"
+ "{n} places": "{n} yer",
+ "Since {time}": "{time} itibarıyla"
 }
