@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.8.4
+- **"Location off" works for iPhones.** When OwnTracks on an iPhone reported that location was turned off, Family
+  Locator didn't understand it and never showed **Location off**. Now it does, and it clears by itself as soon as a
+  new position comes in.
+- OwnTracks doesn't send this report by itself, so a phone with location turned off can still show **No signal** or
+  its last place instead.
+
 ## 0.8.3
 - **The holiday note shows up.** The one-time note explaining the holiday decorations could miss its moment when
   the map opened, or end up hidden inside a dashboard you swipe between pages. It now opens on top of the whole

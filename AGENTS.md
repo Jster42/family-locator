@@ -98,4 +98,7 @@ of the buttons as they appear in the card.
 When you stop, add a short entry at the top of this list. Say what you did, which branch or pull request it's
 on, what's unfinished, and anything the next agent must know.
 
+- 2026-12-15 (Claude): 0.8.4 on branch v0.8.4: iPhone "Location off" is recognised (OwnTracks sends the permission as
+  text, not a number) and clears on a newer position. OwnTracks only sends its status when asked, and a phone with
+  location off sends nothing to reply to, so it can't be detected every time.
 - 2026-12-15 (Claude): 0.8.2 holiday decorations on branch v0.8.2 (PR open). Also wrote this file. v0.8.0 and v0.8.1 are merged and published. No unfinished branches.
