@@ -9,6 +9,14 @@
 - Turn it on in **⋮ → Phones → the person → Change source → Backup when OwnTracks goes quiet**. Phones shows
   "Backup: Home Assistant app", or "filling in" while it's working.
 - See [docs/app-backup.md](docs/app-backup.md) for the phone settings the app needs on iPhone and Android.
+- **Turn all movement on and off from the person's page.** Tap **Show all movement** to see every saved point, and
+  **Trips only** to go back, without opening Settings. Thanks to @richsimpson for the idea (#74).
+- **Use your own address lookup server.** If you run your own Nominatim (or anything that answers like it), street
+  names and place searches can go through it instead of the public one. See
+  [docs/address-server.md](docs/address-server.md). Thanks to @Shuengr for the idea (#78).
+- **Dropdowns in Settings stay open** while you choose, instead of closing by themselves. Thanks to @lewisfab (#79).
+- **Alerts say what went wrong** when they can't be saved or deleted, instead of "[object Object]". Thanks to
+  @neilbrencode (#83, #84).
 
 ## 0.8.4
 - **"Location off" works for iPhones.** When OwnTracks on an iPhone reported that location was turned off, Family

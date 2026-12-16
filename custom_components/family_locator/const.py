@@ -13,6 +13,7 @@ CONF_RETENTION_DAYS = "retention_days"
 CONF_MOVE_SPEED_MPH = "move_speed_mph"
 CONF_CRASH_CHECK = "crash_check"
 CONF_SPEEDING_MPH = "speeding_mph"
+CONF_GEOCODER_URL = "geocoder_url"  # your own Nominatim-style address lookup (#78)
 CONF_PUBLIC_URL = "public_url"
 DEFAULT_RETENTION_DAYS = 90
 DEFAULT_MOVE_SPEED_MPH = 15

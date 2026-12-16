@@ -475,5 +475,7 @@
  "Version {v} is available": "Version {v} er tilgængelig",
  "You have {a}, the latest version.": "Du har {a}, den nyeste version.",
  "Cancel Find My link": "Annuller Find-link",
- "Couldn't copy it here. Press and hold the link above to copy it, or use Share.": "Kunne ikke kopiere her. Hold fingeren på linket ovenfor for at kopiere det, eller brug Del."
+ "Couldn't copy it here. Press and hold the link above to copy it, or use Share.": "Kunne ikke kopiere her. Hold fingeren på linket ovenfor for at kopiere det, eller brug Del.",
+ "Trips only": "Kun ture",
+ "Home Assistant answered with error 500. Check Settings → System → Logs for the reason.": "Home Assistant svarede med fejl 500. Se årsagen under Indstillinger → System → Logfiler."
 }

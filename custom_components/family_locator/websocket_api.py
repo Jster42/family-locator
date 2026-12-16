@@ -10,7 +10,7 @@ import voluptuous as vol
 from homeassistant.components import websocket_api
 from homeassistant.core import HomeAssistant, callback
 
-from . import access
+from . import access, geocoder
 from .const import CONF_SPEEDING_MPH, DOMAIN, INVITE_HOURS, SOURCE_FINDMY, SOURCE_OWNTRACKS, WATCH_DEFAULT_MINUTES
 
 
@@ -23,7 +23,7 @@ def async_register_websocket(hass: HomeAssistant) -> None:
     for cmd in (
         ws_members, ws_track, ws_driving, ws_add, ws_update, ws_remove, ws_invite, ws_revoke, ws_watch,
         ws_access_list, ws_access_set, ws_hidden_set, ws_things_set, ws_sources, ws_set_source, ws_set_app_backup, ws_findmy_link, ws_findmy_stop,
-        ws_settings_set, ws_places_set,
+        ws_settings_set, ws_places_set, ws_geocode,
     ):
         websocket_api.async_register_command(hass, cmd)
 
@@ -55,6 +55,7 @@ def ws_members(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
         "things": fl.data.get("things", []),
         "places": fl.data.get("places", {}),
         "settings": {"speeding_mph": round(fl.speeding_mph)},
+        "own_geocoder": bool(fl.geocoder_url),  # the address itself stays here: it can hold a key
         "my_phones": fl.notify_services_for(connection.user.id if connection.user else None),
     })
 
@@ -83,6 +84,32 @@ async def ws_track(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None
         "more": more,
         "next_start": int(rows[-1][0]) + 1 if more else None,
     })
+
+
+@websocket_api.websocket_command({
+    vol.Required("type"): "family_locator/geocode",
+    vol.Optional("lat"): vol.All(vol.Coerce(float), vol.Range(-90, 90)),
+    vol.Optional("lon"): vol.All(vol.Coerce(float), vol.Range(-180, 180)),
+    vol.Optional("q"): vol.All(str, vol.Length(min=1, max=200)),
+})
+@websocket_api.async_response
+async def ws_geocode(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
+    """An address lookup through the family's own server, when an admin set one (geocoder.py)."""
+    fl = _fl(hass)
+    if fl is None:
+        return _not_ready(connection, msg)
+    if not (base := fl.geocoder_url):
+        return connection.send_error(msg["id"], "not_set", "No address server is set")
+    if "q" not in msg and not ("lat" in msg and "lon" in msg):
+        return connection.send_error(msg["id"], websocket_api.ERR_INVALID_FORMAT, "Send lat and lon, or q")
+    try:
+        if "q" in msg:
+            result: Any = await geocoder.search(hass, base, msg["q"], hass.config.country)
+        else:
+            result = await geocoder.reverse(hass, base, msg["lat"], msg["lon"])
+    except geocoder.GeocoderError as err:
+        return connection.send_error(msg["id"], "geocoder", str(err))
+    connection.send_result(msg["id"], {"result": result})
 
 
 TRACK_PAGE = 20000  # points per page of family_locator/track

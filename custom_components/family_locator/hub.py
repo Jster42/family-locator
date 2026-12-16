@@ -42,6 +42,7 @@ from .const import (
     APP_QUIET,
     BACKFILL_SECONDS,
     CONF_CRASH_CHECK,
+    CONF_GEOCODER_URL,
     CONF_PUBLIC_URL,
     CONF_MOVE_SPEED_MPH,
     CONF_RETENTION_DAYS,
@@ -158,6 +159,11 @@ class FamilyLocator:
     @property
     def speeding_mph(self) -> float:
         return float(self.entry.options.get(CONF_SPEEDING_MPH, DEFAULT_SPEEDING_MPH))
+
+    @property
+    def geocoder_url(self) -> str:
+        """The family's own address lookup server, or empty for the public one."""
+        return str(self.entry.options.get(CONF_GEOCODER_URL) or "")
 
     @property
     def crash_check(self) -> bool:
