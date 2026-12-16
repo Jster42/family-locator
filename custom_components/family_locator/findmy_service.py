@@ -334,10 +334,11 @@ class FindMyService:
             if not f or f.get("state") != "reauth" or not f.get("apple_id"):
                 return
             try:
-                api = await self.hass.async_add_executor_job(lambda: fm.resume(f["apple_id"], fm.folder_for(self.base, mid), self.base))
+                # Only Find My itself answering counts: Apple can accept the saved token while Find My refuses it.
+                await self.hass.async_add_executor_job(self._locate_blocking, mid, f, False)
             except Exception:  # noqa: BLE001 - still signed out (or Apple busy): keep waiting for a new sign-in
+                self._api.pop(mid, None)
                 return
-            self._api[mid] = api
             f["state"] = "ok"
             self._next[mid] = 0
             await self.fl.async_save()
@@ -395,7 +396,16 @@ class FindMyService:
                 return fm.locate(api, f["device"], fresh)
             except fm.SessionStale:
                 self._api.pop(mid, None)  # renew below; only a refused renewal means signing in again
-        api = fm.resume(f["apple_id"], fm.folder_for(self.base, mid), self.base)
+        folder = fm.folder_for(self.base, mid)
+        api = fm.resume(f["apple_id"], folder, self.base)
+        self._api[mid] = api
+        try:
+            return fm.locate(api, f["device"], fresh)
+        except fm.SessionStale:
+            self._api.pop(mid, None)
+        # Apple accepted the saved token, but Find My still refused it and wants a full sign-in. With
+        # "Keep me signed in" that needs no one: sign in with the kept password and try once more.
+        api = fm.sign_in_with_kept_password(f["apple_id"], folder, self.base)  # SignInNeeded if none kept
         self._api[mid] = api
         try:
             return fm.locate(api, f["device"], fresh)

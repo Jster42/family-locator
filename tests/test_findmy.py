@@ -247,12 +247,13 @@ async def test_apple_ends_the_session(hass, apple):
     await hass.async_block_till_done()
     assert fl.members["alexa"]["findmy"]["state"] == "reauth"
     assert fl.member_info("alexa")["findmy"]["state"] == "reauth"
-    # No more checks until they sign in again.
+    # No more fresh locates (they cost the iPhone battery) until it works again. The hourly retry only asks
+    # Find My for the position it already has, to be sure Find My itself answers.
     apple.expired = False
     fl.findmy._next["alexa"] = 0
     fl.findmy.tick(time.time())
     await hass.async_block_till_done()
-    assert apple.fresh == []
+    assert True not in apple.fresh
 
 
 async def test_stop_find_my(hass, apple, hass_ws_client, hass_admin_user):
