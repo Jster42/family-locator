@@ -18,7 +18,7 @@
   const GUIDE_URL = 'https://github.com/hurrell87/family-locator/blob/main/docs/troubleshooting.md';
   const ISSUES_URL = 'https://github.com/hurrell87/family-locator/issues';
   const RELEASES_URL = 'https://github.com/hurrell87/family-locator/releases';
-  const NEW_VERSION = '0.9.0';
+  const NEW_VERSION = '0.8.5';
   const NEW_IN = [
     'The Home Assistant app can back up OwnTracks: if OwnTracks goes quiet, the app fills in and switches its GPS on. Phones → Change source.',
     'Holiday decorations from December 1 to 26: Christmas lights, Santa hats, and a sleigh for whoever is driving. Turn them off in Settings.',
@@ -60,6 +60,7 @@
     ['Still "not allowed" after turning it on', 'Newer OwnTracks for iPhone (26.2.3 and later) turns Allow external configuration off again after an update. Check it is still on, also turn on Remote configuration if you see it, then open the setup link again.'],
   ];
   const FIXED = [
+    ['0.8.4', ['"Location off" never showed for iPhones, even when OwnTracks reported it.']],
     ['0.8.3', ['The one-time holiday note sometimes didn\u2019t appear, or was hidden inside swipeable dashboards.']],
     ['0.8.1', ['Find My signed out every day or so, needing a new link each time.']],
     ['0.8.0', ['The address shown at a saved place could be a neighbor’s house number.', 'Saved places and alerts couldn’t be changed without deleting them.']],

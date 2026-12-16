@@ -1011,6 +1011,7 @@ class FamilyLocator:
                     self._set_mode(mid, MODE_MOVE)
             elif t == "status":
                 m["device_status"] = msg
+                m["device_status_at"] = int(time.time())
                 if not m.get("platform"):
                     m["platform"] = "ios" if "iOS" in msg else ("android" if "android" in msg else None)
                 changed = True
@@ -1240,8 +1241,6 @@ class FamilyLocator:
             return {"status": STATUS_WAITING, "age": None}
         age = now - p["tst"]
         mph = self._mph(p)
-        ds = m.get("device_status") or {}
-        ios = ds.get("iOS") or {}
         # How long a silence is normal right now. In live mode the phone reports every 10-15 s,
         # so a couple of missed minutes means it lost signal. While moving in battery-saver mode,
         # iPhones report at most every 5 min and Android every ~2 min.
@@ -1261,7 +1260,7 @@ class FamilyLocator:
         batt, _charging = self.battery(mid)
         lost = STATUS_PHONE_DEAD if batt is not None and batt <= 5 else STATUS_NO_SIGNAL
         has_app = self._companion(m)[0] is not None
-        if ios.get("locationManagerAuthorizationStatus") in (1, 2):
+        if _location_off(m, p):
             st = STATUS_LOCATION_OFF
         elif (live_now or mph >= 5) and age > quiet_ok:
             st = lost
@@ -1346,6 +1345,23 @@ def valid_card_page(path: Any) -> bool:
         isinstance(path, str) and 1 < len(path) <= 200 and path.startswith("/") and not path.startswith("//")
         and re.fullmatch(r"/[A-Za-z0-9_\-./%]*", path) is not None and not path.startswith(("/api/", "/auth/"))
     )
+
+
+# iPhone's location permission when it's off. OwnTracks sends the name; Apple's numbers are accepted too.
+_LOCATION_OFF = (1, 2, "kCLAuthorizationStatusRestricted", "kCLAuthorizationStatusDenied")
+
+
+def _location_off(m: dict[str, Any], p: dict[str, Any]) -> bool:
+    """The iPhone said location is turned off, and no newer position has come in since.
+
+    OwnTracks only sends its status when asked, so it never tells us location is back on: a position
+    recorded after the status does.
+    """
+    ds = m.get("device_status")
+    ios = ds.get("iOS") if isinstance(ds, dict) else None
+    if not isinstance(ios, dict) or ios.get("locationManagerAuthorizationStatus") not in _LOCATION_OFF:
+        return False
+    return p["tst"] <= m.get("device_status_at", 0)
 
 
 def _invite_hook_id(token: str) -> str:

@@ -1,4 +1,4 @@
-"""0.9.0: the Home Assistant app as OwnTracks' backup."""
+"""0.8.5: the Home Assistant app as OwnTracks' backup."""
 
 from __future__ import annotations
 

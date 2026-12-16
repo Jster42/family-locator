@@ -86,6 +86,7 @@ of the buttons as they appear in the card.
 
 - Latest release: **v0.8.1** (Dec 15, 2026): Find My "Keep me signed in". v0.8.0 added trip playback (#64),
   editing places and alerts (#71), and each place's own address (#65).
+- **Version numbers:** 0.9.0 is reserved for the web app below. Everything before it stays on 0.8.x.
 - **Next big item: the Family Locator web app.** A page served by the integration itself through a private
   per-person link, with no Home Assistant login, so OwnTracks-only family members get the full experience. It
   can be added to a phone's home screen and only reaches what an admin allows. A Claude session is scheduled to
@@ -98,4 +99,9 @@ of the buttons as they appear in the card.
 When you stop, add a short entry at the top of this list. Say what you did, which branch or pull request it's
 on, what's unfinished, and anything the next agent must know.
 
+- 2026-12-15 (Claude): the Home Assistant app backup is 0.8.5 (it was 0.9.0). Its pull request is #81 and its branch is
+  still called v0.9.0. It includes 0.8.4 (#82), so merge #82 first.
+- 2026-12-15 (Claude): 0.8.4 on branch v0.8.4: iPhone "Location off" is recognised (OwnTracks sends the permission as
+  text, not a number) and clears on a newer position. OwnTracks only sends its status when asked, and a phone with
+  location off sends nothing to reply to, so it can't be detected every time.
 - 2026-12-15 (Claude): 0.8.2 holiday decorations on branch v0.8.2 (PR open). Also wrote this file. v0.8.0 and v0.8.1 are merged and published. No unfinished branches.
