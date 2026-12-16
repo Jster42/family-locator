@@ -85,7 +85,7 @@ of the buttons as they appear in the card.
 
 ## Current state
 
-- Latest release: **v0.8.4** (Dec 15, 2026): iPhone "Location off". v0.8.1 added Find My "Keep me signed in". v0.8.0 added trip playback (#64),
+- Latest release: **v0.8.5** (Dec 16, 2026): Home Assistant app backup, own address server. v0.8.4 fixed iPhone "Location off". v0.8.1 added Find My "Keep me signed in". v0.8.0 added trip playback (#64),
   editing places and alerts (#71), and each place's own address (#65).
 - **Version numbers:** stay on 0.8.x until Jonathan says otherwise.
 - **The Family Locator web app is cancelled** (Dec 16, 2026). Don't start it unless Jonathan asks.
@@ -95,6 +95,10 @@ of the buttons as they appear in the card.
 When you stop, add a short entry at the top of this list. Say what you did, which branch or pull request it's
 on, what's unfinished, and anything the next agent must know.
 
+- 2026-12-16 (Claude): 0.8.6 on branch v0.8.6: Alerts and Saved places fold up (`_foldHtml`, remembered per login), and
+  the fix behind #85 and #86 done without moving any tracker attributes, so nobody's automations change: the tracker
+  isn't written while the person's other GPS tracker has a newer position elsewhere (`_overtaken` in
+  `device_tracker.py`). It replaces #85 and #86. Still open: #80.
 - 2026-12-16 (Claude): 0.8.5 (#81) also has the all movement button (#74), the own address server (#78), and merges
   #79 and #84. The web app is cancelled. The OwnTracks "remote configuration" leftover needs no work: the setup link
   already turns it on (`remoteConfiguration` in `owntracks_config`). Still open: #80, #85 and #86.

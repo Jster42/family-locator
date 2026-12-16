@@ -138,6 +138,10 @@ class FamilyLocator:
         self._sources: dict[str, str] = {}  # tracker entity -> member, for people not located by OwnTracks
         self._backups: dict[str, str] = {}  # Home Assistant app tracker -> member it backs up OwnTracks for
         self._ot_seen: dict[str, dict[str, Any]] = {}  # member -> their last OwnTracks report
+        # Members whose tracker is waiting because the person's other tracker moved more recently (device_tracker.py),
+        # and where those other trackers were last seen. Kept in hass.data so a reload doesn't forget them.
+        self.held: set[str] = set()
+        self.other_seen: dict[str, tuple[float, float, float]] = hass.data.setdefault(f"{DOMAIN}_other_seen", {})
         self._app_active: dict[str, float] = {}  # member -> when the app backup switched on
         self._app_pinged: dict[str, float] = {}
         # Driving reports: end time of the last event fired per member and kind (no repeats),
@@ -1324,6 +1328,7 @@ class FamilyLocator:
             "source_kind": m.get("source_kind") or "owntracks",
             "app_backup": m.get("app_backup"),
             "app_backup_active": mid in self._app_active,
+            "held": mid in self.held,
             "findmy": self.findmy.info(mid) if self.findmy else None,
             "cfg_ver": m.get("cfg_ver", 1),
             **self.status(mid),

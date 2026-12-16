@@ -477,5 +477,10 @@
  "Cancel Find My link": "Peru Etsi-linkki",
  "Couldn't copy it here. Press and hold the link above to copy it, or use Share.": "Kopiointi ei onnistunut tässä. Paina yllä olevaa linkkiä pitkään kopioidaksesi sen, tai käytä Jaa-toimintoa.",
  "Trips only": "Vain matkat",
- "Home Assistant answered with error 500. Check Settings → System → Logs for the reason.": "Home Assistant vastasi virheellä 500. Katso syy kohdasta Asetukset → Järjestelmä → Lokit."
+ "Home Assistant answered with error 500. Check Settings → System → Logs for the reason.": "Home Assistant vastasi virheellä 500. Katso syy kohdasta Asetukset → Järjestelmä → Lokit.",
+ "Alerts": "Hälytykset",
+ "{n} alert": "{n} hälytys",
+ "{n} alerts": "{n} hälytystä",
+ "{n} place": "{n} paikka",
+ "{n} places": "{n} paikkaa"
 }
