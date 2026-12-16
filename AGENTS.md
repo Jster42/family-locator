@@ -104,4 +104,8 @@ on, what's unfinished, and anything the next agent must know.
 - 2026-12-15 (Claude): 0.8.4 on branch v0.8.4: iPhone "Location off" is recognised (OwnTracks sends the permission as
   text, not a number) and clears on a newer position. OwnTracks only sends its status when asked, and a phone with
   location off sends nothing to reply to, so it can't be detected every time.
+- 2026-12-15 (Claude, for contributor lewisfab): Settings dropdowns closed by themselves a second or two after
+  opening, because location updates redraw the side panel. `_renderSide` now waits while a dropdown, text box or
+  colour picker in the panel has focus, and redraws on blur; a person's own change still redraws at once.
+  Branch `lewisfab:settings-dropdowns-stay-open`. Card only; `CARD_VERSION` bump left for Jonathan.
 - 2026-12-15 (Claude): 0.8.2 holiday decorations on branch v0.8.2 (PR open). Also wrote this file. v0.8.0 and v0.8.1 are merged and published. No unfinished branches.
