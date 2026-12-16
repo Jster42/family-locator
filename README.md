@@ -1,3 +1,7 @@
+## Household pairing (0.10.0)
+
+With relay-webapp 0.8.0, create a household account at https://trailvyu.com/relay/account using an administrator-issued registration invitation. Select Connect Home Assistant, then paste the one-time pairing code in Settings → Devices & services → Family Locator → Configure. Submitting automatically enables relay and obtains the installation credentials. No manual token entry required. Existing installations can continue with their current credentials. Pairing is presently in the options screen after initial integration setup, not the first-run wizard. Codes expire in ten minutes; contact the relay administrator if a code was consumed but HA could not save the resulting credentials.
+
 > **TrailVyu relay edition (Tasumin)** — derived from the original MIT-licensed [Family Locator](https://github.com/hurrell87/family-locator). All upstream credit and license retained.
 
 ## Optional TrailVyu relay

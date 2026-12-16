@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from typing import Any
 import re
+import aiohttp
+from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 import voluptuous as vol
 
@@ -68,6 +70,26 @@ def remote_access(hass: HomeAssistant, public_url: str | None = None) -> str | N
     return url
 
 
+CONF_PAIRING_CODE = "relay_pairing_code"
+
+async def exchange_pairing(hass, code):
+    if not re.fullmatch(r"[a-f0-9]{24}", code):
+        raise ValueError("Invalid pairing code")
+    session = async_get_clientsession(hass)
+    async with session.post(
+        "https://trailvyu.com/relay/v1/pair",
+        json={"code": code}, timeout=aiohttp.ClientTimeout(total=15),
+        allow_redirects=False,
+    ) as response:
+        if response.status != 201:
+            raise ValueError("Pairing rejected")
+        data = await response.json()
+    installation = data.get("installation_id", "")
+    token = data.get("tunnel_token", "")
+    if not re.fullmatch(r"ha-[a-f0-9]{24}", installation) or not re.fullmatch(r"[a-f0-9]{64}", token):
+        raise ValueError("Invalid pairing response")
+    return {CONF_RELAY_ENABLED: True, CONF_RELAY_ID: installation, CONF_RELAY_TOKEN: token, CONF_PUBLIC_URL: "https://trailvyu.com"}
+
 EXAMPLE_URL = "https://ha.example.com"
 REMOTE_ACCESS_GUIDE = "https://github.com/hurrell87/family-locator/blob/main/docs/remote-access.md"
 
@@ -131,6 +153,12 @@ class FamilyLocatorOptions(OptionsFlow):
             else:
                 user_input = {**user_input, CONF_GEOCODER_URL: ""}  # empty: the public OpenStreetMap lookup
             previous = {**self.config_entry.data, **self.config_entry.options}
+            pairing = str(user_input.pop(CONF_PAIRING_CODE, '') or '').strip().lower()
+            if pairing and not errors:
+                try:
+                    user_input.update(await exchange_pairing(self.hass, pairing))
+                except (aiohttp.ClientError, TimeoutError, ValueError, TypeError):
+                    errors[CONF_PAIRING_CODE] = 'bad_pairing'
             installation = str(user_input.get(CONF_RELAY_ID, "")).strip()
             token = str(user_input.get(CONF_RELAY_TOKEN) or previous.get(CONF_RELAY_TOKEN, "")).strip()
             if user_input.get(CONF_RELAY_ENABLED):
@@ -153,6 +181,7 @@ class FamilyLocatorOptions(OptionsFlow):
                 vol.Required(CONF_CRASH_CHECK, default=o.get(CONF_CRASH_CHECK, DEFAULT_CRASH_CHECK)): bool,
                 vol.Required(CONF_SPEEDING_MPH, default=o.get(CONF_SPEEDING_MPH, DEFAULT_SPEEDING_MPH)):
                     vol.All(vol.Coerce(int), vol.Range(min=30, max=120)),
+                vol.Optional(CONF_PAIRING_CODE): TextSelector(TextSelectorConfig(type=TextSelectorType.PASSWORD)),
                 vol.Required(CONF_RELAY_ENABLED, default=o.get(CONF_RELAY_ENABLED, False)): bool,
                 vol.Optional(CONF_RELAY_ID, description={"suggested_value": (user_input or o).get(CONF_RELAY_ID, "")}): str,
                 vol.Optional(CONF_RELAY_TOKEN): TextSelector(TextSelectorConfig(type=TextSelectorType.PASSWORD)),
