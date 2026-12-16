@@ -532,7 +532,10 @@ class FamilyLocator:
     @property
     def public_url(self) -> str | None:
         """The address phones use, if it was typed in at setup or in the options (Cloudflare and the like)."""
+        from .trailvyu_relay import CONF_RELAY_ENABLED, RELAY_ORIGIN
         o, d = self.entry.options, self.entry.data
+        if o.get(CONF_RELAY_ENABLED, d.get(CONF_RELAY_ENABLED, False)):
+            return RELAY_ORIGIN
         url = o[CONF_PUBLIC_URL] if CONF_PUBLIC_URL in o else d.get(CONF_PUBLIC_URL)
         return url or None
 
@@ -849,6 +852,12 @@ class FamilyLocator:
 
     async def async_create_invite(self, mid: str, hours: int = INVITE_HOURS, findmy_backup: bool = False) -> dict[str, Any]:
         """New one-time setup link. Re-inviting also rotates the phone's secret."""
+        if getattr(self, "relay_client", None) and findmy_backup:
+            from homeassistant.exceptions import HomeAssistantError
+            raise HomeAssistantError("Find My credential enrollment is not supported through TrailVyu relay.")
+        if getattr(self, "relay_client", None) and not self.relay_client.connected:
+            from homeassistant.exceptions import HomeAssistantError
+            raise HomeAssistantError("TrailVyu relay is offline. Retry after it connects.")
         m = self.members[mid]
         for token, inv in list(self.data["invites"].items()):
             if inv["member"] == mid:
@@ -873,6 +882,9 @@ class FamilyLocator:
         self.data["invites"][token] = inv
         self._register_invite_hook(token)
         await self._save()
+        if getattr(self, "relay_client", None):
+            await self.relay_client.wait_for_hook(_invite_hook_id(token))
+            await self.relay_client.wait_for_hook(m["webhook_id"])
         url = await self.async_public_url(_invite_hook_id(token))
         return {"token": token, "url": f"{url}#k={m['enc_key']}", "expires": inv["expires"], "member": mid}
 

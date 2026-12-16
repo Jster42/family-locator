@@ -3,11 +3,14 @@
 from __future__ import annotations
 
 from typing import Any
+import re
 
 import voluptuous as vol
 
 from homeassistant.config_entries import ConfigEntry, ConfigFlow, ConfigFlowResult, OptionsFlow
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers.selector import TextSelector, TextSelectorConfig, TextSelectorType
+from .trailvyu_relay import CONF_RELAY_ENABLED, CONF_RELAY_ID, CONF_RELAY_TOKEN
 from homeassistant.helpers.network import NoURLAvailableError, get_url
 
 from .const import (
@@ -127,6 +130,16 @@ class FamilyLocatorOptions(OptionsFlow):
                     user_input = {**user_input, CONF_GEOCODER_URL: url}
             else:
                 user_input = {**user_input, CONF_GEOCODER_URL: ""}  # empty: the public OpenStreetMap lookup
+            previous = {**self.config_entry.data, **self.config_entry.options}
+            installation = str(user_input.get(CONF_RELAY_ID, "")).strip()
+            token = str(user_input.get(CONF_RELAY_TOKEN) or previous.get(CONF_RELAY_TOKEN, "")).strip()
+            if user_input.get(CONF_RELAY_ENABLED):
+                if not re.fullmatch(r"ha-[a-f0-9]{24}", installation):
+                    errors[CONF_RELAY_ID] = "bad_relay_id"
+                if not re.fullmatch(r"[a-f0-9]{64}", token):
+                    errors[CONF_RELAY_TOKEN] = "bad_relay_token"
+            user_input[CONF_RELAY_ID] = installation
+            user_input[CONF_RELAY_TOKEN] = token if user_input.get(CONF_RELAY_ENABLED) else ""
             if not errors:
                 return self.async_create_entry(data=user_input)
         o = self.config_entry.options
@@ -140,6 +153,9 @@ class FamilyLocatorOptions(OptionsFlow):
                 vol.Required(CONF_CRASH_CHECK, default=o.get(CONF_CRASH_CHECK, DEFAULT_CRASH_CHECK)): bool,
                 vol.Required(CONF_SPEEDING_MPH, default=o.get(CONF_SPEEDING_MPH, DEFAULT_SPEEDING_MPH)):
                     vol.All(vol.Coerce(int), vol.Range(min=30, max=120)),
+                vol.Required(CONF_RELAY_ENABLED, default=o.get(CONF_RELAY_ENABLED, False)): bool,
+                vol.Optional(CONF_RELAY_ID, description={"suggested_value": (user_input or o).get(CONF_RELAY_ID, "")}): str,
+                vol.Optional(CONF_RELAY_TOKEN): TextSelector(TextSelectorConfig(type=TextSelectorType.PASSWORD)),
                 vol.Optional(CONF_PUBLIC_URL, description={"suggested_value": o.get(CONF_PUBLIC_URL, self.config_entry.data.get(CONF_PUBLIC_URL, ""))}): str,
                 vol.Optional(CONF_GEOCODER_URL, description={"suggested_value": (user_input or o).get(CONF_GEOCODER_URL, "")}): str,
             }),

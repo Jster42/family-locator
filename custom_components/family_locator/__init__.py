@@ -20,6 +20,7 @@ from homeassistant.helpers.service import async_register_admin_service
 from . import i18n
 from .const import DOMAIN, WATCH_DEFAULT_MINUTES
 from .hub import FamilyLocator
+from .trailvyu_relay import start_relay
 from .websocket_api import async_register_websocket
 
 PLATFORMS = [Platform.BINARY_SENSOR, Platform.DEVICE_TRACKER, Platform.SENSOR]
@@ -100,6 +101,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     entry.async_on_unload(entry.add_update_listener(_reload))
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     hass.async_create_task(fl.async_prune())
+    fl.relay_client = start_relay(fl)
     return True
 
 
@@ -116,5 +118,7 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     ok = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
     if ok:
         fl: FamilyLocator = hass.data.pop(DOMAIN)
+        if getattr(fl, 'relay_client', None):
+            await fl.relay_client.stop()
         await fl.async_unload()
     return ok

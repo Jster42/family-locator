@@ -1,3 +1,15 @@
+> **TrailVyu relay edition (Tasumin)** — derived from the original MIT-licensed [Family Locator](https://github.com/hurrell87/family-locator). All upstream credit and license retained.
+
+## Optional TrailVyu relay
+
+1. Deploy relay-webapp 0.6.0 or newer on the VPS. Open https://trailvyu.com/relay/admin and create an installation. Save the returned ID and token privately.
+2. Add https://github.com/Tasumin/family-locator to HACS as an Integration, install, and restart HA. If replacing upstream, back up HA first and avoid installing both repositories simultaneously (same integration domain).
+3. Set up Family Locator as usual. If asked for a public URL, enter https://trailvyu.com.
+4. Open Settings → Devices & services → Family Locator → Configure. Enable TrailVyu relay, enter installation ID and token, and save. The integration reconnects and synchronizes its own webhook IDs automatically. No separate agent or port forwarding.
+5. Confirm connected in relay admin, then create an OwnTracks invitation. Existing phones using a different URL need a fresh invite. Find My credential enrollment is not supported over the relay. Direct access remains available when relay is disabled.
+
+Pilot: requires HA local HTTP listener on loopback, relay v0.6.0, and no conflicting old static mappings. No live HA or iPhone tests yet. Treat tokens as passwords; HA config backups contain them.
+
 # Family Locator for Home Assistant
 
 <p align="center">

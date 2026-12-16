@@ -31,13 +31,19 @@
           "speeding_mph": "Count it as speeding at or above this speed (mph)",
           "crash_check": "Crash check (ask \"Are you OK?\" after a possible crash, then alert the family)",
           "public_url": "Public address phones use (only if Home Assistant doesn't know it, e.g. a Cloudflare Tunnel; empty = Home Assistant's own)",
-          "geocoder_url": "Your own address lookup server (Nominatim-compatible, e.g. http://192.168.1.10:8080; empty = the public OpenStreetMap one)"
-        }
+          "geocoder_url": "Your own address lookup server (Nominatim-compatible, e.g. http://192.168.1.10:8080; empty = the public OpenStreetMap one)",
+          "relay_enabled": "Use TrailVyu relay (no inbound port forwarding)",
+          "relay_installation_id": "Relay installation ID",
+          "relay_token": "Relay token (leave blank to retain existing token)"
+        },
+        "description": "For TrailVyu relay, create an installation at https://trailvyu.com/relay/admin, then enter its ID and token. Existing direct access remains available when relay is disabled."
       }
     },
     "error": {
       "bad_url": "Use the full https address phones reach from outside your home, like {example} (not an IP address or a .local name).",
-      "bad_geocoder": "Use your server's web address, like http://192.168.1.10:8080."
+      "bad_geocoder": "Use your server's web address, like http://192.168.1.10:8080.",
+      "bad_relay_id": "Enter the installation ID from the relay dashboard.",
+      "bad_relay_token": "Enter the 64-character token from the relay dashboard."
     }
   },
   "services": {
