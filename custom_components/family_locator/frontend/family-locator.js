@@ -1,4 +1,4 @@
-// Family Locator card v2.18.2  https://github.com/hurrell87/family-locator
+// Family Locator card v2.19.0  https://github.com/hurrell87/family-locator
 // custom:people-map-card -> live family map (Map / Satellite / 3D), trips, alerts, saved places, phones
 (() => {
   const ML_VER = '4.7.1';
@@ -18,8 +18,11 @@
   const GUIDE_URL = 'https://github.com/hurrell87/family-locator/blob/main/docs/troubleshooting.md';
   const ISSUES_URL = 'https://github.com/hurrell87/family-locator/issues';
   const RELEASES_URL = 'https://github.com/hurrell87/family-locator/releases';
-  const NEW_VERSION = '0.8.4';
+  const NEW_VERSION = '0.8.5';
   const NEW_IN = [
+    'The Home Assistant app can back up OwnTracks: if OwnTracks goes quiet, the app fills in and switches its GPS on. Phones → Change source.',
+    'Switch between all movement and trips only right on a person\u2019s page, without going to Settings.',
+    'Use your own address lookup server (Nominatim) instead of the public one: Settings \u2192 Devices & services \u2192 Family Locator \u2192 Configure.',
     'Holiday decorations from December 1 to 26: Christmas lights, Santa hats, and a sleigh for whoever is driving. Turn them off in Settings.',
     'Find My can stay signed in: tick Keep me signed in on the Find My link, and Apple no longer signs it out every day.',
     'Play back a trip or a drive: a dot moves along the route with the time and speed, at 10× to 120×.',
@@ -59,6 +62,7 @@
     ['Still "not allowed" after turning it on', 'Newer OwnTracks for iPhone (26.2.3 and later) turns Allow external configuration off again after an update. Check it is still on, also turn on Remote configuration if you see it, then open the setup link again.'],
   ];
   const FIXED = [
+    ['0.8.5', ['Dropdowns in Settings closed by themselves before you could choose.', 'A failed alert showed "[object Object]" instead of the reason.']],
     ['0.8.4', ['"Location off" never showed for iPhones, even when OwnTracks reported it.']],
     ['0.8.3', ['The one-time holiday note sometimes didn\u2019t appear, or was hidden inside swipeable dashboards.']],
     ['0.8.1', ['Find My signed out every day or so, needing a new link each time.']],
@@ -90,6 +94,15 @@
     if (v) r = r.replace(/\{(\w+)\}/g, (m, k) => (v[k] != null ? v[k] : m));
     return r;
   };
+  // What went wrong, in words. hass.callApi fails with { error, status_code, body } (body is Home Assistant's JSON
+  // or the page's text), callWS with { code, message }. Never shows an object as "[object Object]".
+  const txt = (v) => (typeof v === 'string' && v.trim() ? v.trim() : '');
+  const errText = (e) => txt(e && e.body && e.body.message) || txt(e && e.message) || txt(e && e.error) || txt(e) || tr('Something went wrong.');
+  // Saving or deleting an alert rewrites automations.yaml. When that fails inside Home Assistant the answer is a bare
+  // 500 and the reason is only in its log, so say where to look.
+  const alertErr = (e) => (e && e.status_code === 500 && !txt(e.body && e.body.message) && !txt(e.message)
+    ? tr('Home Assistant answered with error 500. Check Settings → System → Logs for the reason.')
+    : errText(e));
   // English for 1, the plural phrase otherwise (good enough for the languages we ship).
   const tn = (n, one, many, v) => tr(n === 1 ? one : many, Object.assign({ n }, v || {}));
   const pickLang = (want) => {
@@ -619,7 +632,12 @@
     return { mi: res.routes[0].distance / 1609.34, min: res.routes[0].duration / 60 };
   }
 
-  /* ---------- address + business names (public OpenStreetMap lookup for now; swap for self-hosted later) ---------- */
+  /* ---------- address + business names: the public OpenStreetMap lookup, or the family's own server ---------- */
+  // null until Family Locator says which one to use: nothing is asked before that, so a family with its own server
+  // never has a coordinate sent to the public one.
+  let geoOwn = null, geoWS = null, geoKnown;
+  const geoReady = new Promise((r) => { geoKnown = r; });
+  const setGeo = (own, callWS) => { geoOwn = !!own; geoWS = callWS; geoKnown(); };
   const GEO_URL = 'https://nominatim.openstreetmap.org/reverse?format=jsonv2&addressdetails=1&zoom=18';
   let geoQ = Promise.resolve();
   let lastGeoReq = 0;
@@ -649,7 +667,8 @@
     if (geoMem.has(k + 'p')) return geoMem.get(k + 'p');
     const failAt = geoMem.get(k + 'f');
     if (failAt && Date.now() - failAt < 5 * 60e3) return Promise.resolve(null);
-    const run = geoQ.then(async () => {
+    const run = Promise.all([geoQ, geoReady]).then(async () => {
+      if (geoOwn) return (await geoWS({ type: 'family_locator/geocode', lat: +lat, lon: +lon })).result;
       const wait = lastGeoReq + 1200 - Date.now();
       if (wait > 0) await new Promise((r) => setTimeout(r, wait));
       lastGeoReq = Date.now();
@@ -1913,7 +1932,7 @@
       this._flBusy = true;
       // Admins: tell Family Locator which page the card is on, so tapped notifications open it.
       const page = h.user && h.user.is_admin ? (location.pathname || '').split('?')[0] : '';
-      h.callWS(page.length > 1 ? { type: 'family_locator/members', page } : { type: 'family_locator/members' }).then((r) => { this._fl = r.members || []; this._flOk = true; this._me = r.me || null; this._hidden = r.hidden || []; this._things = r.things || []; this._settings = r.settings || this._settings || null; this._ownPhones = r.my_phones || []; this._places = r.places || {}; this._flOwners(); })
+      h.callWS(page.length > 1 ? { type: 'family_locator/members', page } : { type: 'family_locator/members' }).then((r) => { setGeo(r.own_geocoder, (m) => this._hass.callWS(m)); this._fl = r.members || []; this._flOk = true; this._me = r.me || null; this._hidden = r.hidden || []; this._things = r.things || []; this._settings = r.settings || this._settings || null; this._ownPhones = r.my_phones || []; this._places = r.places || {}; this._flOwners(); })
         .catch(() => { this._flOk = false; })
         .finally(() => { this._flBusy = false; this._meReady = true; this._flAt = Date.now(); this._sig = ''; this._update(); });
     }
@@ -2680,6 +2699,13 @@
         const k = t.dataset.pref;
         PREF[k] = t.type === 'checkbox' ? t.checked : t.value;
         this._savePrefs();
+        if (e.type === 'input') {
+          // Dragging in a colour picker: show it on the map as it changes, but keep the picker open.
+          Object.values(this._hist).forEach((r) => { r.drawn = null; });
+          this._draw(false);
+          return;
+        }
+        this._userRender = true;  // their own choice: show it now
         if (k === 'lang') { const h = this._raw; loadLang(PREF.lang !== 'auto' ? PREF.lang : this._config.language && this._config.language !== 'auto' ? this._config.language : (h.locale && h.locale.language) || h.language, () => this._langReady()); }
         if (k === 'map' && PREF.map !== 'auto') this._setMode(PREF.map);
         if (k === 'units' || k === 'clock') { this.hass = this._raw; }
@@ -2713,8 +2739,12 @@
       f.err = null;
       this._showForm();
       try {
+        await geoReady;
+        if (geoOwn) f.results = (await geoWS({ type: 'family_locator/geocode', q: f.q.trim().slice(0, 200) })).result;
+        else {
         const r = await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5' + (/^[a-z]{2}$/i.test(this._hass.config.country || '') ? '&countrycodes=' + this._hass.config.country.toLowerCase() : '') + '&q=' + encodeURIComponent(f.q.trim()));
         f.results = r.ok ? await r.json() : [];
+        }
         if (!f.results.length) f.err = tr('No matches. Try adding the city, or move the map to the spot and use the middle of the map.');
       } catch (e) {
         f.err = tr("Address search isn't available right now. Move the map to the spot and use the middle of the map instead.");
@@ -2736,6 +2766,18 @@
         }
         this._trip = null; this._follow = false; this._followTrail = false;
         this._refresh(true);
+        return;
+      }
+      if (act === 'move-on' || act === 'move-off') {
+        PREF.allMove = act === 'move-on';
+        this._savePrefs();
+        Object.values(this._hist).forEach((r) => { r.drawn = null; });
+        const back = !PREF.allMove && this._range;  // the picked time goes with its box
+        if (back) this._range = null;
+        this._userRender = true;
+        this._sig = '';
+        this._update();
+        if (back) this._refresh(true); else this._draw(false);
         return;
       }
       if (act === 'upd-open' || act === 'upd-news') {
@@ -2862,8 +2904,20 @@
         this._showForm();
         try {
           const r = await h.callWS({ type: 'family_locator/sources', member: m.id });
-          if (this._form && this._form.kind === 'source') { this._form.list = r.sources; this._form.current = r.current; }
+          if (this._form && this._form.kind === 'source') { this._form.list = r.sources; this._form.current = r.current; this._form.backup = r.app_backup || null; this._form.backupActive = !!r.app_backup_active; }
         } catch (e) { if (this._form) this._form.err = tr("Couldn't list the trackers: {err}", { err: ((e && e.message) || e) }); }
+        return this._showForm();
+      }
+      if (act === 'bk-set' && f && f.kind === 'source') {
+        const want = el.dataset.id || null;
+        f.bkSaving = true; f.err = null;
+        this._showForm();
+        try {
+          const r = await h.callWS({ type: 'family_locator/set_app_backup', member: f.mid, tracker: want });
+          f.backup = r.app_backup || null; f.backupActive = !!r.app_backup_active;
+          this._flAt = 0; this._flPoll();
+        } catch (e) { f.err = tr("Couldn't change the backup: {err}", { err: ((e && e.message) || e) }); }
+        f.bkSaving = false;
         return this._showForm();
       }
       if (act === 'src-pick' && f && f.kind === 'source') {
@@ -3068,7 +3122,7 @@
           this._showForm();
         } catch (e) {
           f.saving = false;
-          f.err = tr("Couldn't save the alert: {err}", { err: ((e && e.body && e.body.message) || (e && e.message) || e) });
+          f.err = tr("Couldn't save the alert: {err}", { err: alertErr(e) });
           this._showForm();
         }
         return;
@@ -3123,7 +3177,7 @@
         }
         const rule = { ...m, subs };
         delete rule.notify;
-        try { await this._saveRule(el.dataset.id, rule); } catch (e) { this._flash = tr("Couldn't update that alert: {err}", { err: ((e && e.message) || e) }); }
+        try { await this._saveRule(el.dataset.id, rule); } catch (e) { this._flashNow(tr("Couldn't update that alert: {err}", { err: alertErr(e) })); }
         this._sig = '';
         return this._update();
       }
@@ -3179,7 +3233,10 @@
             const item = list.find((z) => 'zone.' + z.id === id) || list.find((z) => z.name === name);
             if (item) await h.callWS({ type: 'zone/delete', zone_id: item.id });
           }
-        } catch (e) { /* leave it; the list refreshes from Home Assistant */ }
+        } catch (e) {
+          // A place that didn't delete stays listed. An alert says why.
+          if (act === 'rule-del') this._flashNow(tr("That didn't work: {err}", { err: alertErr(e) }));
+        }
         this._sig = '';
         return this._update();
       }
@@ -3196,11 +3253,37 @@
 
     _renderSide() {
       const side = this._root.querySelector('.side');
+      // Someone is using a dropdown, text box or colour picker in the panel: redrawing now would close it under
+      // their finger (location updates redraw the panel every few seconds). Redraw once they're done with it.
+      const a = this._root.activeElement;
+      if (!this._userRender && a && side.contains(a) && ['SELECT', 'INPUT', 'TEXTAREA'].includes(a.tagName) && a.type !== 'checkbox') {
+        if (!this._renderLater) {
+          this._renderLater = true;
+          a.addEventListener('blur', () => { this._renderLater = false; this._sig = ''; this._update(); }, { once: true });
+        }
+        return;
+      }
+      this._userRender = false;
       // Keep open sections open when the panel refreshes (it does on every location update).
       const openD = new Set([...side.querySelectorAll('details[open] > summary')].map((x) => x.textContent));
       this._renderSideInner(side);
       this._placeHours();
       if (openD.size) side.querySelectorAll('details > summary').forEach((x) => { if (openD.has(x.textContent)) x.parentElement.open = true; });
+      // Only once this message is on screen: another panel (Settings, Help) may be open when the alert fails.
+      const msg = this._flashScroll && side.querySelector('.flashmsg');
+      if (msg) {
+        this._flashScroll = false;
+        msg.scrollIntoView({ block: 'nearest' });
+      }
+    }
+
+    // A message under the People list, with its own 10 s even if another one was showing. It's scrolled into view
+    // once, because on a phone the alert that was tapped can be far below it.
+    _flashNow(msg) {
+      clearTimeout(this._flashT);
+      this._flashT = null;
+      this._flash = msg;
+      this._flashScroll = true;
     }
 
     _renderSideInner(side) {
@@ -3214,7 +3297,7 @@
         if (this._flash && !this._flashT) this._flashT = setTimeout(() => { this._flash = null; this._flashT = null; this._sig = ''; this._update(); }, 10000);
         const greet = this._holidayOn() ? `<div class="xmasline">🎄 <span>${tr('Happy Holidays from Family Locator!')}</span><button class="lnk" data-act="holiday-off">${tr('Turn off')}</button></div>` : '';
         side.innerHTML = this._updateBanner() + greet + `<div class="sec people-heading">${tr('People')}</div>${this._peopleHtml()}${admin ? this._hiddenHtml() : ''}`
-          + (this._flash ? `<div class="msg">${esc(this._flash)}</div>` : '')
+          + (this._flash ? `<div class="msg flashmsg">${esc(this._flash)}</div>` : '')
           + (admin ? `<div class="sech"><div class="sec">${tr('My alerts')}</div><button class="btn small ghost" data-act="new-alert">${tr('+ New alert')}</button></div>${this._rulesHtml('mine')}` : '')
           + (admin && this._rulesHtml('others') ? `<div class="sec">${tr("Other parents' alerts")}</div>${this._rulesHtml('others')}<div class="hint">${tr('Tap “Get these too” to also get an alert on your phone. You can stop any time.')}</div>` : '')
           + `<div class="sech"><div class="sec">${tr('Saved places')}</div>${admin ? `<button class="btn small ghost" data-act="new-place">${tr('+ Add place')}</button>` : ''}</div>${this._placesHtml()}`
@@ -3348,7 +3431,7 @@
         const ro = this._phoneOpen === m.id || again || del;
         return `<div class="ph ${ro ? 'open' : ''}">
           <button class="phr" data-act="fl-row" data-id="${esc(m.id)}"><span class="dot ${ok(m) ? 'ok' : 'bad'}"></span><span class="pn">${esc(m.name)}</span><span class="pw">${esc([st, seen].filter(Boolean).join(' · '))}</span><ha-icon icon="mdi:chevron-down"></ha-icon></button>
-          ${ro ? `<div class="phx">${this._fmLine(m)}<div class="pw"><ha-icon icon="${SRC_ICON[kind] || SRC_ICON.other}" style="--mdc-icon-size:15px;vertical-align:-2px"></ha-icon> ${esc([SRC[kind] || SRC.other, ot ? plat : '', ot ? (m.encrypted ? '🔒 ' + tr('encrypted') : tr('not encrypted yet')) : tr('not encrypted')].filter(Boolean).join(' · '))}</div><div class="row">
+          ${ro ? `<div class="phx">${this._fmLine(m)}${m.app_backup ? `<div class="pw"><ha-icon icon="mdi:lifebuoy" style="--mdc-icon-size:15px;vertical-align:-2px"></ha-icon> ${esc(m.app_backup_active ? tr('Home Assistant app is filling in: OwnTracks has gone quiet') : tr('Backup: Home Assistant app'))}</div>` : ''}<div class="pw"><ha-icon icon="${SRC_ICON[kind] || SRC_ICON.other}" style="--mdc-icon-size:15px;vertical-align:-2px"></ha-icon> ${esc([SRC[kind] || SRC.other, ot ? plat : '', ot ? (m.encrypted ? '🔒 ' + tr('encrypted') : tr('not encrypted yet')) : tr('not encrypted')].filter(Boolean).join(' · '))}</div><div class="row">
             ${ot ? `<button class="btn small ghost" data-act="fl-link" data-id="${esc(m.id)}">${again ? tr('Tap again') : m.connected ? tr('New phone') : tr('Send link')}</button>` : ''}
             ${m.connected ? `<button class="btn small ghost" data-act="drv-open" data-id="${esc(m.id)}"><ha-icon icon="mdi:steering"></ha-icon>${tr('Driving')}</button>` : ''}
             <button class="btn small ghost" data-act="src-open" data-id="${esc(m.id)}">${tr('Change source')}</button>
@@ -3556,6 +3639,20 @@
             <span class="pw">${esc(note)}</span>${cur ? '<ha-icon icon="mdi:check"></ha-icon>' : ''}</button>`;
         }).join('');
         if (!f.list.some((c) => c.kind === 'google')) rows += `<div class="hint">${tr('No Google Maps tracker for {name} yet.', { name: first })} <a href="${GMAPS_GUIDE}" target="_blank" rel="noopener">${tr('How to set one up')}</a>.</div>`;
+        // The Home Assistant app as OwnTracks' backup.
+        const apps = f.list.filter((c) => c.kind === 'app');
+        if (f.current === 'owntracks') {
+          rows += `<div class="fh" style="margin-top:14px;font-size:15px"><ha-icon icon="mdi:lifebuoy"></ha-icon> ${tr('Backup when OwnTracks goes quiet')}</div>
+            <div class="sub">${tr("If OwnTracks stops reporting for 15 minutes, {name}'s Home Assistant app fills in. Once it shows them moving, Family Locator tells the app to switch its GPS on and keeps asking it where they are until OwnTracks is back. Not end-to-end encrypted, and no crash check while it fills in.", { name: first })}</div>`;
+          if (!apps.length) rows += `<div class="hint">${tr("{name} doesn't have the Home Assistant app on this person yet. Install it on their phone, sign in with their login, and allow location all the time.", { name: first })}</div>`;
+          if (apps.some((c) => c.id === f.backup)) rows += `<div class="hint">${tr('Tap it again to turn the backup off.')}</div>`;
+          for (const c of apps) {
+            const on = f.backup === c.id;
+            rows += `<button class="phr srcopt ${on ? 'cur' : ''}" data-act="bk-set" data-id="${on ? '' : esc(c.id)}" title="${on ? esc(tr('Tap to turn the backup off')) : ''}">
+              <ha-icon icon="${SRC_ICON.app}"></ha-icon><span class="pn">${tr('Home Assistant app')}<br><span class="dim" style="font-weight:400;font-size:12px">${esc(c.name)}</span></span>
+              <span class="pw">${f.bkSaving ? tr('Saving…') : on ? (f.backupActive ? tr('Filling in') : tr('On')) : c.ready ? tr('Use as backup') : tr('No location yet')}</span>${on ? '<ha-icon icon="mdi:check"></ha-icon>' : ''}</button>`;
+          }
+        }
       }
       return `<div class="form">
         <div class="fh">${tr('Change source for {name}', { name: first })}</div>
@@ -3646,8 +3743,10 @@
         html += `<div class="rangebox"><div class="sec">${tr('All movement')}</div>
           <div class="hint">${tr('Every saved point is drawn on the map: driving and walking in their own colours. Pick a time to look back at.')}</div>
           <div class="rg"><label>${tr('From')}<input type="datetime-local" name="rgfrom" value="${loc(f)}"></label><label>${tr('To')}<input type="datetime-local" name="rgto" value="${loc(t)}"></label></div>
-          <div class="row"><button class="btn small" data-act="range-show">${tr('Show this time')}</button>${rg ? `<button class="btn small ghost" data-act="range-clear">${tr('Back to {range}', { range: tr({ 24: 'last 24 hours', 72: 'last 3 days', 168: 'last 7 days' }[this._hours] || 'last 24 hours') })}</button>` : ''}</div>
+          <div class="row"><button class="btn small" data-act="range-show">${tr('Show this time')}</button>${rg ? `<button class="btn small ghost" data-act="range-clear">${tr('Back to {range}', { range: tr({ 24: 'last 24 hours', 72: 'last 3 days', 168: 'last 7 days' }[this._hours] || 'last 24 hours') })}</button>` : ''}<button class="btn small ghost" data-act="move-off">${tr('Trips only')}</button></div>
           <div class="legend"><span><i style="background:${esc(PREF.cDrive)}"></i>${tr('Driving')}</span><span><i style="background:${esc(PREF.cWalk)};box-shadow:0 0 0 2px #07101d inset"></i>${tr('Walking')}</span></div></div>`;
+      } else if (this._trk(pid)) {
+        html += `<div class="row"><button class="btn small ghost" data-act="move-on"><ha-icon icon="mdi:map-marker-path"></ha-icon>${tr('Show all movement')}</button></div>`;
       }
       if (!this._trk(pid)) return html + `<div class="empty">${tr("No phone is sharing {name}'s location, so there are no trips yet.", { name: esc(first) })}${this._isAdmin() ? ' ' + tr("Send them a setup link from the Phones section, or if this isn't someone you track, tap Hide from map.") : ''}</div>`;
       if (!rec || (!rec.ok && !rec.err)) return html + `<div class="empty">${tr('Loading trips…')}</div>`;

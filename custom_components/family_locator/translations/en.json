@@ -30,12 +30,14 @@
           "move_speed_mph": "Switch phones to live tracking above this speed (mph; 15 mph is about 24 km/h)",
           "speeding_mph": "Count it as speeding at or above this speed (mph)",
           "crash_check": "Crash check (ask \"Are you OK?\" after a possible crash, then alert the family)",
-          "public_url": "Public address phones use (only if Home Assistant doesn't know it, e.g. a Cloudflare Tunnel; empty = Home Assistant's own)"
+          "public_url": "Public address phones use (only if Home Assistant doesn't know it, e.g. a Cloudflare Tunnel; empty = Home Assistant's own)",
+          "geocoder_url": "Your own address lookup server (Nominatim-compatible, e.g. http://192.168.1.10:8080; empty = the public OpenStreetMap one)"
         }
       }
     },
     "error": {
-      "bad_url": "Use the full https address phones reach from outside your home, like {example} (not an IP address or a .local name)."
+      "bad_url": "Use the full https address phones reach from outside your home, like {example} (not an IP address or a .local name).",
+      "bad_geocoder": "Use your server's web address, like http://192.168.1.10:8080."
     }
   },
   "services": {

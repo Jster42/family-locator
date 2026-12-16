@@ -12,6 +12,7 @@ from homeassistant.helpers.network import NoURLAvailableError, get_url
 
 from .const import (
     CONF_CRASH_CHECK,
+    CONF_GEOCODER_URL,
     CONF_PUBLIC_URL,
     CONF_MOVE_SPEED_MPH,
     CONF_RETENTION_DAYS,
@@ -22,6 +23,7 @@ from .const import (
     DEFAULT_SPEEDING_MPH,
     DOMAIN,
 )
+from .geocoder import clean_geocoder_url
 
 
 def clean_public_url(value: str) -> str | None:
@@ -116,6 +118,15 @@ class FamilyLocatorOptions(OptionsFlow):
                     user_input = {**user_input, CONF_PUBLIC_URL: url}
             else:
                 user_input = {**user_input, CONF_PUBLIC_URL: ""}  # empty: use Home Assistant's own address
+            geo = str(user_input.get(CONF_GEOCODER_URL) or "").strip()
+            if geo:
+                url = clean_geocoder_url(geo)
+                if url is None:
+                    errors[CONF_GEOCODER_URL] = "bad_geocoder"
+                else:
+                    user_input = {**user_input, CONF_GEOCODER_URL: url}
+            else:
+                user_input = {**user_input, CONF_GEOCODER_URL: ""}  # empty: the public OpenStreetMap lookup
             if not errors:
                 return self.async_create_entry(data=user_input)
         o = self.config_entry.options
@@ -130,6 +141,7 @@ class FamilyLocatorOptions(OptionsFlow):
                 vol.Required(CONF_SPEEDING_MPH, default=o.get(CONF_SPEEDING_MPH, DEFAULT_SPEEDING_MPH)):
                     vol.All(vol.Coerce(int), vol.Range(min=30, max=120)),
                 vol.Optional(CONF_PUBLIC_URL, description={"suggested_value": o.get(CONF_PUBLIC_URL, self.config_entry.data.get(CONF_PUBLIC_URL, ""))}): str,
+                vol.Optional(CONF_GEOCODER_URL, description={"suggested_value": (user_input or o).get(CONF_GEOCODER_URL, "")}): str,
             }),
             errors=errors,
             description_placeholders={"example": EXAMPLE_URL},

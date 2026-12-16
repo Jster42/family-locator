@@ -44,6 +44,7 @@ on the family's own Home Assistant.
   - `findmy.py`: Apple sign-in through the pyicloud library, session renewal, kept password.
   - `findmy_service.py`: the Find My setup link and polling.
   - `page.py`: the setup pages people open from their links.
+  - `geocoder.py`: address lookups through the family's own server, when one is set.
   - `crypto.py`: OwnTracks end-to-end encryption.
   - `i18n.py`: server-side translations.
   - `frontend/family-locator.js`: the whole map card, in one file. MapLibre is bundled next to it. At the top are
@@ -84,21 +85,26 @@ of the buttons as they appear in the card.
 
 ## Current state
 
-- Latest release: **v0.8.1** (Dec 15, 2026): Find My "Keep me signed in". v0.8.0 added trip playback (#64),
+- Latest release: **v0.8.4** (Dec 15, 2026): iPhone "Location off". v0.8.1 added Find My "Keep me signed in". v0.8.0 added trip playback (#64),
   editing places and alerts (#71), and each place's own address (#65).
-- **Next big item: the Family Locator web app.** A page served by the integration itself through a private
-  per-person link, with no Home Assistant login, so OwnTracks-only family members get the full experience. It
-  can be added to a phone's home screen and only reaches what an admin allows. A Claude session is scheduled to
-  start this on **Sunday, Dec 20**. Don't start it on another branch unless Jonathan asks; if you do, say so here.
-- Small leftover: OwnTracks for iPhone 26.2.3+ has a "remote configuration" setting (off by default) that may
-  block Family Locator's live-mode switching commands. Check and handle it.
+- **Version numbers:** stay on 0.8.x until Jonathan says otherwise.
+- **The Family Locator web app is cancelled** (Dec 16, 2026). Don't start it unless Jonathan asks.
 
 ## Handoff log
 
 When you stop, add a short entry at the top of this list. Say what you did, which branch or pull request it's
 on, what's unfinished, and anything the next agent must know.
 
+- 2026-12-16 (Claude): 0.8.5 (#81) also has the all movement button (#74), the own address server (#78), and merges
+  #79 and #84. The web app is cancelled. The OwnTracks "remote configuration" leftover needs no work: the setup link
+  already turns it on (`remoteConfiguration` in `owntracks_config`). Still open: #80, #85 and #86.
+- 2026-12-15 (Claude): the Home Assistant app backup is 0.8.5 (it was 0.9.0). Its pull request is #81 and its branch is
+  still called v0.9.0. It includes 0.8.4 (#82), so merge #82 first.
 - 2026-12-15 (Claude): 0.8.4 on branch v0.8.4: iPhone "Location off" is recognised (OwnTracks sends the permission as
   text, not a number) and clears on a newer position. OwnTracks only sends its status when asked, and a phone with
   location off sends nothing to reply to, so it can't be detected every time.
+- 2026-12-15 (Claude, for contributor lewisfab): Settings dropdowns closed by themselves a second or two after
+  opening, because location updates redraw the side panel. `_renderSide` now waits while a dropdown, text box or
+  colour picker in the panel has focus, and redraws on blur; a person's own change still redraws at once.
+  Branch `lewisfab:settings-dropdowns-stay-open`. Card only; `CARD_VERSION` bump left for Jonathan.
 - 2026-12-15 (Claude): 0.8.2 holiday decorations on branch v0.8.2 (PR open). Also wrote this file. v0.8.0 and v0.8.1 are merged and published. No unfinished branches.

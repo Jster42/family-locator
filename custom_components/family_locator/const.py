@@ -13,6 +13,7 @@ CONF_RETENTION_DAYS = "retention_days"
 CONF_MOVE_SPEED_MPH = "move_speed_mph"
 CONF_CRASH_CHECK = "crash_check"
 CONF_SPEEDING_MPH = "speeding_mph"
+CONF_GEOCODER_URL = "geocoder_url"  # your own Nominatim-style address lookup (#78)
 CONF_PUBLIC_URL = "public_url"
 DEFAULT_RETENTION_DAYS = 90
 DEFAULT_MOVE_SPEED_MPH = 15
@@ -30,6 +31,10 @@ STALE_MINUTES = 35          # no report this long while moving -> "no signal"
 BACKFILL_SECONDS = 300      # point delivered this late -> backfilled
 WATCH_DEFAULT_MINUTES = 15
 RECHECK_SECONDS = 30 * 60   # parked and quiet this long -> wake the phone's Home Assistant app
+APP_QUIET = 15 * 60         # OwnTracks silent this long -> the Home Assistant app fills in (if it's the backup)
+APP_MOVED_M = 200           # ...and the app puts them this far from where OwnTracks last did -> switch its GPS on
+APP_PING = 5 * 60           # while the backup is on: ask the app for a fresh location this often (away from home)
+APP_PING_HOME = 30 * 60     # ...and this often at a saved place
 ANSWER_SECONDS = 5 * 60     # no answer within this -> "No signal" (or "Phone dead" if battery <= 5%)
 
 MODE_SIGNIFICANT = 1

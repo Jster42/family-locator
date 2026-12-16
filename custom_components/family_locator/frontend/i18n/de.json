@@ -475,5 +475,7 @@
  "Version {v} is available": "Version {v} ist verfügbar",
  "You have {a}, the latest version.": "Du hast {a}, die neueste Version.",
  "Cancel Find My link": "Wo ist?-Link abbrechen",
- "Couldn't copy it here. Press and hold the link above to copy it, or use Share.": "Kopieren hat hier nicht geklappt. Halte den Link oben gedrückt, um ihn zu kopieren, oder nutze Teilen."
+ "Couldn't copy it here. Press and hold the link above to copy it, or use Share.": "Kopieren hat hier nicht geklappt. Halte den Link oben gedrückt, um ihn zu kopieren, oder nutze Teilen.",
+ "Trips only": "Nur Fahrten",
+ "Home Assistant answered with error 500. Check Settings → System → Logs for the reason.": "Home Assistant hat mit Fehler 500 geantwortet. Den Grund findest du unter Einstellungen → System → Protokolle."
 }

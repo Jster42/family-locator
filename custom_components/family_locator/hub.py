@@ -36,8 +36,13 @@ from homeassistant.util import dt as dt_util, slugify
 from . import driving, movement
 from .access import async_grandfather
 from .const import (
+    APP_MOVED_M,
+    APP_PING,
+    APP_PING_HOME,
+    APP_QUIET,
     BACKFILL_SECONDS,
     CONF_CRASH_CHECK,
+    CONF_GEOCODER_URL,
     CONF_PUBLIC_URL,
     CONF_MOVE_SPEED_MPH,
     CONF_RETENTION_DAYS,
@@ -131,6 +136,10 @@ class FamilyLocator:
         self.findmy: FindMyService | None = None
         self._src_unsub = None
         self._sources: dict[str, str] = {}  # tracker entity -> member, for people not located by OwnTracks
+        self._backups: dict[str, str] = {}  # Home Assistant app tracker -> member it backs up OwnTracks for
+        self._ot_seen: dict[str, dict[str, Any]] = {}  # member -> their last OwnTracks report
+        self._app_active: dict[str, float] = {}  # member -> when the app backup switched on
+        self._app_pinged: dict[str, float] = {}
         # Driving reports: end time of the last event fired per member and kind (no repeats),
         # this week's totals for the sensors, and who has new points since those were worked out.
         self._ev_last: dict[str, dict[str, int]] = {}
@@ -150,6 +159,11 @@ class FamilyLocator:
     @property
     def speeding_mph(self) -> float:
         return float(self.entry.options.get(CONF_SPEEDING_MPH, DEFAULT_SPEEDING_MPH))
+
+    @property
+    def geocoder_url(self) -> str:
+        """The family's own address lookup server, or empty for the public one."""
+        return str(self.entry.options.get(CONF_GEOCODER_URL) or "")
 
     @property
     def crash_check(self) -> bool:
@@ -184,6 +198,11 @@ class FamilyLocator:
                 self.last[mid] = latest
             pts = await self.hass.async_add_executor_job(self.db.recent, mid, 900)
             self._recent[mid] = deque(pts, maxlen=RECENT_MAX)
+            ot = [q for q in pts if q.get("trig") not in ("findmy", "tracker")]
+            if ot:
+                self._ot_seen[mid] = ot[-1]
+            elif latest and latest.get("trig") not in ("findmy", "tracker"):
+                self._ot_seen[mid] = latest
         now = time.time()
         self._stats_dirty = set(self.members)  # sensors get this week's totals on the first tick
         for token, inv in list(self.data["invites"].items()):
@@ -264,6 +283,7 @@ class FamilyLocator:
         for mid, m in self.members.items():
             self._maybe_end_drive(mid, m, now)
             self._maybe_recheck(mid, m, now)
+            self._maybe_app_backup(mid, m, now)
             self._maybe_drive_home(mid, now)
             async_dispatcher_send(self.hass, SIGNAL_MEMBER_UPDATED.format(mid))
         await self._maybe_week_stats(now)
@@ -597,21 +617,151 @@ class FamilyLocator:
     @callback
     def _listen_sources(self) -> None:
         self._sources = {self.source_of(m): mid for mid, m in self.members.items() if self.source_of(m).startswith("device_tracker.")}
+        self._backups = {m["app_backup"]: mid for mid, m in self.members.items()
+                         if m.get("app_backup") and self.is_owntracks(m) and m["app_backup"] not in self._sources}
         if self._src_unsub:
             self._src_unsub()
             self._src_unsub = None
-        if self._sources:
-            self._src_unsub = async_track_state_change_event(self.hass, list(self._sources), self._on_source_state)
+        watch = list(self._sources) + list(self._backups)
+        if watch:
+            self._src_unsub = async_track_state_change_event(self.hass, watch, self._on_source_state)
 
     @callback
     def _on_source_state(self, event: Event[EventStateChangedData]) -> None:
         old, new = event.data["old_state"], event.data["new_state"]
-        mid = self._sources.get(event.data["entity_id"])
         # Coming back from unavailable is an old position restored at startup, not a new fix.
-        if mid and new and old and old.state != "unavailable":
+        if not (new and old and old.state != "unavailable"):
+            return
+        mid = self._sources.get(event.data["entity_id"])
+        if mid:
             self.hass.async_create_task(self._tracker_point(mid, new))
+            return
+        mid = self._backups.get(event.data["entity_id"])
+        if mid:
+            self._backup_state(mid, new)
 
-    async def _tracker_point(self, mid: str, st: State) -> None:
+    # ---------- the Home Assistant app as OwnTracks' backup ----------
+    # OwnTracks stays the main source. When it goes quiet, the person's Home Assistant app fills in, and once
+    # it shows them somewhere OwnTracks didn't (or OwnTracks stops answering) the app is told to switch its
+    # GPS on and is asked for fresh locations until OwnTracks reports again.
+    def _ot_quiet(self, mid: str, now: float) -> bool:
+        ot = self._ot_seen.get(mid)
+        return not ot or now - ot["tst"] >= APP_QUIET
+
+    @callback
+    def _backup_state(self, mid: str, st: State) -> None:
+        m = self.members.get(mid)
+        if not m or not self.is_owntracks(m):
+            return
+        now = time.time()
+        if not self._ot_quiet(mid, now):
+            return
+        a = st.attributes
+        lat, lon = _num(a.get("latitude")), _num(a.get("longitude"))
+        if lat is None or lon is None:
+            return
+        seen = _seen(st) or now
+        if seen > (self.last.get(mid) or {}).get("tst", 0):
+            self.hass.async_create_task(self._tracker_point(mid, st, kind="app"))
+        ot = self._ot_seen.get(mid)
+        if mid not in self._app_active and ot and _meters(ot, {"lat": lat, "lon": lon}) >= APP_MOVED_M:
+            self._app_start(mid)
+
+    @callback
+    def _maybe_app_backup(self, mid: str, m: dict[str, Any], now: float) -> None:
+        if not m.get("app_backup") or not self.is_owntracks(m):
+            if mid in self._app_active:
+                self._app_stop(mid)
+            return
+        if not self._ot_quiet(mid, now):
+            return
+        if mid not in self._app_active:
+            if mid in self._unreachable:   # OwnTracks was woken and didn't answer
+                self._app_start(mid)
+            return
+        st = self.hass.states.get(m["app_backup"])
+        at_place = bool(st and st.state not in ("not_home", "unknown", "unavailable"))
+        if now - self._app_pinged.get(mid, 0) >= (APP_PING_HOME if at_place else APP_PING):
+            self._app_send(mid, ("request_location_update", None))
+
+    def _app_target(self, tracker: str) -> tuple[str | None, str]:
+        """The notify service and OS of the Home Assistant app that owns this tracker."""
+        ent_reg, dev_reg = er.async_get(self.hass), dr.async_get(self.hass)
+        e = ent_reg.async_get(tracker)
+        if not e or e.platform != "mobile_app":
+            return None, ""
+        entry = self.hass.config_entries.async_get_entry(e.config_entry_id) if e.config_entry_id else None
+        os_name = str((entry.data if entry else {}).get("os_name") or "").strip().casefold()
+        dev = dev_reg.async_get(e.device_id) if e.device_id else None
+        names = [tracker.split(".", 1)[1], (entry.data if entry else {}).get("device_name") or ""]
+        if dev:
+            names += [dev.name_by_user or "", dev.name or ""]
+        for n in names:
+            svc = f"mobile_app_{slugify(n)}" if n else ""
+            if svc and self.hass.services.has_service("notify", svc):
+                return svc, os_name
+        return None, os_name
+
+    @callback
+    def _app_send(self, mid: str, *commands: tuple[str, dict[str, Any] | None]) -> None:
+        """Send commands to the backup app, one after the other (GPS on before asking where they are)."""
+        tracker = self.members[mid].get("app_backup")
+        svc, _os = self._app_target(tracker) if tracker else (None, "")
+        if not svc:
+            return
+        if any(c[0] == "request_location_update" for c in commands):
+            self._app_pinged[mid] = time.time()
+
+        async def _go() -> None:
+            for message, data in commands:
+                payload: dict[str, Any] = {"message": message}
+                if data:
+                    payload["data"] = data
+                _LOGGER.debug("Home Assistant app backup for %s: %s", mid, message)
+                try:
+                    await self.hass.services.async_call("notify", svc, payload, blocking=True)
+                except Exception as err:  # noqa: BLE001 - the app may be signed out; try again next time
+                    _LOGGER.debug("Couldn't reach the Home Assistant app for %s: %s", mid, err)
+                    return
+
+        self.hass.async_create_task(_go())
+
+    @callback
+    def _app_start(self, mid: str) -> None:
+        """OwnTracks went quiet while they were on the move: switch the app's GPS on and ask it where they are."""
+        self._app_active[mid] = time.time()
+        _svc, os_name = self._app_target(self.members[mid].get("app_backup") or "")
+        cmds: list[tuple[str, dict[str, Any] | None]] = []
+        if os_name == "android":
+            # High accuracy GPS (the app's own setting), on until OwnTracks is back.
+            cmds.append(("command_high_accuracy_mode", {"command": "turn_on"}))
+        cmds.append(("request_location_update", None))
+        self._app_send(mid, *cmds)
+        async_dispatcher_send(self.hass, SIGNAL_MEMBER_UPDATED.format(mid))
+
+    @callback
+    def _app_stop(self, mid: str) -> None:
+        if self._app_active.pop(mid, None) is None:
+            return
+        self._app_pinged.pop(mid, None)
+        _svc, os_name = self._app_target(self.members.get(mid, {}).get("app_backup") or "")
+        if os_name == "android":
+            self._app_send(mid, ("command_high_accuracy_mode", {"command": "turn_off"}))
+        async_dispatcher_send(self.hass, SIGNAL_MEMBER_UPDATED.format(mid))
+
+    def app_backup_candidates(self, mid: str) -> list[dict[str, Any]]:
+        return [c for c in self.source_candidates(mid) if c["kind"] == "app"]
+
+    async def async_set_app_backup(self, mid: str, tracker: str | None) -> None:
+        m = self.members[mid]
+        if not tracker:
+            self._app_stop(mid)
+        m["app_backup"] = tracker or None
+        await self._save()
+        self._listen_sources()
+        async_dispatcher_send(self.hass, SIGNAL_MEMBER_UPDATED.format(mid))
+
+    async def _tracker_point(self, mid: str, st: State, kind: str | None = None) -> None:
         a = st.attributes
         if a.get("latitude") is None or a.get("longitude") is None:
             return
@@ -620,7 +770,7 @@ class FamilyLocator:
         lat, lon = _num(a.get("latitude")), _num(a.get("longitude"))
         vel = None
         m = self.members[mid]
-        if (m.get("source_kind") or self.source_kind(self.source_of(m))) == "app":
+        if (kind or m.get("source_kind") or self.source_kind(self.source_of(m))) == "app":
             speed = _num(a.get("speed"))  # m/s from the Home Assistant app; Google Maps has none
             vel = speed * 3.6 if speed is not None else None
         else:
@@ -906,8 +1056,13 @@ class FamilyLocator:
             return False
         if not await self.hass.async_add_executor_job(self.db.add, mid, p):
             return False
-        if self.findmy and p["trig"] not in ("findmy", "tracker"):
-            self.findmy.on_owntracks_point(mid, p)
+        if p["trig"] not in ("findmy", "tracker"):
+            if self.findmy:
+                self.findmy.on_owntracks_point(mid, p)
+            if not p["backfilled"] or p["tst"] >= (self._ot_seen.get(mid) or {}).get("tst", 0):
+                self._ot_seen[mid] = p
+            if mid in self._app_active:
+                self._app_stop(mid)   # OwnTracks is back: the app can rest again
         prev = self.last.get(mid)
         if prev is None or p["tst"] >= prev["tst"]:
             self.last[mid] = p
@@ -1167,6 +1322,8 @@ class FamilyLocator:
             "encrypted": bool(m.get("enc_on")) and self.is_owntracks(m),
             "source": self.source_of(m),
             "source_kind": m.get("source_kind") or "owntracks",
+            "app_backup": m.get("app_backup"),
+            "app_backup_active": mid in self._app_active,
             "findmy": self.findmy.info(mid) if self.findmy else None,
             "cfg_ver": m.get("cfg_ver", 1),
             **self.status(mid),

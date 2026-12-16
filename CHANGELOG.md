@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.8.5
+- **The Home Assistant app as OwnTracks' backup.** If someone also has the Home Assistant app on their phone, it can
+  fill in when OwnTracks goes quiet, so you don't lose them. OwnTracks stays the main source. After 15 minutes of
+  silence the app's location shows on the map, and once it shows them on the move (or OwnTracks doesn't answer),
+  Family Locator switches the app's GPS on: high accuracy mode on Android, and a fresh location every 5 minutes on
+  both. When OwnTracks is back, everything goes back to normal.
+- Turn it on in **⋮ → Phones → the person → Change source → Backup when OwnTracks goes quiet**. Phones shows
+  "Backup: Home Assistant app", or "filling in" while it's working.
+- See [docs/app-backup.md](docs/app-backup.md) for the phone settings the app needs on iPhone and Android.
+- **Turn all movement on and off from the person's page.** Tap **Show all movement** to see every saved point, and
+  **Trips only** to go back, without opening Settings. Thanks to @richsimpson for the idea (#74).
+- **Use your own address lookup server.** If you run your own Nominatim (or anything that answers like it), street
+  names and place searches can go through it instead of the public one. See
+  [docs/address-server.md](docs/address-server.md). Thanks to @Shuengr for the idea (#78).
+- **Dropdowns in Settings stay open** while you choose, instead of closing by themselves. Thanks to @lewisfab (#79).
+- **Alerts say what went wrong** when they can't be saved or deleted, instead of "[object Object]". Thanks to
+  @neilbrencode (#83, #84).
+
 ## 0.8.4
 - **"Location off" works for iPhones.** When OwnTracks on an iPhone reported that location was turned off, Family
   Locator didn't understand it and never showed **Location off**. Now it does, and it clears by itself as soon as a

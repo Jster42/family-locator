@@ -84,7 +84,8 @@ the coordinates they are asked about:
 | Trip lines that follow the roads, and the drive time home | OSRM (project-osrm.org, routing.openstreetmap.de) | The trip's points / the start and home coordinates |
 | "Are you OK?" and alert notifications | The Home Assistant app's push service (Google Firebase on Android, Apple on iPhone) | The notification text |
 
-Running your own copies of these services (a self-hosted Nominatim and OSRM) is on the wish list for a future version.
+You can use your own Nominatim server for street addresses, with no fallback to the public one: see
+[docs/address-server.md](docs/address-server.md). Using your own OSRM is on the wish list for a future version.
 
 The map library itself (MapLibre GL, BSD-3 licence) ships inside the integration and is served by your own Home
 Assistant, so no code is downloaded from a CDN when the map opens.

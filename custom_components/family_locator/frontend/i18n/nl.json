@@ -475,5 +475,7 @@
  "Version {v} is available": "Versie {v} is beschikbaar",
  "You have {a}, the latest version.": "Je hebt {a}, de nieuwste versie.",
  "Cancel Find My link": "Zoek mijn-link annuleren",
- "Couldn't copy it here. Press and hold the link above to copy it, or use Share.": "Kopiëren lukte hier niet. Houd de link hierboven ingedrukt om hem te kopiëren, of gebruik Delen."
+ "Couldn't copy it here. Press and hold the link above to copy it, or use Share.": "Kopiëren lukte hier niet. Houd de link hierboven ingedrukt om hem te kopiëren, of gebruik Delen.",
+ "Trips only": "Alleen ritten",
+ "Home Assistant answered with error 500. Check Settings → System → Logs for the reason.": "Home Assistant antwoordde met fout 500. Bekijk de reden bij Instellingen → Systeem → Logboeken."
 }

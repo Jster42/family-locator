@@ -10,7 +10,7 @@ import voluptuous as vol
 from homeassistant.components import websocket_api
 from homeassistant.core import HomeAssistant, callback
 
-from . import access
+from . import access, geocoder
 from .const import CONF_SPEEDING_MPH, DOMAIN, INVITE_HOURS, SOURCE_FINDMY, SOURCE_OWNTRACKS, WATCH_DEFAULT_MINUTES
 
 
@@ -22,8 +22,8 @@ def _fl(hass: HomeAssistant):
 def async_register_websocket(hass: HomeAssistant) -> None:
     for cmd in (
         ws_members, ws_track, ws_driving, ws_add, ws_update, ws_remove, ws_invite, ws_revoke, ws_watch,
-        ws_access_list, ws_access_set, ws_hidden_set, ws_things_set, ws_sources, ws_set_source, ws_findmy_link, ws_findmy_stop,
-        ws_settings_set, ws_places_set,
+        ws_access_list, ws_access_set, ws_hidden_set, ws_things_set, ws_sources, ws_set_source, ws_set_app_backup, ws_findmy_link, ws_findmy_stop,
+        ws_settings_set, ws_places_set, ws_geocode,
     ):
         websocket_api.async_register_command(hass, cmd)
 
@@ -55,6 +55,7 @@ def ws_members(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
         "things": fl.data.get("things", []),
         "places": fl.data.get("places", {}),
         "settings": {"speeding_mph": round(fl.speeding_mph)},
+        "own_geocoder": bool(fl.geocoder_url),  # the address itself stays here: it can hold a key
         "my_phones": fl.notify_services_for(connection.user.id if connection.user else None),
     })
 
@@ -83,6 +84,32 @@ async def ws_track(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None
         "more": more,
         "next_start": int(rows[-1][0]) + 1 if more else None,
     })
+
+
+@websocket_api.websocket_command({
+    vol.Required("type"): "family_locator/geocode",
+    vol.Optional("lat"): vol.All(vol.Coerce(float), vol.Range(-90, 90)),
+    vol.Optional("lon"): vol.All(vol.Coerce(float), vol.Range(-180, 180)),
+    vol.Optional("q"): vol.All(str, vol.Length(min=1, max=200)),
+})
+@websocket_api.async_response
+async def ws_geocode(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
+    """An address lookup through the family's own server, when an admin set one (geocoder.py)."""
+    fl = _fl(hass)
+    if fl is None:
+        return _not_ready(connection, msg)
+    if not (base := fl.geocoder_url):
+        return connection.send_error(msg["id"], "not_set", "No address server is set")
+    if "q" not in msg and not ("lat" in msg and "lon" in msg):
+        return connection.send_error(msg["id"], websocket_api.ERR_INVALID_FORMAT, "Send lat and lon, or q")
+    try:
+        if "q" in msg:
+            result: Any = await geocoder.search(hass, base, msg["q"], hass.config.country)
+        else:
+            result = await geocoder.reverse(hass, base, msg["lat"], msg["lon"])
+    except geocoder.GeocoderError as err:
+        return connection.send_error(msg["id"], "geocoder", str(err))
+    connection.send_result(msg["id"], {"result": result})
 
 
 TRACK_PAGE = 20000  # points per page of family_locator/track
@@ -313,7 +340,32 @@ def ws_sources(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
     m = fl.members[msg["member"]]
     connection.send_result(msg["id"], {
         "current": fl.source_of(m), "person": m.get("person"), "sources": fl.source_candidates(msg["member"]),
+        "app_backup": m.get("app_backup"), "app_backup_active": msg["member"] in fl._app_active,
     })
+
+
+# The Home Assistant app on their phone as OwnTracks' backup: fills in, and switches its GPS on, when OwnTracks goes quiet.
+@websocket_api.websocket_command({
+    vol.Required("type"): "family_locator/set_app_backup",
+    vol.Required("member"): str,
+    vol.Optional("tracker"): vol.Any(None, str),
+})
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_set_app_backup(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
+    fl = _fl(hass)
+    if fl is None:
+        return _not_ready(connection, msg)
+    mid, trk = msg["member"], msg.get("tracker")
+    if mid not in fl.members:
+        return connection.send_error(msg["id"], "not_found", "Unknown member")
+    if trk:
+        if not fl.is_owntracks(fl.members[mid]):
+            return connection.send_error(msg["id"], "not_owntracks", "A backup is only for people located by OwnTracks")
+        if trk not in {c["id"] for c in fl.app_backup_candidates(mid)}:
+            return connection.send_error(msg["id"], "bad_tracker", "That isn't this person's Home Assistant app")
+    await fl.async_set_app_backup(mid, trk)
+    connection.send_result(msg["id"], fl.member_info(mid))
 
 
 @websocket_api.websocket_command({

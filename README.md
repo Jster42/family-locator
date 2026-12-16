@@ -316,6 +316,12 @@ Each person also gets a `device_tracker.family_locator_<name>` entity (with stat
 
 Speeds and distances follow your Home Assistant unit system (**Settings → System → General**), so metric homes see km/h and km. Anyone can change that just for themselves in the card: **⋮ → Settings → Units**.
 
+### A backup for OwnTracks
+
+If someone also has the Home Assistant app, it can fill in whenever OwnTracks goes quiet, and switch its GPS on when
+they're on the move. **⋮ → Phones → the person → Change source → Backup when OwnTracks goes quiet.** See
+[docs/app-backup.md](docs/app-backup.md).
+
 ### Holiday decorations
 
 From December 1 to December 26 every year, the map gets Christmas lights, Santa hats, and a sleigh for whoever is
@@ -351,7 +357,7 @@ See the **[troubleshooting and setup guide](docs/troubleshooting.md)**. The most
 
 ## Map services used
 
-The map library (MapLibre) ships with the integration. The map uses free public services: Esri and OpenFreeMap map tiles, OpenStreetMap Nominatim for street names, and OSRM for road matching and drive times. They receive coordinates but no names. Please use them fairly. Details are in [SECURITY.md](SECURITY.md).
+The map library (MapLibre) ships with the integration. The map uses free public services: Esri and OpenFreeMap map tiles, OpenStreetMap Nominatim for street names, and OSRM for road matching and drive times. They receive coordinates but no names. Please use them fairly. Details are in [SECURITY.md](SECURITY.md). You can also [use your own address lookup server](docs/address-server.md).
 
 ## Credits
 

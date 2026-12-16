@@ -81,6 +81,8 @@ class MemberTracker(TrackerEntity):
             "connected": info["connected"],
             "motion": info.get("motion"),  # drive, drive_stopped, walk or stop (movement.py)
         }
+        if info.get("app_backup"):
+            attrs["backup"] = "home_assistant_app_active" if info.get("app_backup_active") else "home_assistant_app"
         if p:
             attrs["last_seen"] = datetime.fromtimestamp(p["tst"], timezone.utc).isoformat()
             if info.get("checked"):
