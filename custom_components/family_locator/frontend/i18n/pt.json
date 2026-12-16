@@ -482,5 +482,6 @@
  "{n} alert": "{n} alerta",
  "{n} alerts": "{n} alertas",
  "{n} place": "{n} local",
- "{n} places": "{n} locais"
+ "{n} places": "{n} locais",
+ "Since {time}": "Desde {time}"
 }

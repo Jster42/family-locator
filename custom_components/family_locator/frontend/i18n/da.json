@@ -482,5 +482,6 @@
  "{n} alert": "{n} alarm",
  "{n} alerts": "{n} alarmer",
  "{n} place": "{n} sted",
- "{n} places": "{n} steder"
+ "{n} places": "{n} steder",
+ "Since {time}": "Siden {time}"
 }

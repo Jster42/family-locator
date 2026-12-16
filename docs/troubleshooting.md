@@ -87,8 +87,11 @@ trips so far are kept.
   them. [dontkillmyapp.com](https://dontkillmyapp.com) shows the steps for each brand.
 - **iPhone:** don't swipe OwnTracks closed in the app switcher, keep **Background App Refresh** on, location set to
   **Always** with **Precise Location** on, and avoid Low Power Mode.
+- **Staying somewhere (0.8.7 and later):** their status stays at the place they're at, with the time they arrived, until
+  they move again. Only **Phones** shows that the phone is quiet, so "No signal" on the map means they were last heard
+  on the move.
 - **Parked for a long time:** Family Locator asks their Home Assistant app whether the phone is on. Without that
-  app on their phone, it waits 12 hours before saying "No signal".
+  app on their phone, it waits 12 hours before saying "No signal" in **Phones**.
 - **iPhone set up before 0.7.0:** send a new setup link once (Phones → New phone).
 - **iPhone with Find My set up as a backup:** they stay on the map through Find My, and get a reminder to reopen
   OwnTracks. See [iPhone Find My](#iphone-find-my).

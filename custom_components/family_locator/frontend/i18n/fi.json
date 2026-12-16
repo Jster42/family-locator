@@ -482,5 +482,6 @@
  "{n} alert": "{n} hälytys",
  "{n} alerts": "{n} hälytystä",
  "{n} place": "{n} paikka",
- "{n} places": "{n} paikkaa"
+ "{n} places": "{n} paikkaa",
+ "Since {time}": "Alkaen {time}"
 }

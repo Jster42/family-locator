@@ -1,4 +1,4 @@
-// Family Locator card v2.20.0  https://github.com/hurrell87/family-locator
+// Family Locator card v2.21.0  https://github.com/hurrell87/family-locator
 // custom:people-map-card -> live family map (Map / Satellite / 3D), trips, alerts, saved places, phones
 (() => {
   const ML_VER = '4.7.1';
@@ -18,8 +18,9 @@
   const GUIDE_URL = 'https://github.com/hurrell87/family-locator/blob/main/docs/troubleshooting.md';
   const ISSUES_URL = 'https://github.com/hurrell87/family-locator/issues';
   const RELEASES_URL = 'https://github.com/hurrell87/family-locator/releases';
-  const NEW_VERSION = '0.8.6';
+  const NEW_VERSION = '0.8.7';
   const NEW_IN = [
+    'Everyone shows when they arrived and how long they\u2019ve been there, like "Since 8:00 AM \u00b7 3 hr". It stays until they leave.',
     'Alerts and Saved places fold up into one line each, so there\u2019s less to scroll past. Tap one to open it.',
     'The Home Assistant app can back up OwnTracks: if OwnTracks goes quiet, the app fills in and switches its GPS on. Phones → Change source.',
     'Switch between all movement and trips only right on a person\u2019s page, without going to Settings.',
@@ -63,6 +64,7 @@
     ['Still "not allowed" after turning it on', 'Newer OwnTracks for iPhone (26.2.3 and later) turns Allow external configuration off again after an update. Check it is still on, also turn on Remote configuration if you see it, then open the setup link again.'],
   ];
   const FIXED = [
+    ['0.8.7', ['Someone staying at school, at home or at a friend\u2019s switched to No signal, and their arrival time started over.']],
     ['0.8.6', ['Someone with both OwnTracks and the Home Assistant app could show as Home in Home Assistant after they had left.']],
     ['0.8.5', ['Dropdowns in Settings closed by themselves before you could choose.', 'A failed alert showed "[object Object]" instead of the reason.']],
     ['0.8.4', ['"Location off" never showed for iPhones, even when OwnTracks reported it.']],
@@ -172,7 +174,7 @@
   let flHeld = {}, flHeldKey = '';
   const setFlHeld = (list) => {
     flHeld = {};
-    for (const m of list || []) if (m.held) flHeld[m.id] = { status: m.status, mode: m.mode, watching: m.watching, connected: m.connected, motion: m.motion };
+    for (const m of list || []) if (m.held) flHeld[m.id] = { status: m.status, mode: m.mode, watching: m.watching, connected: m.connected, motion: m.motion, since: null, quiet: null };
     flHeldKey = JSON.stringify(flHeld);
   };
   const setFlOwners = (o) => { flOwners = o; flOwnersKey = JSON.stringify(o); };
@@ -367,6 +369,10 @@
     if (m < 60) return tr('{n} min', { n: m });
     return tr('{n} hr', { n: Math.floor(m / 60) }) + (m % 60 ? ' ' + tr('{n} min', { n: m % 60 }) : '');
   };
+  // "8:00 AM", or "Mon 8:00 AM" when it wasn't today.
+  const sinceTime = (t) => (new Date(t).toDateString() === new Date().toDateString() ? '' : new Date(t).toLocaleDateString(LOC(), { weekday: 'short' }) + ' ') + fmtTime(t);
+  // A phone that's quiet while its owner stays somewhere is normal. Only worth a look after half a day.
+  const quietLong = (m) => !!m.quiet && Date.now() / 1000 - (m.checked || (m.last && m.last.tst) || 0) > 12 * 3600;
   const dayLabel = (t) => {
     const d = new Date(t), n = new Date();
     const sd = (x) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
@@ -1522,8 +1528,8 @@
         const first = esc(String(m.name || '').split(' ')[0]);
         const goPh = admin ? `<div><button class="btn small" data-act="help-goto" data-to="phones" data-id="${esc(m.id)}">${tr('Open Phones')}</button></div>` : '';
         if (m.status === 'waiting_for_phone') out.push(['bad', tr("{name}'s phone isn't connected yet", { name: first }), tr('Send them a setup link: Phones → {name} → New phone.', { name: first }) + goPh]);
-        else if (m.status === 'no_signal') out.push(['bad', tr('No signal from {name}', { name: first }), (m.platform === 'ios' ? tr("On their iPhone: don't swipe OwnTracks closed, keep Background App Refresh on, and Location set to Always with Precise on.") : tr('On their Android: Settings → Apps → OwnTracks → Battery → Unrestricted.')) + goPh]);
-        else if (m.status === 'phone_dead') out.push(['info', tr("{name}'s phone is off or the battery died", { name: first }), tr('It clears by itself once the phone is charged and on again.')]);
+        else if (m.status === 'no_signal' || (m.quiet === 'no_signal' && quietLong(m))) out.push(['bad', tr('No signal from {name}', { name: first }), (m.platform === 'ios' ? tr("On their iPhone: don't swipe OwnTracks closed, keep Background App Refresh on, and Location set to Always with Precise on.") : tr('On their Android: Settings → Apps → OwnTracks → Battery → Unrestricted.')) + goPh]);
+        else if (m.status === 'phone_dead' || m.quiet === 'phone_dead') out.push(['info', tr("{name}'s phone is off or the battery died", { name: first }), tr('It clears by itself once the phone is charged and on again.')]);
         else if (m.status === 'location_off') out.push(['bad', tr('{name} turned location off', { name: first }), tr('Ask them to turn Location back on for OwnTracks.')]);
         if (m.connected && m.platform === 'ios' && (m.source_kind || 'owntracks') === 'owntracks' && !(m.cfg_ver >= 2)) out.push(['info', tr("{name}'s iPhone can follow drives more closely", { name: first }), tr('Version 0.7.0 makes iPhones report about every 35 seconds while driving. Send them a new setup link once: Phones → {name} → New phone.', { name: first }) + goPh]);
         if (m.connected && m.encrypted === false && (m.source_kind || 'owntracks') === 'owntracks') out.push(['info', tr("{name}'s locations aren't end-to-end encrypted yet", { name: first }), tr('Send them a new setup link (Phones → {name} → New phone) to turn encryption on.', { name: first }) + goPh]);
@@ -3357,10 +3363,11 @@
       return this._persons.map((id) => {
         const s = h.states[id], a = s.attributes;
         const name = a.friendly_name || id;
-        const { status, cls, fls, has, trk, tState } = this._statusOf(id);
+        const { status, cls, fls, has, trk, tState, since } = this._statusOf(id);
         const ts = tState || s;
         const ageMin = (Date.now() - new Date(seenAt(ts)).getTime()) / 60000;
         const chips = [];
+        if (since) chips.push(`<span class="chip"><ha-icon icon="mdi:clock-outline"></ha-icon>${esc(tr('Since {time}', { time: sinceTime(since) }))} · ${fmtDur(Date.now() - since)}</span>`);
         const ms = tState ? speedMs(h, trk) : null;
         if (has && ms != null && ageMin < 15) {
           const mph = +ms * 2.23694;
@@ -3381,7 +3388,7 @@
           const ic = b >= 95 ? 'mdi:battery' : 'mdi:battery-' + Math.max(10, Math.round(b / 10) * 10);
           chips.push(`<span class="chip ${b <= 20 ? 'low' : ''}"><ha-icon icon="${ic}"></ha-icon>${b}%</span>`);
         }
-        if (has) chips.push(`<span class="chip dim"><ha-icon icon="mdi:update"></ha-icon>${fls ? tr('last seen {ago}', { ago: ago(seenAt(ts)) }) : ago(seenAt(ts))}</span>`);
+        if (has) chips.push(`<span class="chip dim"><ha-icon icon="mdi:update"></ha-icon>${fls || (tState && tState.attributes.quiet) ? tr('last seen {ago}', { ago: ago(seenAt(ts)) }) : ago(seenAt(ts))}</span>`);
         const rec = this._hist[id];
         if (rec && rec.ok) chips.push(`<span class="chip go"><ha-icon icon="mdi:routes"></ha-icon>${tn(rec.trips.length, '{n} trip', '{n} trips')} ›</span>`);
         // The Home Assistant app's own address, from whichever of the person's trackers has one (#20)
@@ -3427,12 +3434,14 @@
         if (now === 'drive' || now === 'walk') { status = tr(now === 'drive' ? 'Driving' : 'Walking'); moving = true; }
         else if (now === 'stop') status = this._placeHere(id) || tr('Stopped');
         else if (liveTrip) { status = this._moveLabel(id, liveTrip, true); moving = true; }
-        else status = this._placeHere(id) || status;
+        else status = this._placeHere(id) || (tState && tState.attributes.since ? tr('Stopped') : status);
       }
       let cls = !has && s.state !== 'home' && s.state !== 'not_home' ? 'off' : s.state === 'home' ? 'home' : s.state === 'not_home' ? 'away' : 'zone';
       if (fls) cls = 'off';
       else if (moving) cls = 'drive';
-      return { status, cls, fls, has, moving, mph, trk, tState };
+      // When they arrived, from Family Locator: it doesn't start over when the phone goes quiet or Home Assistant restarts.
+      const at = !fls && !moving && tState && tState.attributes.since;
+      return { status, cls, fls, has, moving, mph, trk, tState, since: at ? new Date(at).getTime() : null };
     }
 
     _placeHere(id) {
@@ -3448,13 +3457,13 @@
       const st = this._statusOf(id);
       if (st.cls === 'off') return st.status;
       if (st.moving) return st.status + (st.mph != null && st.mph >= 1 ? ` · ${spd(st.mph)} ${spdU()}` : '');
-      const since = s.last_changed || s.last_updated;
+      const since = st.since || s.last_changed || s.last_updated;
       return st.status + (since ? ' · ' + short(Date.now() - new Date(since).getTime()) : '');
     }
 
     _phonesHtml() {
       const lbl = { live: tr('Live'), online: tr('Online'), stationary: tr('Online'), no_signal: tr('No signal'), phone_dead: tr('Phone off'), location_off: tr('Location off'), waiting_for_phone: tr('Not connected yet') };
-      const ok = (m) => ['live', 'online', 'stationary'].includes(m.status);
+      const ok = (m) => ['live', 'online', 'stationary'].includes(m.status) && !quietLong(m);
       const list = this._fl || [];
       const open = !!this._phonesOpen;
       // Collapsed: one line with a summary. Tap to open the list.
@@ -3467,7 +3476,7 @@
         const seen = m.last ? ago(m.last.tst * 1000) : '';
         const kind = m.source_kind || 'owntracks', ot = kind === 'owntracks';
         const fmi = m.findmy || null;
-        const st = (m.status === 'waiting_for_phone' && !ot ? tr(kind === 'findmy' ? 'Waiting for Find My' : 'Waiting for tracker') : (lbl[m.status] || m.status))
+        const st = (m.status === 'waiting_for_phone' && !ot ? tr(kind === 'findmy' ? 'Waiting for Find My' : 'Waiting for tracker') : (lbl[m.quiet || m.status] || m.status))
           + (ot && m.invite_pending && !m.connected ? ' · ' + tr('link sent') : '')
           + (fmi && fmi.backup_active ? ' · ' + tr('via Find My') : '')
           + (fmi && fmi.state === 'reauth' ? ' · ' + tr('Find My sign-in expired') : '');

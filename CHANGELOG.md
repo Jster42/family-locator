@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.8.7
+- **No more "No signal" while someone is just staying put.** A phone that isn't moving has nothing to report, so after
+  a while people at school, at home or at a friend's house switched to **No signal**. Now they keep the status they
+  had when they got there until they're seen moving again.
+- **The arrival time no longer starts over.** "At School since 8:00 AM" stays 8:00 AM all day. Walking around the
+  building or yard, a GPS jump, a quiet phone or a Home Assistant restart doesn't change it. It works away from saved
+  places too.
+- **See how long they've been there.** The People list shows "Since 8:00 AM · 3 hr", and the pins count from when they
+  arrived.
+- You can still tell when a phone is quiet: the People list says "last seen 2 hr ago", and **Phones** shows
+  **No signal** or **Phone off**, marked as needing attention after 12 hours.
+- **No signal** still shows when someone was last heard driving. **Location off** still shows right away.
+- If you have an automation that waits for a tracker's `status` to become `no_signal` or `phone_dead`: while someone is
+  staying somewhere, that is now in the new `quiet` attribute. The new `since` attribute has their arrival time.
+
 ## 0.8.6
 - **Less scrolling.** Alerts and Saved places are now one line each under the People list, like Phones. Tap one to
   open it. Family Locator remembers what you leave open.

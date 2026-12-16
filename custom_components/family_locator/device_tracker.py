@@ -87,6 +87,10 @@ class MemberTracker(TrackerEntity):
         }
         if info.get("app_backup"):
             attrs["backup"] = "home_assistant_app_active" if info.get("app_backup_active") else "home_assistant_app"
+        if info.get("since"):  # when they arrived where they are now (stay.py)
+            attrs["since"] = datetime.fromtimestamp(info["since"], timezone.utc).isoformat()
+        if info.get("quiet"):  # no_signal or phone_dead, while the status stays at the place they're at
+            attrs["quiet"] = info["quiet"]
         if p:
             attrs["last_seen"] = datetime.fromtimestamp(p["tst"], timezone.utc).isoformat()
             if info.get("checked"):

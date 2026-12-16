@@ -69,5 +69,5 @@ Their row in **Phones** shows where their location comes from, so it's always cl
 
 ## When it stops working
 
-If someone on Google Maps shows **No signal** for hours, Google has most likely signed Home Assistant out. Repeat
+If someone on Google Maps shows **No signal** under **Phones** for hours, Google has most likely signed Home Assistant out. Repeat
 steps 4 and 5 to make a fresh cookies file, then restart Home Assistant.
