@@ -90,6 +90,15 @@
     if (v) r = r.replace(/\{(\w+)\}/g, (m, k) => (v[k] != null ? v[k] : m));
     return r;
   };
+  // What went wrong, in words. hass.callApi fails with { error, status_code, body } (body is Home Assistant's JSON
+  // or the page's text), callWS with { code, message }. Never shows an object as "[object Object]".
+  const txt = (v) => (typeof v === 'string' && v.trim() ? v.trim() : '');
+  const errText = (e) => txt(e && e.body && e.body.message) || txt(e && e.message) || txt(e && e.error) || txt(e) || tr('Something went wrong.');
+  // Saving or deleting an alert rewrites automations.yaml. When that fails inside Home Assistant the answer is a bare
+  // 500 and the reason is only in its log, so say where to look.
+  const alertErr = (e) => (e && e.status_code === 500 && !txt(e.body && e.body.message) && !txt(e.message)
+    ? tr('Home Assistant answered with error 500. Check Settings → System → Logs for the reason.')
+    : errText(e));
   // English for 1, the plural phrase otherwise (good enough for the languages we ship).
   const tn = (n, one, many, v) => tr(n === 1 ? one : many, Object.assign({ n }, v || {}));
   const pickLang = (want) => {
@@ -3068,7 +3077,7 @@
           this._showForm();
         } catch (e) {
           f.saving = false;
-          f.err = tr("Couldn't save the alert: {err}", { err: ((e && e.body && e.body.message) || (e && e.message) || e) });
+          f.err = tr("Couldn't save the alert: {err}", { err: alertErr(e) });
           this._showForm();
         }
         return;
@@ -3123,7 +3132,7 @@
         }
         const rule = { ...m, subs };
         delete rule.notify;
-        try { await this._saveRule(el.dataset.id, rule); } catch (e) { this._flash = tr("Couldn't update that alert: {err}", { err: ((e && e.message) || e) }); }
+        try { await this._saveRule(el.dataset.id, rule); } catch (e) { this._flashNow(tr("Couldn't update that alert: {err}", { err: alertErr(e) })); }
         this._sig = '';
         return this._update();
       }
@@ -3179,7 +3188,10 @@
             const item = list.find((z) => 'zone.' + z.id === id) || list.find((z) => z.name === name);
             if (item) await h.callWS({ type: 'zone/delete', zone_id: item.id });
           }
-        } catch (e) { /* leave it; the list refreshes from Home Assistant */ }
+        } catch (e) {
+          // A place that didn't delete stays listed. An alert says why.
+          if (act === 'rule-del') this._flashNow(tr("That didn't work: {err}", { err: alertErr(e) }));
+        }
         this._sig = '';
         return this._update();
       }
@@ -3201,6 +3213,21 @@
       this._renderSideInner(side);
       this._placeHours();
       if (openD.size) side.querySelectorAll('details > summary').forEach((x) => { if (openD.has(x.textContent)) x.parentElement.open = true; });
+      // Only once this message is on screen: another panel (Settings, Help) may be open when the alert fails.
+      const msg = this._flashScroll && side.querySelector('.flashmsg');
+      if (msg) {
+        this._flashScroll = false;
+        msg.scrollIntoView({ block: 'nearest' });
+      }
+    }
+
+    // A message under the People list, with its own 10 s even if another one was showing. It's scrolled into view
+    // once, because on a phone the alert that was tapped can be far below it.
+    _flashNow(msg) {
+      clearTimeout(this._flashT);
+      this._flashT = null;
+      this._flash = msg;
+      this._flashScroll = true;
     }
 
     _renderSideInner(side) {
@@ -3214,7 +3241,7 @@
         if (this._flash && !this._flashT) this._flashT = setTimeout(() => { this._flash = null; this._flashT = null; this._sig = ''; this._update(); }, 10000);
         const greet = this._holidayOn() ? `<div class="xmasline">🎄 <span>${tr('Happy Holidays from Family Locator!')}</span><button class="lnk" data-act="holiday-off">${tr('Turn off')}</button></div>` : '';
         side.innerHTML = this._updateBanner() + greet + `<div class="sec people-heading">${tr('People')}</div>${this._peopleHtml()}${admin ? this._hiddenHtml() : ''}`
-          + (this._flash ? `<div class="msg">${esc(this._flash)}</div>` : '')
+          + (this._flash ? `<div class="msg flashmsg">${esc(this._flash)}</div>` : '')
           + (admin ? `<div class="sech"><div class="sec">${tr('My alerts')}</div><button class="btn small ghost" data-act="new-alert">${tr('+ New alert')}</button></div>${this._rulesHtml('mine')}` : '')
           + (admin && this._rulesHtml('others') ? `<div class="sec">${tr("Other parents' alerts")}</div>${this._rulesHtml('others')}<div class="hint">${tr('Tap “Get these too” to also get an alert on your phone. You can stop any time.')}</div>` : '')
           + `<div class="sech"><div class="sec">${tr('Saved places')}</div>${admin ? `<button class="btn small ghost" data-act="new-place">${tr('+ Add place')}</button>` : ''}</div>${this._placesHtml()}`
