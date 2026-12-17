@@ -103,7 +103,7 @@ async def exchange_pairing(hass, code):
     token = data.get("tunnel_token", "")
     if not re.fullmatch(r"ha-[a-f0-9]{24}", installation) or not re.fullmatch(r"[a-f0-9]{64}", token):
         raise ValueError("Invalid pairing response")
-    return {CONF_RELAY_ENABLED: True, CONF_RELAY_ID: installation, CONF_RELAY_TOKEN: token, CONF_PUBLIC_URL: "https://trailvyu.com"}
+    return {CONF_RELAY_ENABLED: True, CONF_RELAY_ID: installation, CONF_RELAY_TOKEN: token}
 
 async def register_household(hass, data):
     identity = await setup_identity(hass)
@@ -126,7 +126,7 @@ async def register_household(hass, data):
     token = result.get("tunnel_token", "")
     if not re.fullmatch(r"ha-[a-f0-9]{24}", installation) or not re.fullmatch(r"[a-f0-9]{64}", token):
         raise ValueError("Invalid registration response")
-    return {CONF_RELAY_ENABLED: True, CONF_RELAY_ID: installation, CONF_RELAY_TOKEN: token, CONF_PUBLIC_URL: "https://trailvyu.com"}
+    return {CONF_RELAY_ENABLED: True, CONF_RELAY_ID: installation, CONF_RELAY_TOKEN: token}
 
 
 def household_schema(user_input=None):
@@ -245,7 +245,7 @@ class FamilyLocatorOptions(OptionsFlow):
             try:
                 if not code and current.get(CONF_RELAY_ID) and current.get(CONF_RELAY_TOKEN):
                     # Preserve an existing manual installation rather than allocate another one.
-                    settings = {CONF_RELAY_ENABLED: True, CONF_PUBLIC_URL: "https://trailvyu.com"}
+                    settings = {CONF_RELAY_ENABLED: True}
                 elif code and current.get(CONF_RELAY_ID) and current.get(CONF_RELAY_TOKEN):
                     errors["base"] = "already_linked"
                     settings = {}

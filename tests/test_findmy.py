@@ -282,3 +282,12 @@ async def test_owntracks_link_offers_find_my_step(hass, apple):
     page = await fl._handle_invite_hook(hass, f"fljoin_{plain['token']}",
                                         type("R", (), {"headers": {"User-Agent": "iPhone", "Accept-Language": "en"}})())
     assert "Set up Find My backup" not in page.text
+
+
+async def test_findmy_direct_url_with_relay_enabled(hass, apple):
+    fl = await _setup(hass)
+    hass.config_entries.async_update_entry(fl.entry, data={**fl.entry.data, "relay_enabled": True, "public_url": "https://trailvyu.com"})
+    await fl.async_add_member("Alexa")
+    link = await fl.findmy.async_create_link("alexa", "backup")
+    assert link["url"].startswith("https://family.example.com/api/webhook/flfm_")
+    assert "trailvyu.com" not in link["url"]

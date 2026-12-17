@@ -97,14 +97,15 @@ class FindMyService:
     # ---------- links ----------
     async def async_create_link(self, mid: str, mode: str, hours: int = LINK_HOURS) -> dict[str, Any]:
         """A setup link for just the Find My step. mode: backup (OwnTracks stays) or only."""
-        for token, link in list(self.links.items()):
-            if link["member"] == mid:
-                await self._drop(token)
         token = secrets.token_urlsafe(18)
+        url = await self.fl.async_public_url(_hook(token))
+        for old_token, link in list(self.links.items()):
+            if link["member"] == mid:
+                await self._drop(old_token)
         self.links[token] = {"member": mid, "mode": mode, "expires": int(time.time() + hours * 3600), "used": False, "tries": 0}
         self._register(token)
         await self.fl.async_save()
-        return {"token": token, "url": await self.fl.async_public_url(_hook(token)),
+        return {"token": token, "url": url,
                 "expires": self.links[token]["expires"], "member": mid}
 
     async def async_link_url(self, token: str) -> str:

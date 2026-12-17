@@ -1,8 +1,8 @@
-// Family Locator card v2.20.0  https://github.com/hurrell87/family-locator
+// Family Locator card v2.20.1  https://github.com/hurrell87/family-locator
 // custom:people-map-card -> live family map (Map / Satellite / 3D), trips, alerts, saved places, phones
 (() => {
   const ML_VER = '4.7.1';
-  const CARD_VER = '2.14.1';
+  const CARD_VER = '2.20.1';
   // Served by the integration itself (no CDN): works without internet access to unpkg and can't be swapped out.
   const ML_JS = `/family_locator_static/maplibre-gl.js?v=${ML_VER}`;
   const ML_CSS = `/family_locator_static/maplibre-gl.css?v=${ML_VER}`;
@@ -2902,7 +2902,7 @@
         try {
           const r = await h.callWS({ type: 'family_locator/findmy_link', member: m.id, mode: el.dataset.mode || 'backup' });
           this._flAt = 0;
-          this._form = { kind: 'fmlink', name: m.name, url: r.url, expires: r.expires };
+          this._form = { kind: 'fmlink', name: m.name, url: r.url, expires: r.expires, fmUrl: r.findmy_url };
         } catch (e) { this._flash = tr("Couldn't create the link: {err}", { err: ((e && e.message) || e) }); }
         return this._showForm();
       }
@@ -2973,7 +2973,7 @@
             const r = await h.callWS({ type: 'family_locator/add', name: f.name, kid: f.kid2, person: f.person, source: 'findmy' });
             if (f.person) await this._flLinkPerson(f.person, this._flTrkOf(r.member.id), true);
             this._flAt = 0;
-            this._form = { kind: 'fmlink', name: r.member.name, url: r.invite.url, expires: r.invite.expires };
+            this._form = { kind: 'fmlink', name: r.member.name, url: r.invite.url, expires: r.invite.expires, fmUrl: r.invite.findmy_url };
             return this._showForm();
           } else if (f.mode === 'set' && f.src === 'findmy' && !f.ready) {
             // Find My isn't set up for them yet: they sign in on a link, and it switches once they're done.
@@ -3082,14 +3082,18 @@
         this._sig = '';
         return this._update();
       }
-      if (act === 'fl-copy' && f) {
-        f.copied = await copyText(f.url);
+      if (['fl-copy','fm-copy','fl-share','fm-share'].includes(act) && f) {
+        const url = act.startsWith('fm-') ? f.fmUrl : f.url;
+        if (!url) return;
+        if (act.endsWith('share') && typeof navigator.share === 'function') {
+          try {
+            await navigator.share({ title: tr('Join Family Locator'), url });
+            return;
+          } catch (e) { if (e && e.name === 'AbortError') return; }
+        }
+        f.copied = await copyText(url);
         f.copyFailed = !f.copied;
         return this._showForm();
-      }
-      if (act === 'fl-share' && f) {
-        try { await navigator.share({ title: tr('Join Family Locator'), text: tr('Hi {name}! Tap this link on your phone to join our Family Locator:', { name: f.name.split(' ')[0] }), url: f.url }); } catch (e) { /* cancelled */ }
-        return;
       }
       if (act === 'place-edit') {
         const z = el.dataset.id, a = (h.states[z] || {}).attributes || {};
@@ -3698,7 +3702,7 @@
         <div class="sub">${tr("Send this to {name}'s iPhone. They open it and sign in to their own Apple Account; you never see their password. It works once and expires {when}.", { name: esc(first), when: esc(exp) })}</div>
         <input class="in" readonly value="${esc(f.url)}">
         ${f.copied ? `<div class="sub">${tr('Copied.')}</div>` : f.copyFailed ? `<div class="msg">${tr("Couldn't copy it here. Press and hold the link above to copy it, or use Share.")}</div>` : ''}
-        <div class="row">${navigator.share ? `<button class="btn" data-act="fl-share">${tr('Share…')}</button>` : ''}<button class="btn ghost" data-act="fl-copy">${tr('Copy link')}</button></div>
+        <div class="row"><button class="btn" data-act="fl-share"><ha-icon icon="mdi:share-variant"></ha-icon> ${tr('Share…')}</button><button class="btn ghost" data-act="fl-copy">${tr('Copy link')}</button></div>
         <div class="row"><button class="btn ghost" data-act="cancel">${tr('Done')}</button></div>
       </div>`;
     }
@@ -3782,7 +3786,8 @@
         <div class="sub">${tr("Send this to {name}'s phone. They open it, install OwnTracks, and tap Connect. It works once and expires {when}.", { name: esc(first), when: esc(exp) })}</div>
         <input class="in" readonly value="${esc(f.url)}">
         ${f.copied ? `<div class="sub">${tr('Copied.')}</div>` : f.copyFailed ? `<div class="msg">${tr("Couldn't copy it here. Press and hold the link above to copy it, or use Share.")}</div>` : ''}
-        <div class="row">${navigator.share ? `<button class="btn" data-act="fl-share">${tr('Share…')}</button>` : ''}<button class="btn ghost" data-act="fl-copy">${tr('Copy link')}</button></div>
+        <div class="row"><button class="btn" data-act="fl-share"><ha-icon icon="mdi:share-variant"></ha-icon> ${tr('Share…')}</button><button class="btn ghost" data-act="fl-copy">${tr('Copy link')}</button></div>
+        ${f.fmUrl ? `<div class="sub">Find My backup — share this separate direct Home Assistant link. The phone must be able to reach that HTTPS address.</div><input class="in" readonly value="${esc(f.fmUrl)}"><div class="row"><button class="btn" data-act="fm-share"><ha-icon icon="mdi:share-variant"></ha-icon> Share Find My…</button><button class="btn ghost" data-act="fm-copy">Copy Find My link</button></div>` : ''}
         <div class="row"><button class="btn ghost" data-act="cancel">${tr('Done')}</button></div>
       </div>`;
     }

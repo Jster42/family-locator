@@ -517,6 +517,8 @@ class FamilyLocator:
     async def async_public_url(self, webhook_id: str) -> str:
         """Public URL for a webhook: the address set in Family Locator's options first (#59), then a
         Nabu Casa cloudhook, then Home Assistant's external URL."""
+        if webhook_id.startswith("flfm_"):
+            return await self.async_findmy_url(webhook_id)
         if self.public_url:
             return f"{self.public_url}{webhook.async_generate_path(webhook_id)}"
         try:
@@ -528,6 +530,32 @@ class FamilyLocator:
             _LOGGER.debug("Cloudhook not available, using external URL", exc_info=True)
         base = get_url(self.hass, allow_internal=False, allow_ip=False, prefer_external=True)
         return f"{base}{webhook.async_generate_path(webhook_id)}"
+
+    async def async_findmy_url(self, webhook_id: str) -> str:
+        """Never expose Apple enrollment through TrailVyu. Prefer direct HTTPS, otherwise local HA."""
+        from .trailvyu_relay import RELAY_ORIGIN
+        from homeassistant.exceptions import HomeAssistantError
+        from urllib.parse import urlsplit
+        settings = {**self.entry.data, **self.entry.options}
+        path = webhook.async_generate_path(webhook_id)
+        def direct(base):
+            if not base:
+                return False
+            parsed = urlsplit(base)
+            return parsed.scheme == "https" and parsed.hostname not in (None, "trailvyu.com", "www.trailvyu.com")
+        configured = settings.get(CONF_PUBLIC_URL)
+        if direct(configured):
+            return configured.rstrip("/") + path
+        # A direct HA URL may be external or LAN-only, but Apple credentials require HTTPS.
+        for external in (True, False):
+            try:
+                base = get_url(self.hass, allow_internal=not external, allow_external=external,
+                               allow_cloud=False, require_ssl=True, prefer_external=external)
+            except NoURLAvailableError:
+                continue
+            if direct(base):
+                return base.rstrip("/") + path
+        raise HomeAssistantError("Find My needs a direct HTTPS Home Assistant address, reachable by the phone (local Wi-Fi or your own remote access). Configure one in Home Assistant or Family Locator. Apple sign-in is never sent through TrailVyu.")
 
     @property
     def public_url(self) -> str | None:
@@ -873,13 +901,14 @@ class FamilyLocator:
 
     async def async_create_invite(self, mid: str, hours: int = INVITE_HOURS, findmy_backup: bool = False) -> dict[str, Any]:
         """New one-time setup link. Re-inviting also rotates the phone's secret."""
-        if getattr(self, "relay_client", None) and findmy_backup:
-            from homeassistant.exceptions import HomeAssistantError
-            raise HomeAssistantError("Find My credential enrollment is not supported through TrailVyu relay.")
         if getattr(self, "relay_client", None) and not self.relay_client.connected:
             from homeassistant.exceptions import HomeAssistantError
             raise HomeAssistantError("TrailVyu relay is offline. Retry after it connects.")
         m = self.members[mid]
+        fm_link = None
+        if findmy_backup and self.findmy:
+            # Check direct enrollment before rotating an existing OwnTracks key.
+            fm_link = await self.findmy.async_create_link(mid, "backup", hours)
         for token, inv in list(self.data["invites"].items()):
             if inv["member"] == mid:
                 await self._drop_invite(token)
@@ -897,9 +926,8 @@ class FamilyLocator:
         m["enc_on"] = False
         token = secrets.token_urlsafe(18)
         inv = {"member": mid, "created": int(time.time()), "expires": int(time.time() + hours * 3600), "used": False}
-        if findmy_backup and self.findmy:
-            # Step 4 of their page: sign in to Find My themselves, as a backup for OwnTracks.
-            inv["fm"] = (await self.findmy.async_create_link(mid, "backup", hours))["token"]
+        if fm_link:
+            inv["fm"] = fm_link["token"]
         self.data["invites"][token] = inv
         self._register_invite_hook(token)
         await self._save()
@@ -907,7 +935,7 @@ class FamilyLocator:
             await self.relay_client.wait_for_hook(_invite_hook_id(token))
             await self.relay_client.wait_for_hook(m["webhook_id"])
         url = await self.async_public_url(_invite_hook_id(token))
-        return {"token": token, "url": f"{url}#k={m['enc_key']}", "expires": inv["expires"], "member": mid}
+        return {"token": token, "url": f"{url}#k={m['enc_key']}", "expires": inv["expires"], "member": mid, "findmy_url": fm_link["url"] if fm_link else None}
 
     async def async_revoke_invites(self, mid: str) -> None:
         for token, inv in list(self.data["invites"].items()):
@@ -951,7 +979,8 @@ class FamilyLocator:
         # The page adds the encryption key from the link's #fragment before building its own link.
         link = "owntracks:///config?inline=" + quote(base64.b64encode(raw).decode(), safe="")
         fm_url = None
-        if inv.get("fm") and self.findmy and inv["fm"] in self.findmy.links:
+        # Do not send even the Apple enrollment capability link to the relay.
+        if self.public_url != "https://trailvyu.com" and inv.get("fm") and self.findmy and inv["fm"] in self.findmy.links:
             fm_url = await self.findmy.async_link_url(inv["fm"])
         return web.Response(text=render_page(m, link, ua, cfg, lang, fm_url), content_type="text/html")
 

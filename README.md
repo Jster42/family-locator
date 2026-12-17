@@ -428,3 +428,6 @@ re-centering. Individual and trip views are unaffected.
 type: custom:people-map-card
 auto_zoom: true
 ```
+
+## Direct Find My enrollment and sharing (0.11.4)
+Apple sign-in links never use TrailVyu; use a direct HTTPS HA address in HA network settings or Family Locator advanced settings. The recipient must reach that address (LAN or independently configured remote access). If no HTTPS address exists, enrollment fails with instructions instead of exposing credentials. OwnTracks keeps its relay URL and encryption fragment. Combined setup returns a separate Find My link to the admin; it is not embedded in the relayed OwnTracks page. Both links offer native Share where supported, otherwise copy fallback. No relay update required.
