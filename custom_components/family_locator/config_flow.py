@@ -217,7 +217,27 @@ class FamilyLocatorConfigFlow(ConfigFlow, domain=DOMAIN):
 class FamilyLocatorOptions(OptionsFlow):
     async def async_step_init(self, user_input=None):
         return self.async_show_menu(
-            step_id="init", menu_options=["relay_setup", "relay_recover", "settings"],
+            step_id="init", menu_options=["relay_setup", "relay_recover", "direct_access", "settings"],
+        )
+
+    async def async_step_direct_access(self, user_input=None):
+        current = {**self.config_entry.data, **self.config_entry.options}
+        errors = {}
+        if user_input is not None:
+            raw = str(user_input.get(CONF_PUBLIC_URL) or "").strip()
+            url = clean_public_url(raw) if raw else None
+            if raw and (not url or url in ("https://trailvyu.com", "https://www.trailvyu.com")):
+                errors[CONF_PUBLIC_URL] = "bad_url"
+            elif not remote_access(self.hass, url):
+                errors["base"] = "no_connection"
+            else:
+                return self.async_create_entry(data={**current, CONF_RELAY_ENABLED: False, CONF_PUBLIC_URL: url or ""})
+        saved = current.get(CONF_PUBLIC_URL, "")
+        return self.async_show_form(
+            step_id="direct_access",
+            data_schema=vol.Schema({vol.Optional(CONF_PUBLIC_URL, description={"suggested_value": saved if saved not in ("https://trailvyu.com", "https://www.trailvyu.com") else ""}): str}),
+            errors=errors,
+            description_placeholders={"example": EXAMPLE_URL},
         )
 
     async def async_step_relay_setup(self, user_input=None):
@@ -286,25 +306,8 @@ class FamilyLocatorOptions(OptionsFlow):
             else:
                 user_input = {**user_input, CONF_GEOCODER_URL: ""}  # empty: the public OpenStreetMap lookup
             previous = {**self.config_entry.data, **self.config_entry.options}
-            pairing = str(user_input.pop(CONF_PAIRING_CODE, '') or '').strip().lower()
-            if pairing and previous.get(CONF_RELAY_ID) and previous.get(CONF_RELAY_TOKEN):
-                errors[CONF_PAIRING_CODE] = "already_linked"
-            if pairing and not errors:
-                try:
-                    user_input.update(await exchange_pairing(self.hass, pairing))
-                except (aiohttp.ClientError, TimeoutError, ValueError, TypeError, OSError):
-                    errors[CONF_PAIRING_CODE] = 'bad_pairing'
-            installation = str(user_input.get(CONF_RELAY_ID) or previous.get(CONF_RELAY_ID, "")).strip()
-            token = str(user_input.get(CONF_RELAY_TOKEN) or previous.get(CONF_RELAY_TOKEN, "")).strip()
-            if user_input.get(CONF_RELAY_ENABLED):
-                if not re.fullmatch(r"ha-[a-f0-9]{24}", installation):
-                    errors[CONF_RELAY_ID] = "bad_relay_id"
-                if not re.fullmatch(r"[a-f0-9]{64}", token):
-                    errors[CONF_RELAY_TOKEN] = "bad_relay_token"
-            user_input[CONF_RELAY_ID] = installation
-            user_input[CONF_RELAY_TOKEN] = token
             if not errors:
-                return self.async_create_entry(data=user_input)
+                return self.async_create_entry(data={**previous, **user_input})
         o = {**self.config_entry.data, **self.config_entry.options}
         return self.async_show_form(
             step_id="settings",
@@ -316,10 +319,6 @@ class FamilyLocatorOptions(OptionsFlow):
                 vol.Required(CONF_CRASH_CHECK, default=o.get(CONF_CRASH_CHECK, DEFAULT_CRASH_CHECK)): bool,
                 vol.Required(CONF_SPEEDING_MPH, default=o.get(CONF_SPEEDING_MPH, DEFAULT_SPEEDING_MPH)):
                     vol.All(vol.Coerce(int), vol.Range(min=30, max=120)),
-                vol.Optional(CONF_PAIRING_CODE): TextSelector(TextSelectorConfig(type=TextSelectorType.PASSWORD)),
-                vol.Required(CONF_RELAY_ENABLED, default=o.get(CONF_RELAY_ENABLED, False)): bool,
-                vol.Optional(CONF_RELAY_ID, description={"suggested_value": (user_input or o).get(CONF_RELAY_ID, "")}): str,
-                vol.Optional(CONF_RELAY_TOKEN): TextSelector(TextSelectorConfig(type=TextSelectorType.PASSWORD)),
                 vol.Optional(CONF_PUBLIC_URL, description={"suggested_value": o.get(CONF_PUBLIC_URL, self.config_entry.data.get(CONF_PUBLIC_URL, ""))}): str,
                 vol.Optional(CONF_GEOCODER_URL, description={"suggested_value": (user_input or o).get(CONF_GEOCODER_URL, "")}): str,
             }),

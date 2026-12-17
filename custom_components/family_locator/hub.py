@@ -555,7 +555,7 @@ class FamilyLocator:
                 continue
             if direct(base):
                 return base.rstrip("/") + path
-        raise HomeAssistantError("Find My needs a direct HTTPS Home Assistant address, reachable by the phone (local Wi-Fi or your own remote access). Configure one in Home Assistant or Family Locator. Apple sign-in is never sent through TrailVyu.")
+        raise HomeAssistantError("Find My needs a direct HTTPS Home Assistant address, reachable by the phone (local Wi-Fi or your own remote access). Configure one in Home Assistant or Family Locator. Apple sign-in requires a direct connection to your Home Assistant.")
 
     @property
     def public_url(self) -> str | None:
@@ -903,7 +903,7 @@ class FamilyLocator:
         """New one-time setup link. Re-inviting also rotates the phone's secret."""
         if getattr(self, "relay_client", None) and not self.relay_client.connected:
             from homeassistant.exceptions import HomeAssistantError
-            raise HomeAssistantError("TrailVyu relay is offline. Retry after it connects.")
+            raise HomeAssistantError("Family Locator connection is temporarily unavailable. Please try again.")
         m = self.members[mid]
         fm_link = None
         if findmy_backup and self.findmy:

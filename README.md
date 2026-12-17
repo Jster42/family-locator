@@ -1,36 +1,16 @@
-## Open household registration (0.11.3)
-
-Requires relay-webapp 0.9.0 or later. Create a TrailVyu household from HA with name, email and password only. No administrator invitation is required. Existing relay credentials and direct remote access are preserved. The relay admin can review inactive households and remove accounts explicitly.
-
-## Direct household registration (0.11.2)
-
-Requires relay-webapp 0.8.2. Choose Set up TrailVyu relay in initial setup or Configure. Enter household name, email, password and administrator invitation directly in HA. The API creates and pairs the household atomically; HA saves only relay configuration, not the account password or invitation. Retrying with the same private identity reuses the installation. Existing manually configured installations are directed to recovery to avoid duplicate registrations. Existing household sign-in/pairing still uses the browser portal. No unrestricted signup.
-
-## Existing integration setup (0.11.1)
-
-Open Family Locator Configure to choose Set up TrailVyu relay, Connect or recover existing relay, or Tracking and advanced connection settings. Existing relay credentials are preserved; a new pairing code is not accepted when saved credentials already exist, to avoid duplicate installations. Household account creation remains in the browser portal. No migration of older manual installations into household accounts yet.
-
-## Initial setup wizard (0.11.0)
-
-Requires relay-webapp 0.8.1 for retry-safe identity. When adding Family Locator, choose new TrailVyu household, existing household/recovery, or direct remote access. Household account creation and sign-in stay in the browser portal; enter its one-time code during HA setup. A random UID and secret are persisted privately in `.storage/family_locator.relay_identity` before pairing. Retry or recover the same installation with a blank code after successful identity binding, including after config-entry removal if storage remains. Keep this file and HA backups private. Do not clone it to a second live HA. Existing manual installations are preserved and not automatically claimed; no unrestricted public signup. Existing configuration options remain available.
-
-## Household pairing (0.10.0)
-
-With relay-webapp 0.8.0, create a household account at https://trailvyu.com/relay/account using an administrator-issued registration invitation. Select Connect Home Assistant, then paste the one-time pairing code in Settings → Devices & services → Family Locator → Configure. Submitting automatically enables relay and obtains the installation credentials. No manual token entry required. Existing installations can continue with their current credentials. Pairing is presently in the options screen after initial integration setup, not the first-run wizard. Codes expire in ten minutes; contact the relay administrator if a code was consumed but HA could not save the resulting credentials.
-
-> **TrailVyu relay edition (Tasumin)** — derived from the original MIT-licensed [Family Locator](https://github.com/hurrell87/family-locator). All upstream credit and license retained.
-
-## Optional TrailVyu relay
-
-1. Deploy relay-webapp 0.6.0 or newer on the VPS. Open https://trailvyu.com/relay/admin and create an installation. Save the returned ID and token privately.
-2. Add https://github.com/Tasumin/family-locator to HACS as an Integration, install, and restart HA. If replacing upstream, back up HA first and avoid installing both repositories simultaneously (same integration domain).
-3. Set up Family Locator as usual. If asked for a public URL, enter https://trailvyu.com.
-4. Open Settings → Devices & services → Family Locator → Configure. Enable TrailVyu relay, enter installation ID and token, and save. The integration reconnects and synchronizes its own webhook IDs automatically. No separate agent or port forwarding.
-5. Confirm connected in relay admin, then create an OwnTracks invitation. Existing phones using a different URL need a fresh invite. Find My credential enrollment is not supported over the relay. Direct access remains available when relay is disabled.
-
-Pilot: requires HA local HTTP listener on loopback, relay v0.6.0, and no conflicting old static mappings. No live HA or iPhone tests yet. Treat tokens as passwords; HA config backups contain them.
-
 # Family Locator for Home Assistant
+
+> Derived from the original MIT-licensed [Family Locator](https://github.com/hurrell87/family-locator). Upstream credit and license retained.
+
+## Quick setup
+
+1. Add `https://github.com/Tasumin/family-locator` in HACS as an Integration, install and restart Home Assistant. Do not install alongside the original integration (same domain).
+2. Add Family Locator under Settings → Devices & services.
+3. Choose **Create a household (recommended)**, **Connect an existing household**, or **Use my own remote access**. Automatic setup uses an optional hosted connection service. Your location history stays in Home Assistant.
+4. Add family members from the map and share their setup links. Apple Find My sign-in requires a directly reachable HTTPS Home Assistant address.
+
+To change connection methods or tracking preferences, open Family Locator → Configure. Keep Home Assistant backups private; they contain connection secrets.
+
 
 <p align="center">
   <a href="https://github.com/hurrell87/family-locator/releases/latest"><img src="https://img.shields.io/github/v/release/hurrell87/family-locator?style=for-the-badge&label=Latest" alt="Latest release"></a>
@@ -38,7 +18,7 @@ Pilot: requires HA local HTTP listener on loopback, relay v0.6.0, and no conflic
 </p>
 <p align="center"><sub>Family Locator is free. If it helps your family, a small tip keeps it going. Thank you! 🙏</sub></p>
 
-**A private family locator that runs on your own Home Assistant.** See where everyone is, follow a drive live, look back at trips, get alerts when someone arrives or leaves, and get an "Are you OK?" check after a sudden stop. Your family's locations are end-to-end encrypted and stored only in your home. There's no Family Locator company, account or subscription.
+**A private family locator that runs on your own Home Assistant.** See where everyone is, follow a drive live, look back at trips, get alerts when someone arrives or leaves, and get an "Are you OK?" check after a sudden stop. Your family's locations are end-to-end encrypted and stored only in your home. You can create a household for automatic remote connectivity or use your own remote access without an account.
 
 Free and open source. Works with **iPhone and Android** through the free [OwnTracks](https://owntracks.org) app.
 
@@ -98,7 +78,7 @@ Free and open source. Works with **iPhone and Android** through the free [OwnTra
 ## How private is it?
 
 - **Your location history is stored only on your own Home Assistant**, in a small database in your config folder. It's deleted automatically after 90 days (you can change that). There's no Family Locator cloud or account.
-- **End-to-end encryption.** Each location is encrypted on the phone (libsodium secretbox, XSalsa20-Poly1305) before it leaves. The relay in the middle (Home Assistant Cloud or Cloudflare) only passes along scrambled data it can't read.
+- **End-to-end encryption.** Each location is encrypted on the phone (libsodium secretbox, XSalsa20-Poly1305) before it leaves. For encrypted OwnTracks reports, intermediate connection services only pass along scrambled location data they cannot decrypt.
 - **The key never goes through a server.** It travels in the part of the setup link after `#`, which browsers never send anywhere. Every new setup link gets a new key.
 - **No downgrades.** Once a phone sends encrypted data, unencrypted messages in its name are refused.
 - **Each phone has its own secret address.** Setup links work once and expire after 24 hours. "New phone" cuts off the old phone instantly.
@@ -428,6 +408,3 @@ re-centering. Individual and trip views are unaffected.
 type: custom:people-map-card
 auto_zoom: true
 ```
-
-## Direct Find My enrollment and sharing (0.11.4)
-Apple sign-in links never use TrailVyu; use a direct HTTPS HA address in HA network settings or Family Locator advanced settings. The recipient must reach that address (LAN or independently configured remote access). If no HTTPS address exists, enrollment fails with instructions instead of exposing credentials. OwnTracks keeps its relay URL and encryption fragment. Combined setup returns a separate Find My link to the admin; it is not embedded in the relayed OwnTracks page. Both links offer native Share where supported, otherwise copy fallback. No relay update required.

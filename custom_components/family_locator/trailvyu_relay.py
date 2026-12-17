@@ -25,7 +25,7 @@ class RelayClient:
             if self.connected and hook in self.acknowledged:
                 return
             await asyncio.sleep(0.1)
-        raise HomeAssistantError("Relay is offline or webhook synchronization failed. Check relay status and retry.")
+        raise HomeAssistantError("Family Locator could not prepare your setup link. Check your internet connection and try again.")
 
     def hooks(self):
         now = time.time()

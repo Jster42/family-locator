@@ -2,12 +2,12 @@
   "config": {
     "step": {
       "user": {
-        "title": "Family Locator — connection setup",
-        "description": "Choose how family phones will reach this Home Assistant. TrailVyu relay requires no port forwarding.",
+        "title": "Welcome to Family Locator",
+        "description": "Create a household to automatically connect your family phones, or use your existing Home Assistant remote access. Automatic setup uses an optional hosted connection service; no inbound port forwarding is needed.",
         "menu_options": {
-          "relay_new": "Set up TrailVyu relay — new household account",
-          "relay_existing": "Connect existing household / recover this HA",
-          "direct": "Use my existing Home Assistant remote access"
+          "relay_new": "Create a household (recommended)",
+          "relay_existing": "Connect an existing household",
+          "direct": "Use my own remote access"
         }
       },
       "public_url": {
@@ -22,8 +22,8 @@
         "description": "Family phones will send their location to this Home Assistant through: {via}.\n\nAfter setup, add people from the Family Locator map and send each one their setup link."
       },
       "relay_new": {
-        "title": "Create TrailVyu household",
-        "description": "Create your household directly from Home Assistant. TrailVyu will provision and connect your relay automatically. Your account password is not saved in Home Assistant.",
+        "title": "Create your household",
+        "description": "Enter your household details. Family Locator will automatically configure your connection. Your account password is not saved in Home Assistant.",
         "data": {
           "household_name": "Household name",
           "household_email": "Email address",
@@ -31,10 +31,10 @@
         }
       },
       "relay_existing": {
-        "title": "Connect or recover a household",
-        "description": "If this Home Assistant has already paired using the new wizard, leave the code blank and submit to recover the same installation. Otherwise sign in at {portal}, generate a pairing code for an unpaired household and enter it here.",
+        "title": "Connect an existing household",
+        "description": "Leave the code blank to reconnect this installation. To connect a new installation, sign in to your [household account]({portal}), choose Connect Home Assistant, and enter the one-time code.",
         "data": {
-          "relay_pairing_code": "One-time pairing code (optional for recovery)"
+          "relay_pairing_code": "Household connection code (optional for recovery)"
         }
       }
     },
@@ -44,19 +44,20 @@
     },
     "error": {
       "bad_url": "Use the full https address phones reach from outside your home, like {example} (not an IP address or a .local name).",
-      "bad_pairing": "Could not pair or recover this installation. Check the relay server, use a valid household code, or contact the administrator if the household is already linked to another HA.",
-      "bad_registration": "Could not create the household. Check your email, password length, and relay availability. If you already have an account, use the existing household option."
+      "bad_pairing": "Could not connect your household. Check your internet connection or request a new household connection code.",
+      "bad_registration": "Could not create your household. Check your email, password (12–128 characters), and internet connection. If you already have an account, connect your existing household."
     }
   },
   "options": {
     "step": {
       "init": {
-        "title": "Family Locator",
-        "description": "Choose relay setup or manage your existing tracking settings.",
+        "title": "Family Locator settings",
+        "description": "Manage your household, connection preferences and tracking settings.",
         "menu_options": {
-          "relay_setup": "Set up TrailVyu relay / create household",
-          "relay_recover": "Connect or recover existing relay",
-          "settings": "Tracking and advanced connection settings"
+          "relay_setup": "Set up a household",
+          "relay_recover": "Reconnect an existing household",
+          "direct_access": "Use my own remote access",
+          "settings": "Tracking settings"
         }
       },
       "settings": {
@@ -66,18 +67,14 @@
           "move_speed_mph": "Switch phones to live tracking above this speed (mph; 15 mph is about 24 km/h)",
           "speeding_mph": "Count it as speeding at or above this speed (mph)",
           "crash_check": "Crash check (ask \"Are you OK?\" after a possible crash, then alert the family)",
-          "public_url": "Public address phones use (only if Home Assistant doesn't know it, e.g. a Cloudflare Tunnel; empty = Home Assistant's own)",
-          "geocoder_url": "Your own address lookup server (Nominatim-compatible, e.g. http://192.168.1.10:8080; empty = the public OpenStreetMap one)",
-          "relay_enabled": "Use TrailVyu relay (no inbound port forwarding)",
-          "relay_installation_id": "Relay installation ID",
-          "relay_token": "Relay token (leave blank to retain existing token)",
-          "relay_pairing_code": "One-time household pairing code (optional; replaces manual relay credentials)"
+          "public_url": "Custom Home Assistant HTTPS address (optional; also used for Apple Find My setup)",
+          "geocoder_url": "Your own address lookup server (Nominatim-compatible, e.g. http://192.168.1.10:8080; empty = the public OpenStreetMap one)"
         },
-        "description": "Create or sign in to your household account at https://trailvyu.com/relay/account and select Connect Home Assistant. Paste the pairing code below, then submit. Manual relay credentials and direct access remain available."
+        "description": "Manage location history, live tracking, safety alerts and optional Home Assistant addresses."
       },
       "relay_setup": {
-        "title": "Create TrailVyu household",
-        "description": "Create your household directly from Home Assistant. TrailVyu will provision and connect your relay automatically. Your account password is not saved in Home Assistant.",
+        "title": "Create your household",
+        "description": "Enter your household details. Family Locator will automatically configure your connection. Your account password is not saved in Home Assistant.",
         "data": {
           "household_name": "Household name",
           "household_email": "Email address",
@@ -85,21 +82,27 @@
         }
       },
       "relay_recover": {
-        "title": "Connect or recover existing relay",
-        "description": "Leave the code blank to reuse saved credentials or recover an installation previously paired with this HA identity. For an unpaired HA, sign in at {portal} and enter its pairing code.",
+        "title": "Connect an existing household",
+        "description": "Leave the code blank to reconnect this installation. To connect a new installation, sign in to your [household account]({portal}), choose Connect Home Assistant, and enter the one-time code.",
         "data": {
-          "relay_pairing_code": "One-time pairing code (optional)"
+          "relay_pairing_code": "Household connection code (optional for recovery)"
+        }
+      },
+      "direct_access": {
+        "title": "Use your own remote access",
+        "description": "Use your existing Home Assistant remote access, or enter your own HTTPS address (for example {example}). Existing household connection details are retained if you switch back. Phones may need new setup links after changing connection methods.",
+        "data": {
+          "public_url": "Home Assistant HTTPS address (optional)"
         }
       }
     },
     "error": {
       "bad_url": "Use the full https address phones reach from outside your home, like {example} (not an IP address or a .local name).",
       "bad_geocoder": "Use your server's web address, like http://192.168.1.10:8080.",
-      "bad_relay_id": "Enter the installation ID from the relay dashboard.",
-      "bad_relay_token": "Enter the 64-character token from the relay dashboard.",
-      "bad_pairing": "Pairing failed. Generate a fresh code in your household account and try again.",
-      "already_linked": "This HA already has relay credentials. Leave the pairing code blank to reuse them. Contact the administrator to migrate an existing installation to a household account.",
-      "bad_registration": "Could not create the household. Check your email, password length, and relay availability. If you already have an account, use the existing household option."
+      "bad_pairing": "Could not connect your household. Check your internet connection or request a new household connection code.",
+      "already_linked": "This Home Assistant already has saved connection details. Leave the code blank to reconnect it.",
+      "bad_registration": "Could not create your household. Check your email, password (12–128 characters), and internet connection. If you already have an account, connect your existing household.",
+      "no_connection": "Home Assistant needs a reachable remote address. Configure remote access or enter your HTTPS address."
     }
   },
   "services": {
