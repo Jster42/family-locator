@@ -1,11 +1,13 @@
-// Family Locator card v2.20.1  https://github.com/hurrell87/family-locator
+// Family Locator card v2.21.0  https://github.com/hurrell87/family-locator
 // custom:people-map-card -> live family map (Map / Satellite / 3D), trips, alerts, saved places, phones
 (() => {
   const ML_VER = '4.7.1';
-  const CARD_VER = '2.20.1';
+  const CARD_VER = '2.21.0';
+  const WEB_PORTAL = location.pathname === '/relay/account';
+  const ASSET_ROOT = WEB_PORTAL ? '/relay/account/assets' : '/family_locator_static';
   // Served by the integration itself (no CDN): works without internet access to unpkg and can't be swapped out.
-  const ML_JS = `/family_locator_static/maplibre-gl.js?v=${ML_VER}`;
-  const ML_CSS = `/family_locator_static/maplibre-gl.css?v=${ML_VER}`;
+  const ML_JS = `${ASSET_ROOT}/maplibre-gl.js?v=${ML_VER}`;
+  const ML_CSS = `${ASSET_ROOT}/maplibre-gl.css?v=${ML_VER}`;
   const COLORS = ['#4fd1ff', '#ff6bd6', '#ffb020', '#3ddc84', '#a78bfa', '#ff7a59', '#f9f871'];
   const EMPTY = { type: 'FeatureCollection', features: [] };
   const STACK_BELOW = 700; // px of card width: narrower than this, the map goes on top and the lists underneath
@@ -135,7 +137,7 @@
     const req = { code };
     I18N.loading = req;
     I18N.waiting.add(onReady);
-    fetch(`/family_locator_static/i18n/${code}.json?v=${CARD_VER}`)
+    fetch(`${ASSET_ROOT}/i18n/${code}.json?v=${CARD_VER}`)
       .then((r) => (r.ok ? r.json() : {}))
       .catch(() => ({}))
       .then((d) => { if (I18N.loading === req) done(d); });
@@ -581,6 +583,7 @@
   // the road when the road path is not a big detour. Everything else is drawn exactly as recorded.
   const OFFROAD_M = 30;
   async function snapTrip(t) {
+    if (WEB_PORTAL) return null; // no third-party precise trip uploads or persistent route cache
     const key = snapKey(t);
     const mem = snapMem.get(key);
     if (mem && mem.coords) return mem;
@@ -662,6 +665,7 @@
   const geoMem = new Map();
   const geoKey = (lat, lon) => 'fl.geo.' + (+lat).toFixed(4) + ',' + (+lon).toFixed(4);
   function geoCached(lat, lon) {
+    if (WEB_PORTAL) return null;
     const k = geoKey(lat, lon);
     if (geoMem.has(k)) return geoMem.get(k);
     try {
@@ -679,6 +683,7 @@
     return { name: biz, addr, road: a.road || '', short: biz || street || town || addr };
   }
   function reverseGeo(lat, lon) {
+    if (WEB_PORTAL) return Promise.resolve(null);
     const k = geoKey(lat, lon);
     const c = geoCached(lat, lon);
     if (c !== undefined) return Promise.resolve(c);
@@ -1081,6 +1086,7 @@
       if (this._mapObj) setTimeout(() => this._mapObj.resize(), 150);
     }
     disconnectedCallback() {
+      if (WEB_PORTAL) { this._io?.disconnect(); clearTimeout(this._qt); clearTimeout(this._rdT); this._hist = {}; this._raw = this._hass = null; if (this._mapObj) { this._mapObj.remove(); this._mapObj = null; this._mapReady = false; } }
       this._playStop(true);
       clearTimeout(this._frameTimer);
       this._frameTimer = null; clearInterval(this._tick); }
@@ -2133,10 +2139,11 @@
       if (end) msg.end = end;
       let r = await this._hass.callWS(msg);
       const out = { fields: r.fields, points: r.points.slice() };
-      for (let pages = 1; r.more && r.next_start != null && pages < 15; pages++) {
+      for (let pages = 1; r.more && r.next_start != null && pages < (WEB_PORTAL ? 75 : 15); pages++) {
         r = await this._hass.callWS({ ...msg, start: r.next_start });
         for (const row of r.points) out.points.push(row);
       }
+      if (WEB_PORTAL && r.more) throw new Error('History is too large; choose a shorter date range.');
       return out;
     }
 

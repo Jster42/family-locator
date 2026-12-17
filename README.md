@@ -411,3 +411,6 @@ auto_zoom: true
 
 ## Household web view
 In Family Locator → Configure → Tracking settings, select the members who consent to being visible in the household web account. None are shared by default. The account owner can view their latest location, battery and speed without an HA login. Latest positions are requested on demand via the hosted connection service (which can read the returned positions); no hosted location history is stored. Individual viewer accounts and trip history are not yet supported. Deselect members to revoke web access. Existing direct Apple enrollment is unchanged.
+
+## Browser dashboard (0.12.0)
+The household web account uses the same Family Locator map card as Home Assistant, with a read-only connection adapter. Choose consenting members in Tracking settings. Trip history and driving reports require the separate web history option (off by default). The browser displays shared members only; no arbitrary Home Assistant access. Street, satellite and 3D maps use the existing map providers (map tile requests disclose viewed areas). Browser-only views skip external precise route matching and address lookup. Management, alerts and saved places remain in Home Assistant. The hosted service processes authorized current locations and history in memory, not as an end-to-end encrypted connection. Individual web logins are not yet available.

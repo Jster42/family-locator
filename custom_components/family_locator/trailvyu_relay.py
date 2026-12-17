@@ -72,6 +72,8 @@ class RelayClient:
                                 continue
                             if req.get("type") == "web_snapshot":
                                 await self.web_snapshot(ws, req)
+                            elif req.get("type") in ("web_card", "web_track", "web_driving"):
+                                await self.web_card(ws, req)
                             else:
                                 await self.forward(session, ws, req)
                 except (aiohttp.ClientError, OSError, ValueError, KeyError, asyncio.TimeoutError):
@@ -107,6 +109,75 @@ class RelayClient:
         else:
             status = 200
         await ws.send_json({"id": request_id, "status": status, "body": base64.b64encode(data).decode(), "content_type": "application/json"})
+
+    async def web_card(self, ws, req):
+        """Narrow read-only API. No HA authentication tokens or generic HA API forwarding."""
+        rid = req.get("id")
+        if not isinstance(rid, str) or not re.fullmatch(r"[a-f0-9]{32}", rid):
+            return
+        def permissions():
+            settings = {**self.fl.entry.data, **self.fl.entry.options}
+            selected = set(settings.get("web_view_members", [])) & self.fl.members.keys()
+            return selected, settings.get("web_view_history") is True
+
+        selected, history = permissions()
+        status, result = 200, {}
+        kind = req.get("type")
+        mid = req.get("member")
+        try:
+            if kind == "web_card":
+                members = []
+                for member_id in sorted(selected):
+                    info = self.fl.member_info(member_id)
+                    point = self.fl.last.get(member_id) or {}
+                    def num(key, low, high):
+                        v = point.get(key)
+                        return v if isinstance(v, (int, float)) and math.isfinite(v) and low <= v <= high else None
+                    batt, charging = self.fl.battery(member_id)
+                    members.append({
+                        "id": member_id, "name": str(info["name"])[:80], "tid": str(info["tid"])[:8],
+                        "kid": bool(info.get("kid")), "status": info["status"], "motion": info.get("motion"),
+                        "mode": info["mode"], "connected": bool(info["connected"]), "platform": info.get("platform"),
+                        "source": info.get("source"), "source_kind": info.get("source_kind"),
+                        "lat": num("lat", -90, 90), "lon": num("lon", -180, 180),
+                        "timestamp": num("tst", 0, 4102444800), "accuracy": num("acc", 0, 100000),
+                        "battery": batt if isinstance(batt, (int, float)) and math.isfinite(batt) and 0 <= batt <= 100 else None,
+                        "charging": bool(charging), "speed_kmh": num("vel", 0, 500),
+                        "heading": num("cog", 0, 360), "checked": info.get("checked"),
+                    })
+                result = {"enabled": bool(selected), "history": history, "members": members,
+                          "speeding_mph": round(self.fl.speeding_mph)}
+            elif not history or not isinstance(mid, str) or mid not in selected:
+                status, result = 403, {"error": "History is not enabled for this member"}
+            elif kind == "web_track":
+                from .db import FIELDS
+                now = int(time.time())
+                start, end = req.get("start"), req.get("end", now + 60)
+                if type(start) is not int or type(end) is not int or not (0 <= start <= end <= now + 120) or end - start > 31 * 86400:
+                    status, result = 400, {"error": "Choose a history range of up to 31 days"}
+                else:
+                    rows = await self.fl.hass.async_add_executor_job(self.fl.db.track, mid, start, end, 401)
+                    result = {"fields": list(FIELDS), "points": rows[:400], "more": len(rows) > 400,
+                              "next_start": int(rows[399][0]) + 1 if len(rows) > 400 else None}
+            elif kind == "web_driving":
+                weeks = req.get("weeks", 4)
+                if type(weeks) is not int or not 1 <= weeks <= 4:
+                    status, result = 400, {"error": "Choose 1–4 weeks"}
+                else:
+                    result = await self.fl.async_driving_report(mid, weeks)
+            else:
+                status, result = 400, {"error": "Unsupported request"}
+            # Recheck after database awaits; do not return data after revocation.
+            if kind != "web_card" and status == 200:
+                allowed, enabled = permissions()
+                if not enabled or mid not in allowed:
+                    status, result = 403, {"error": "History access was revoked"}
+            data = json.dumps(result, allow_nan=False, separators=(",", ":")).encode()
+            if len(data) > MAX:
+                status, data = 413, b'{"error":"Response too large; choose a shorter range"}'
+        except Exception:
+            status, data = 503, b'{"error":"Family Locator could not load this view"}'
+        await ws.send_json({"id": rid, "status": status, "body": base64.b64encode(data).decode(), "content_type": "application/json"})
 
     async def forward(self, session, ws, req):
         status, body, ct = 403, b"", "text/plain"

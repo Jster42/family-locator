@@ -320,6 +320,7 @@ class FamilyLocatorOptions(OptionsFlow):
             step_id="settings",
             data_schema=vol.Schema({
                 vol.Optional("web_view_members", default=selected): SelectSelector(SelectSelectorConfig(options=choices, multiple=True)),
+                vol.Optional("web_view_history", default=o.get("web_view_history", False)): bool,
                 vol.Required(CONF_RETENTION_DAYS, default=o.get(CONF_RETENTION_DAYS, DEFAULT_RETENTION_DAYS)):
                     vol.All(vol.Coerce(int), vol.Range(min=1, max=3650)),
                 vol.Required(CONF_MOVE_SPEED_MPH, default=o.get(CONF_MOVE_SPEED_MPH, DEFAULT_MOVE_SPEED_MPH)):
