@@ -1,4 +1,4 @@
-// Family Locator card v2.21.2  https://github.com/hurrell87/family-locator
+// Family Locator card v2.21.3  https://github.com/hurrell87/family-locator
 // custom:people-map-card -> live family map (Map / Satellite / 3D), trips, alerts, saved places, phones
 (() => {
   const ML_VER = '4.7.1';
@@ -18,7 +18,7 @@
   const GUIDE_URL = 'https://github.com/hurrell87/family-locator/blob/main/docs/troubleshooting.md';
   const ISSUES_URL = 'https://github.com/hurrell87/family-locator/issues';
   const RELEASES_URL = 'https://github.com/hurrell87/family-locator/releases';
-  const NEW_VERSION = '0.8.9';
+  const NEW_VERSION = '0.8.10';
   const NEW_IN = [
     'Everyone shows when they arrived and how long they\u2019ve been there, like "Since 8:00 AM \u00b7 3 hr". It stays until they leave.',
     'Alerts and Saved places fold up into one line each, so there\u2019s less to scroll past. Tap one to open it.',
@@ -64,6 +64,7 @@
     ['Still "not allowed" after turning it on', 'Newer OwnTracks for iPhone (26.2.3 and later) turns Allow external configuration off again after an update. Check it is still on, also turn on Remote configuration if you see it, then open the setup link again.'],
   ];
   const FIXED = [
+    ['0.8.10', ['The address you gave a saved place was forgotten when Home Assistant restarted.', 'Following someone at a saved place showed the looked-up address instead of the one you gave it.']],
     ['0.8.9', ['Find My could ask someone to sign in again within hours, even with Keep me signed in ticked.']],
     ['0.8.8', ['People hidden by the card\u2019s exclude setting had nothing saying how to show them again.']],
     ['0.8.7', ['Someone staying at school, at home or at a friend\u2019s switched to No signal, and their arrival time started over.']],
@@ -4008,8 +4009,10 @@
         this._fgLast = { lat, lon, at: Date.now(), label: g };
       }
       const lbl = g || (this._fgLast && this._fgLast.label);
+      const own = zone ? this._placeAddress(this._zoneIdAt(lat, lon)) : null;   // #65
+      const zoneAddr = own || (lbl && lbl.addr);
       let where;
-      if (zone) where = `<b>${esc(zone)}</b>${lbl && lbl.addr ? `<div class="sub">${esc(lbl.addr)}</div>` : ''}`;
+      if (zone) where = `<b>${esc(zone)}</b>${zoneAddr ? `<div class="sub">${esc(zoneAddr)}</div>` : ''}`;
       else if (lbl && moving) where = tr('Near {place}', { place: esc(lbl.road || lbl.addr || lbl.short) });
       else if (lbl && lbl.name) where = `<b>${esc(lbl.name)}</b><div class="sub">${esc(lbl.addr)}</div>`;
       else if (lbl) where = `<b>${esc(lbl.addr || lbl.short)}</b>`;

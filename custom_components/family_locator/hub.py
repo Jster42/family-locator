@@ -190,14 +190,12 @@ class FamilyLocator:
         self.safety = CrashWatch(self)
         stored = await self._store.async_load()
         if stored:
-            self.data = {
-                "members": stored.get("members", {}),
-                "invites": stored.get("invites", {}),
-                "access": stored.get("access", {}),
-                "hidden": stored.get("hidden", []),  # people an admin hid from the map (e.g. an mqtt login)
-                "things": stored.get("things", []),  # tags and trackers shown on the map: Tile, AirTag, a car (#15, #25)
-                "card_page": stored.get("card_page"),  # the dashboard page the card is on, for notifications to open
-            }
+            # Keep everything that was saved. Listing the keys here once lost the places' own addresses and the
+            # Find My links on every restart, because they were added to the file but not to the list.
+            # hidden: people an admin hid from the map (e.g. an mqtt login). things: tags and trackers shown on the
+            # map: Tile, AirTag, a car (#15, #25). card_page: the dashboard page the card is on, for notifications.
+            # places: a saved place's own address (#65). fm_links: Find My setup links.
+            self.data = {**self.data, "things": [], "card_page": None, **stored}
             if "access" not in stored:
                 # Upgrading from a version without permissions: nobody loses anything they could do before.
                 await async_grandfather(self)

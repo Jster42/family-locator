@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.8.10
+- **Your own address for a saved place now stays.** If you gave Home or another place its own address, it was forgotten
+  when Home Assistant restarted, and the looked-up one (sometimes a neighbor's) came back. **Type it in once more after
+  this update:** **Saved places** → **Edit**, then save. After that it stays.
+- **It also shows when you follow someone.** Tapping a person at a saved place still showed the looked-up address.
+- **Find My setup links survive a restart.** A link you had just sent stopped working if Home Assistant restarted before
+  it was used.
+
 ## 0.8.9
 - **Find My stays signed in better.** Someone who ticked **Keep me signed in** could still be asked to sign in again
   within hours: Apple accepted their saved sign-in, but Find My didn't. Family Locator now signs them back in with
