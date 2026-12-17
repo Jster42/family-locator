@@ -87,7 +87,7 @@ of the buttons as they appear in the card.
 
 ## Current state
 
-- Latest release: **v0.8.8** (Dec 17, 2026). v0.8.5: Home Assistant app backup, own address server. v0.8.4 fixed iPhone "Location off". v0.8.1 added Find My "Keep me signed in". v0.8.0 added trip playback (#64),
+- Latest release: **v0.8.9** (Dec 17, 2026). v0.8.5: Home Assistant app backup, own address server. v0.8.4 fixed iPhone "Location off". v0.8.1 added Find My "Keep me signed in". v0.8.0 added trip playback (#64),
   editing places and alerts (#71), and each place's own address (#65).
 - **Version numbers:** stay on 0.8.x until Jonathan says otherwise.
 - **The Family Locator web app is cancelled** (Dec 16, 2026). Don't start it unless Jonathan asks.
@@ -97,6 +97,9 @@ of the buttons as they appear in the card.
 When you stop, add a short entry at the top of this list. Say what you did, which branch or pull request it's
 on, what's unfinished, and anything the next agent must know.
 
+- 2026-12-17 (Claude): 0.8.10 on branch v0.8.10: `hub.async_load` keeps every saved key (it dropped `places` and
+  `fm_links` on each restart), and the follow view uses a place's own address.
+  `driving.detect_drives` no longer drops a drive when a tracker that reports seldom only caught slow speeds. Nothing unfinished.
 - 2026-12-17 (Claude): 0.8.9 on branch v0.8.9: version and changelog for lewisfab's Find My fix (#89, merged). Not covered:
   pyicloud's `authenticate(force_refresh=True)` tries the saved token before the password, so if Apple accepts the token
   and Find My still refuses it, the person is asked to sign in again. Not tested against Apple's servers.

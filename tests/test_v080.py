@@ -7,11 +7,11 @@ from tests.test_access import _call, _client, _setup
 async def test_place_address_saved_and_cleared(hass, hass_ws_client, hass_admin_user):
     fl = await _setup(hass)
     ws = await _client(hass, hass_ws_client, hass_admin_user)
-    r = await _call(ws, type="family_locator/places/set", zone="zone.home", address="  4036 Kenyon   Ave ")
-    assert r["success"] and r["result"]["places"] == {"zone.home": {"address": "4036 Kenyon Ave"}}
-    assert fl.data["places"]["zone.home"]["address"] == "4036 Kenyon Ave"
+    r = await _call(ws, type="family_locator/places/set", zone="zone.home", address="  12 Maple   Street ")
+    assert r["success"] and r["result"]["places"] == {"zone.home": {"address": "12 Maple Street"}}
+    assert fl.data["places"]["zone.home"]["address"] == "12 Maple Street"
     m = await _call(ws, type="family_locator/members")
-    assert m["result"]["places"] == {"zone.home": {"address": "4036 Kenyon Ave"}}
+    assert m["result"]["places"] == {"zone.home": {"address": "12 Maple Street"}}
     r = await _call(ws, type="family_locator/places/set", zone="zone.home", address="")
     assert r["success"] and r["result"]["places"] == {} and "zone.home" not in fl.data["places"]
 
