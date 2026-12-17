@@ -1,4 +1,4 @@
-// Clan Radar card v2.22.0  https://github.com/hurrell87/clan-radar
+// Clan Radar card v2.23.0  https://github.com/hurrell87/clan-radar
 // custom:people-map-card -> live family map (Map / Satellite / 3D), trips, alerts, saved places, phones
 (() => {
   const ML_VER = '4.7.1';
@@ -18,8 +18,9 @@
   const GUIDE_URL = 'https://github.com/hurrell87/clan-radar/blob/main/docs/troubleshooting.md';
   const ISSUES_URL = 'https://github.com/hurrell87/clan-radar/issues';
   const RELEASES_URL = 'https://github.com/hurrell87/clan-radar/releases';
-  const NEW_VERSION = '0.8.11';
+  const NEW_VERSION = '0.8.12';
   const NEW_IN = [
+    'Choose 24h, 3d or 7d on a person\u2019s page, right above their trips. It starts at the last 24 hours each time you open someone.',
     'Family Locator is now called Clan Radar. Only the name changed: your people, history, alerts and setup links stay as they are.',
     'Everyone shows when they arrived and how long they\u2019ve been there, like "Since 8:00 AM \u00b7 3 hr". It stays until they leave.',
     'Alerts and Saved places fold up into one line each, so there\u2019s less to scroll past. Tap one to open it.',
@@ -65,6 +66,7 @@
     ['Still "not allowed" after turning it on', 'Newer OwnTracks for iPhone (26.2.3 and later) turns Allow external configuration off again after an update. Check it is still on, also turn on Remote configuration if you see it, then open the setup link again.'],
   ];
   const FIXED = [
+    ['0.8.12', ['The name at the top of the map was cut off on phones.']],
     ['0.8.10', ['The address you gave a saved place was forgotten when Home Assistant restarted.', 'Following someone at a saved place showed the looked-up address instead of the one you gave it.', 'Drives could be missing from the driving report for someone on the Home Assistant app.']],
     ['0.8.9', ['Find My could ask someone to sign in again within hours, even with Keep me signed in ticked.']],
     ['0.8.8', ['People hidden by the card\u2019s exclude setting had nothing saying how to show them again.']],
@@ -745,8 +747,6 @@
   header{display:flex;align-items:center;gap:10px;position:relative}
   .wrap.compact-header,.wrap.mobile.compact-header{position:relative;padding-top:0}
   .compact-header header{position:absolute;top:106px;left:8px;right:8px;justify-content:center;z-index:5;pointer-events:none}
-  .compact-header .people-heading{display:flex;align-items:center;justify-content:space-between;gap:6px;letter-spacing:normal}
-  .compact-header .people-heading .hours{margin-left:auto}
   .compact-header header>*{pointer-events:auto}
   .compact-header header .back,.compact-header header .ttl{display:none}
   .more{all:unset;cursor:pointer;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:#9fd8ff;flex:0 0 auto;-webkit-tap-highlight-color:transparent}
@@ -791,6 +791,8 @@
   .seg{display:flex;background:rgba(8,18,32,.75);border:1px solid rgba(79,209,255,.3);border-radius:12px;padding:3px;backdrop-filter:blur(8px)}
   .seg button{border:0;background:none;color:#9fb6cc;font:600 13px system-ui,sans-serif;padding:7px 11px;border-radius:9px;cursor:pointer;display:flex;align-items:center;gap:5px}
   .seg button ha-icon{--mdc-icon-size:16px}
+  .seg.hours{margin:10px 0}
+  .seg.hours button{flex:1;justify-content:center;padding:9px 11px}
   .seg button.on{background:rgba(79,209,255,.22);color:#fff;box-shadow:inset 0 0 0 1px rgba(79,209,255,.6)}
   .body{flex:1;min-height:0;display:grid;grid-template-columns:1.75fr 1fr;gap:14px}
   .mapbox{position:relative;min-height:0;border-radius:18px;overflow:hidden;border:1px solid rgba(79,209,255,.3);box-shadow:0 0 30px rgba(79,209,255,.14);background:#0b1424}
@@ -907,7 +909,7 @@
   .chk{display:flex;align-items:center;gap:8px;font-size:14px;color:#e8f4ff}
   .chk input{width:18px;height:18px;accent-color:#4fd1ff}
   .row.acts{flex-wrap:wrap}
-  .maponly .side,.maponly .hours{display:none}
+  .maponly .side{display:none}
   .maponly .body{display:flex;flex-direction:column}
   .maponly .mapbox{flex:1;min-height:320px}
   @media (max-width:700px) and (orientation:portrait){
@@ -949,7 +951,6 @@
   .crosshair{position:absolute;left:50%;top:50%;width:30px;height:30px;margin:-15px 0 0 -15px;z-index:3;pointer-events:none;display:none;border:2px solid #fff;border-radius:50%;box-shadow:0 0 0 2px rgba(0,0,0,.4),0 0 12px #4fd1ff}
   .crosshair::after{content:'';position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:#4fd1ff}
   .crosshair.show{display:block}
-  .lite .hours{display:none}
   .kid{display:inline-block;margin-left:6px;padding:1px 6px;border-radius:6px;background:rgba(255,176,32,.2);color:#ffb020;font-size:11px;font-weight:700;letter-spacing:.06em;vertical-align:middle}
   .allback{display:inline-flex;align-items:center;gap:2px;color:#4fd1ff;font-weight:600;font-size:14px;padding:4px 2px}
   .tphead{display:flex;align-items:center;gap:12px;padding:4px 2px}
@@ -1031,8 +1032,7 @@
     setConfig(c) {
       this._config = Object.assign({ hours: 24 }, c || {});
       this._root?.querySelector('.wrap')?.classList.toggle('compact-header', this._config.hide_header === true);
-      this._placeHours();
-      this._hours = Number(this._config.hours) || 24;
+      this._hours = this._baseHours();
       let m = null;
       try { m = localStorage.getItem('familyLocator.mode'); } catch (e) { m = null; }
       this._mode = ['map', 'sat', '3d'].includes(m) ? m : this._config.map_mode || 'sat';
@@ -1105,7 +1105,6 @@
           <header>
             <button class="back" title="${tr('Back')}"><ha-icon icon="mdi:chevron-left"></ha-icon></button>
             <div class="ttl"><ha-icon icon="mdi:radar"></ha-icon><span class="ttlt">${esc(this._title())}</span></div>
-            <div class="seg hours">${[[24, '24h'], [72, '3d'], [168, '7d']].map(([v, l]) => `<button data-h="${v}">${tr(l)}</button>`).join('')}</div>
             <button class="more" title="${tr('More')}"><ha-icon icon="mdi:dots-vertical"></ha-icon></button>
             <div class="menu"></div>
           </header>
@@ -1130,12 +1129,6 @@
       bk.addEventListener('pointerup', (e) => { if (e.pointerType !== 'mouse') fireBack(); });
       bk.addEventListener('touchend', (e) => { if (e.cancelable) e.preventDefault(); fireBack(); }, { passive: false });
       bk.addEventListener('click', fireBack);
-      r.querySelectorAll('.hours button').forEach((b) => b.addEventListener('click', () => {
-        this._hours = +b.dataset.h;
-        this._range = null;
-        this._trip = null;
-        this._refresh(true);
-      }));
       r.querySelectorAll('.modes button').forEach((b) => b.addEventListener('click', () => this._setMode(b.dataset.m)));
       r.querySelector('.recenter').addEventListener('click', () => {
         if (!this._person && !this._trip) this._resetFrame();
@@ -1294,8 +1287,6 @@
       const r = this._root;
       const lab = { map: 'Map', sat: 'Satellite', '3d': '3D' };
       r.querySelectorAll('.modes button').forEach((b) => { const sp = b.querySelector('span'); if (sp) sp.textContent = tr(lab[b.dataset.m]); });
-      const hl = { 24: '24h', 72: '3d', 168: '7d' };
-      r.querySelectorAll('.hours button').forEach((b) => { b.textContent = tr(hl[b.dataset.h]); });
       r.querySelector('.back').title = tr('Back');
       r.querySelector('.recenter').title = tr('Re-center');
       r.querySelector('.ttlt').textContent = this._title();
@@ -1320,6 +1311,12 @@
       else if (history.length > 1) history.back();
     }
 
+    // How far back trips go. The 24h / 3d / 7d buttons are on a person's page and only count while it's open:
+    // everyone else, and the next person opened, get the usual 24 hours (or the card's `hours:` setting).
+    _baseHours() { return Number(this._config.hours) || 24; }
+
+    _hoursOf(pid) { return pid && pid === this._person ? this._hours : this._baseHours(); }
+
     _openPerson(pid) {
       if (this._lite()) {
         const a = this._hass.states[pid] && this._hass.states[pid].attributes;
@@ -1328,6 +1325,8 @@
       }
       this._panel = 'trips';
       this._person = pid;
+      this._hours = this._baseHours();
+      this._range = null;
       this._trip = null;
       this._followTrail = false;
       // Tapping someone jumps to where they are right now and follows them live. Their trips are listed
@@ -2081,7 +2080,7 @@
       const trk = this._trk(pid);
       if (!trk) return;
       const rg = this._range && this._range.pid === pid ? this._range : null;
-      const key = trk + '|' + this._hours + (rg ? '|' + rg.from + '-' + rg.to : '');
+      const key = trk + '|' + this._hoursOf(pid) + (rg ? '|' + rg.from + '-' + rg.to : '');
       const cur = this._hist[pid];
       const lu = this._hass.states[trk] ? this._hass.states[trk].last_updated : '';
       if (cur && cur.loading && cur.key === key) return;
@@ -2158,9 +2157,10 @@
     // Clan Radar phones: points stored by the time the phone recorded them (offline stretches backfill).
     async _fetchHist(trk, pid) {
       const h = this._hass, st = h.states[trk];
-      if (!st || !st.attributes.member_id) return this._fetchRec(trk);
+      if (!st || !st.attributes.member_id) return this._fetchRec(trk, this._hoursOf(pid));
+      const hours = this._hoursOf(pid);
       const rg = this._range && this._range.pid === pid ? this._range : null;
-      const start = Math.floor(rg ? rg.from / 1000 : Date.now() / 1000 - this._hours * 3600);
+      const start = Math.floor(rg ? rg.from / 1000 : Date.now() / 1000 - hours * 3600);
       const r = await this._trackAll(st.attributes.member_id, start, rg ? Math.ceil(rg.to / 1000) : null);
       if (rg) r.points = r.points.filter((row) => row[r.fields.indexOf('tst')] * 1000 <= rg.to);
       const F = r.fields, ix = (k) => F.indexOf(k);
@@ -2181,15 +2181,15 @@
       const a = pid && h.states[pid] ? h.states[pid].attributes : {};
       const prev = (a.device_trackers || []).find((t) => t !== trk && h.states[t] && h.states[t].attributes.source_type === 'gps');
       const firstT = fl.length ? fl[0].t : Date.now();
-      if (prev && firstT > Date.now() - this._hours * 3600e3 + 60e3) {
-        try { old = await this._fetchRec(prev); } catch (e) { /* older history is optional */ }
+      if (prev && firstT > Date.now() - hours * 3600e3 + 60e3) {
+        try { old = await this._fetchRec(prev, hours); } catch (e) { /* older history is optional */ }
       }
       return { pts: old.pts.filter((p) => p.t < firstT - 1000).concat(fl), geo: old.geo };
     }
 
-    async _fetchRec(trk) {
+    async _fetchRec(trk, hours) {
       const geoE = this._devEnt(trk, '_geocoded_location');
-      const end = new Date(), start = new Date(end.getTime() - this._hours * 3600e3);
+      const end = new Date(), start = new Date(end.getTime() - hours * 3600e3);
       const ids = [trk];
       if (geoE) ids.push(geoE);
       const r = await this._hass.callWS({
@@ -2293,7 +2293,6 @@
       const persons = everyone.filter((p) => this._canSee(p));
       this._persons = persons;
       if (this._person && !persons.includes(this._person)) { this._person = null; this._panel = 'people'; this._trip = null; }
-      this._root.querySelectorAll('.hours button').forEach((b) => b.classList.toggle('on', +b.dataset.h === this._hours));
       this._root.querySelectorAll('.modes button').forEach((b) => b.classList.toggle('on', b.dataset.m === this._mode));
       for (const p of persons) if (this._canHist(p)) this._ensureHist(p, false);
       for (const p of persons) this._ensureDrive(p);
@@ -2708,7 +2707,6 @@
       const k = this._form.kind;
       side.innerHTML = k === 'thing' ? this._thingFormHtml() : k === 'alert' ? this._alertFormHtml() : k === 'fladd' ? this._flAddFormHtml() : k === 'fllink' ? this._flLinkHtml()
         : k === 'access' ? this._accessFormHtml() : k === 'acclist' ? this._accListHtml() : k === 'source' ? this._sourceFormHtml() : k === 'srcwarn' ? this._srcWarnHtml() : k === 'fmlink' ? this._fmLinkHtml() : this._placeFormHtml();
-      this._placeHours();
       this._drawPreview();
     }
 
@@ -2789,6 +2787,13 @@
 
     async _act(act, el) {
       const h = this._hass, f = this._form;
+      if (act === 'hours') {
+        this._hours = +el.dataset.h;
+        this._range = null;
+        this._trip = null;
+        this._refresh(true);
+        return;
+      }
       if (act === 'range-show' || act === 'range-clear') {
         if (act === 'range-clear') this._range = null;
         else {
@@ -3285,15 +3290,6 @@
       }
     }
 
-    _placeHours() {
-      const r = this._root;
-      if (!r) return;
-      const hours = this._hoursEl ??= r.querySelector('.hours');
-      const heading = this._config.hide_header === true && r.querySelector('.people-heading');
-      if (heading) heading.append(hours);
-      else if (hours.parentElement !== r.querySelector('header')) r.querySelector('.more').before(hours);
-    }
-
     _renderSide() {
       const side = this._root.querySelector('.side');
       // Someone is using a dropdown, text box or colour picker in the panel: redrawing now would close it under
@@ -3310,7 +3306,6 @@
       // Keep open sections open when the panel refreshes (it does on every location update).
       const openD = new Set([...side.querySelectorAll('details[open] > summary')].map((x) => x.textContent));
       this._renderSideInner(side);
-      this._placeHours();
       if (openD.size) side.querySelectorAll('details > summary').forEach((x) => { if (openD.has(x.textContent)) x.parentElement.open = true; });
       // Only once this message is on screen: another panel (Settings, Help) may be open when the alert fails.
       const msg = this._flashScroll && side.querySelector('.flashmsg');
@@ -3801,6 +3796,10 @@
         + (this._isAdmin() ? `<div class="row acts"><button class="btn small ghost" data-act="new-alert" data-for="${esc(pid)}">${tr('+ New alert for {name}', { name: esc(first) })}</button>${a.user_id && a.user_id !== this._hass.user.id ? `<button class="btn small ghost" data-act="kid-toggle" data-id="${esc(pid)}">${this._isKidPerson(pid) ? tr('Kid ✓ (tap to undo)') : tr('Mark as kid')}</button><button class="btn small ghost" data-act="acc-open" data-uid="${esc(a.user_id)}" data-pid="${esc(pid)}"><ha-icon icon="mdi:account-lock-outline"></ha-icon>${tr('Permissions')}</button>` : ''}${!this._isOwn(pid) && this._flOk ? `<button class="btn small ghost" data-act="hide-person" data-id="${esc(pid)}"><ha-icon icon="mdi:eye-off-outline"></ha-icon>${this._confirm === 'hide:' + pid ? tr('Tap again to hide') : tr('Hide from map')}</button>` : ''}</div>` : '');
       if (a.fl_thing) html += `<div class="hint">${tr('Tags only update when a phone with their app passes nearby, so they can be minutes or hours behind. Great for “where did I leave it”, not for following live.')}</div>`;
       if (!this._canHist(pid)) return html + `<div class="empty">${tr('Trip history for {name} is turned off for your login. An admin can change this under Permissions.', { name: esc(first) })}</div>`;
+      if (this._trk(pid)) {
+        const picked = this._range && this._range.pid === pid;
+        html += `<div class="seg hours">${[[24, '24h'], [72, '3d'], [168, '7d']].map(([v, l]) => `<button class="${!picked && v === this._hours ? 'on' : ''}" data-act="hours" data-h="${v}">${tr(l)}</button>`).join('')}</div>`;
+      }
       if (PREF.allMove && this._trk(pid)) {
         const loc = (ms) => { const d = new Date(ms); const z = (n) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}T${z(d.getHours())}:${z(d.getMinutes())}`; };
         const rg = this._range && this._range.pid === pid ? this._range : null;

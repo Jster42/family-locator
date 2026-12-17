@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.8.12
+- **24h / 3d / 7d moved to each person's page.** Tap someone, then pick how far back to look, right above their trips.
+- **It always starts at 24h.** Each time you open someone you see their last 24 hours, whatever you picked before. (If
+  your card has its own `hours:` setting, it starts there instead.)
+- **The name fits at the top of the map.** With the buttons gone from the top, phones have room for the whole name.
+
 ## 0.8.11
 - **Family Locator is now called Clan Radar.** It's the same project with a new name. Update as usual, then restart Home
   Assistant.
