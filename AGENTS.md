@@ -92,7 +92,7 @@ of the buttons as they appear in the card.
 
 ## Current state
 
-- Latest release: **v0.8.10** (Dec 17, 2026). v0.8.5: Home Assistant app backup, own address server. v0.8.4 fixed iPhone "Location off". v0.8.1 added Find My "Keep me signed in". v0.8.0 added trip playback (#64),
+- Latest release: **v0.8.11** (Dec 17, 2026). v0.8.5: Home Assistant app backup, own address server. v0.8.4 fixed iPhone "Location off". v0.8.1 added Find My "Keep me signed in". v0.8.0 added trip playback (#64),
   editing places and alerts (#71), and each place's own address (#65).
 - **Version numbers:** stay on 0.8.x until Jonathan says otherwise.
 - **The Clan Radar web app is cancelled** (Dec 16, 2026). Don't start it unless Jonathan asks.
@@ -102,6 +102,9 @@ of the buttons as they appear in the card.
 When you stop, add a short entry at the top of this list. Say what you did, which branch or pull request it's
 on, what's unfinished, and anything the next agent must know.
 
+- 2026-12-17 (Claude): 0.8.12 on branch v0.8.12: the 24h / 3d / 7d buttons moved from the header to the person's page
+  (`_tripsHtml`, action `hours`). `_hours` only counts for the open person (`_hoursOf`) and goes back to `_baseHours()` in
+  `_openPerson`. `_placeHours` is gone, `hide_header` included. Nothing unfinished.
 - 2026-12-17 (Claude): 0.8.11 on branch v0.8.11: renamed Family Locator to Clan Radar everywhere people see it: card, setup
   pages, notifications, translations, guides, pictures, videos and links. The internal id `family_locator` stays on purpose.
   `async_setup_entry` renames an existing entry still titled "Family Locator", and the card treats that old title as unset.

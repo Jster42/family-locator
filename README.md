@@ -142,7 +142,7 @@ For a phone-sized full-screen map, put it on its own dashboard view with the **P
 ```yaml
 type: custom:people-map-card
 title: Clan Radar   # header text
-hours: 24               # how much trip history to show at first (24, 72 or 168)
+hours: 24               # how much trip history a person's page shows when you open it (24, 72 or 168)
 map_mode: sat           # map, sat or 3d (the app remembers the last choice)
 on_person_tap: follow   # follow (default): jump to them and follow live; trail: show all their trips at once
 map_only: false         # true: just the map, full screen (great on a phone); admins keep a full card elsewhere
@@ -386,7 +386,7 @@ Clan Radar is free and always will be. **If you'd like to support this project, 
   <a href="https://www.paypal.me/sjock2006"><img src="https://img.shields.io/badge/Support%20on-PayPal-00457C?style=for-the-badge&logo=paypal&logoColor=white" alt="Support on PayPal"></a>
 </p>
 
-Set `hide_header: true` on a `custom:people-map-card` to hide the title and back button. The time selector moves to the right of the People heading. The menu remains available as an overlay. The default layout is unchanged.
+Set `hide_header: true` on a `custom:people-map-card` to hide the title and back button. The 24h / 3d / 7d buttons are on each person's page, the same as in the default layout. The menu remains available as an overlay. The default layout is unchanged.
 
 ### Automatic overview zoom
 

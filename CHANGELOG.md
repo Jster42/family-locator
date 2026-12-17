@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.8.12
+## 0.8.13
 - **Optional Photon for street names.** Under Clan Radar → **Configure**, set your own address server URL and choose
   **photon** if you run Photon (Dawarich, photon-docker, …). Nominatim-compatible servers still use **nominatim**.
   Empty URL keeps the public OpenStreetMap lookup. Guide: [docs/address-server.md](docs/address-server.md).
@@ -9,6 +9,13 @@
   Guide: [docs/valhalla.md](docs/valhalla.md).
 - **Import OwnTracks Recorder history** into Clan Radar’s database (admin websocket `family_locator/import_owntracks`),
   after you set the Recorder URL in **Configure**. Guide: [docs/import-owntracks.md](docs/import-owntracks.md).
+
+## 0.8.12
+- **24h / 3d / 7d moved to each person's page.** Tap someone, then pick how far back to look, right above their trips.
+- **It always starts at 24h.** Each time you open someone you see their last 24 hours, whatever you picked before. (If
+  your card has its own `hours:` setting, it starts there instead.)
+- **The name fits at the top of the map.** With the buttons gone from the top, phones have room for the whole name.
+
 
 ## 0.8.11
 - **Family Locator is now called Clan Radar.** It's the same project with a new name. Update as usual, then restart Home
