@@ -208,3 +208,25 @@ async def test_unencrypted_iphone_is_updated_when_enabled(hass):
     reply = await _plain(fl, hass, m, [{"_type": "waypoints", "waypoints": []}])
     sent, = _cmds(reply, "setWaypoints")
     assert [w["desc"] for w in sent["waypoints"]["waypoints"]] == [hass.states.get("zone.home").name]
+
+
+def test_fractional_ids_are_not_rounded_into_managed_regions():
+    for planner in (zone_plan, android_zone_plan):
+        old = zone(rid="managed")
+        old["tst"] += 0.5
+        ledger = {"1700000001": "managed"}
+        assert planner([old], {"1700000001": zone("Renamed")}, ledger) is None
+
+
+def test_reserved_follow_names_are_not_sent_as_places():
+    for planner in (zone_plan, android_zone_plan):
+        assert planner([], {"1700000001": zone("+3follow")}, {}) == []
+
+
+async def test_partial_zone_snapshot_does_not_trigger_removals(hass):
+    fl = await _setup(hass)
+    assert fl._desired_zones()
+    hass.states.async_set("zone.school", "unavailable", {})
+    assert fl._desired_zones() is None
+    hass.states.async_set("zone.school", "0", {"latitude": 51})
+    assert fl._desired_zones() is None

@@ -58,7 +58,8 @@ def zone_plan(inventory: Any, desired: dict[str, dict[str, Any]],
                 or not isinstance(w.get("desc"), str)
                 or not isinstance(w.get("rid"), str) or not w["rid"]
                 or len(w["rid"]) > 128 or w["rid"] in by_id
-                or not _number(w.get("tst"))):
+                or not _number(w.get("tst"))
+                or int(w["tst"]) != w["tst"]):
             return None
         by_id[w["rid"]] = w
         by_stamp.setdefault(str(int(w["tst"])), []).append(w)
@@ -72,6 +73,8 @@ def zone_plan(inventory: Any, desired: dict[str, dict[str, Any]],
     changes: list[dict[str, Any]] = []
     used = set(by_id) | set(ledger.values())
     for stamp, new in desired.items():
+        if _is_follow(new["desc"]):
+            continue
         rid = ledger.get(stamp)
         old = by_id.get(rid) if rid else None
         if old is not None and (_is_follow(old["desc"]) or str(int(old["tst"])) != stamp):
@@ -112,7 +115,8 @@ def android_zone_plan(inventory: Any, desired: dict[str, dict[str, Any]],
     by_stamp: dict[str, dict[str, Any]] = {}
     for w in inventory:
         if (not isinstance(w, dict) or w.get("_type") != "waypoint"
-                or not isinstance(w.get("desc"), str) or not _number(w.get("tst"))):
+                or not isinstance(w.get("desc"), str) or not _number(w.get("tst"))
+                or int(w["tst"]) != w["tst"]):
             return None
         stamp = str(int(w["tst"]))
         if stamp in by_stamp:
@@ -127,6 +131,8 @@ def android_zone_plan(inventory: Any, desired: dict[str, dict[str, Any]],
 
     changes: list[dict[str, Any]] = []
     for stamp, new in desired.items():
+        if _is_follow(new["desc"]):
+            continue
         old = by_stamp.get(stamp)
         if old is not None:
             if equivalent(old, new):

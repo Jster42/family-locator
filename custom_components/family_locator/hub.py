@@ -20,7 +20,7 @@ import aiohttp
 from aiohttp import web
 
 from homeassistant.components import webhook
-from homeassistant.const import UnitOfLength
+from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN, UnitOfLength
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import Event, EventStateChangedData, HomeAssistant, State, callback
 from homeassistant.helpers import device_registry as dr
@@ -131,7 +131,7 @@ class FamilyLocator:
         self._recent: dict[str, deque] = {}
         self._pending: dict[str, list[dict[str, Any]]] = {}
         self.watch_until: dict[str, float] = {}
-        self._zone_sync: dict[str, ZoneSync] = {}  # HA zones -> OwnTracks iPhone regions
+        self._zone_sync: dict[str, ZoneSync] = {}  # HA zones -> OwnTracks regions
         self._rechecked: dict[str, float] = {}   # when we last woke the phone's Home Assistant app
         self._unreachable: dict[str, float] = {}  # phone didn't answer a check since this time
         self.drive: dict[str, dict[str, Any]] = {}  # drive home by road, per member
@@ -969,6 +969,17 @@ class FamilyLocator:
 
     def _desired_zones(self) -> dict[str, dict[str, Any]] | None:
         """HA zones keyed by their stable waypoint timestamp, or None if two collide."""
+        # A partial HA inventory during startup must not be interpreted as deletions.
+        states = self.hass.states.async_all("zone")
+        if not states or not any(st.entity_id == "zone.home" for st in states):
+            return None
+        for st in states:
+            if st.state in (STATE_UNAVAILABLE, STATE_UNKNOWN):
+                return None
+            if not st.attributes.get("passive") and any(
+                st.attributes.get(k) is None for k in ("latitude", "longitude")
+            ):
+                return None
         zones: dict[str, dict[str, Any]] = {}
         for w in self._waypoints():
             if w["desc"] == FOLLOW_REGION or w["rad"] <= 0:
@@ -1086,7 +1097,7 @@ class FamilyLocator:
         out = self._reply(mid)
         if self._sync_zones(m):
             desired = self._desired_zones()
-            if fresh_location and not zone_commands and (desired or m.get("zone_ledger")):
+            if fresh_location and desired is not None and not zone_commands and (desired or m.get("zone_ledger")):
                 sync = self._zone_sync.setdefault(mid, ZoneSync())
                 sync.zones_changed(json.dumps(desired, sort_keys=True))
                 command = sync.request(time.time())
