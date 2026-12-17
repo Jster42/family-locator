@@ -386,6 +386,8 @@ Family Locator is free and always will be. **If you'd like to support this proje
 
 Set `hide_header: true` on a `custom:people-map-card` to hide the title and back button. The time selector moves to the right of the People heading. The menu remains available as an overlay. The default layout is unchanged.
 
+Set `hide_update_notification: true` on a `custom:people-map-card` to hide the update banner, the **What's new** menu entry and update reminders in Troubleshooting on that card. Updates remain available through Home Assistant or HACS. Leave it out or set it to `false` for the usual reminders.
+
 ### Automatic overview zoom
 
 The overview smoothly pans and zooms to keep family members in view.

@@ -1,4 +1,4 @@
-// Family Locator card v2.21.3  https://github.com/hurrell87/family-locator
+// Family Locator card v2.21.3.1  https://github.com/hurrell87/family-locator
 // custom:people-map-card -> live family map (Map / Satellite / 3D), trips, alerts, saved places, phones
 (() => {
   const ML_VER = '4.7.1';
@@ -1381,7 +1381,7 @@
         const u = this._update_info();
         m.innerHTML = `<button data-panel="settings"><ha-icon icon="mdi:cog-outline"></ha-icon>${tr('Settings')}</button>`
           + `<button data-panel="help"><ha-icon icon="mdi:lifebuoy"></ha-icon>${tr('Troubleshooting')}${this._issues().length ? `<span class="ver up">${this._issues().length}</span>` : ''}</button>`
-          + `<button data-panel="news"><ha-icon icon="mdi:creation-outline"></ha-icon>${tr("What's new")}${u.latest ? `<span class="ver ${u.update ? 'up' : ''}">${esc(u.update ? tr('Update') : u.installed)}</span>` : ''}</button>`;
+          + (u.hidden ? '' : `<button data-panel="news"><ha-icon icon="mdi:creation-outline"></ha-icon>${tr("What's new")}${u.latest ? `<span class="ver ${u.update ? 'up' : ''}">${esc(u.update ? tr('Update') : u.installed)}</span>` : ''}</button>`);
       }
       m.classList.toggle('show', this._menuOpen);
       this._root.querySelector('.more').classList.toggle('on', this._menuOpen);
@@ -1460,6 +1460,7 @@
     }
 
     _update_info() {
+      if (this._config?.hide_update_notification === true) return { hidden: true };
       const h = this._hass, st = Object.values(h.states).find((x) => x.entity_id.startsWith('update.') && /family.?locator/i.test(x.entity_id + ' ' + (x.attributes.title || '') + ' ' + (x.attributes.friendly_name || '')));
       if (!st) return {};
       const a = st.attributes;
@@ -1469,7 +1470,7 @@
     // A new Family Locator version is out: say so at the top of the map for the people who can install it
     // (admins), with what's new and an Update button. "Later" hides it until the next version.
     _updateBanner() {
-      if (!this._isAdmin()) return '';
+      if (this._config?.hide_update_notification === true || !this._isAdmin()) return '';
       const u = this._update_info();
       if (!u.update || !u.latest) return '';
       let later = null;
@@ -1560,6 +1561,7 @@
 
     _newsHtml() {
       const u = this._update_info();
+      if (u.hidden) return '';
       const verLine = u.installed ? (u.update ? tr('You have {a}. Version {b} is available: update it in Settings → Updates.', { a: esc(u.installed), b: esc(u.latest) }) : tr('You have {a}, the latest version.', { a: esc(u.installed) })) : '';
       return `<div class="sech"><div class="sec">${tr("What's new")}</div></div>
         ${verLine ? `<div class="chk2 ${u.update ? 'bad' : 'ok'}"><ha-icon icon="${u.update ? 'mdi:update' : 'mdi:check-circle'}"></ha-icon><div>${verLine}</div></div>` : ''}
@@ -2807,6 +2809,7 @@
         if (back) this._refresh(true); else this._draw(false);
         return;
       }
+      if (this._config?.hide_update_notification === true && ['upd-open', 'upd-news', 'upd-later'].includes(act)) return;
       if (act === 'upd-open' || act === 'upd-news') {
         const u = this._update_info();
         if (act === 'upd-news' && u.url) { window.open(u.url, '_blank', 'noopener'); return; }
