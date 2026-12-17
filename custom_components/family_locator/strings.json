@@ -2,14 +2,37 @@
   "config": {
     "step": {
       "user": {
-        "title": "Family Locator",
-        "description": "Family phones will send their location to this Home Assistant through: {via}.\n\nAfter setup, add people from the Family Locator map and send each one their setup link."
+        "title": "Family Locator — connection setup",
+        "description": "Choose how family phones will reach this Home Assistant. TrailVyu relay requires no port forwarding.",
+        "menu_options": {
+          "relay_new": "Set up TrailVyu relay — new household account",
+          "relay_existing": "Connect existing household / recover this HA",
+          "direct": "Use my existing Home Assistant remote access"
+        }
       },
       "public_url": {
         "title": "Your public Home Assistant address",
         "description": "Phones on cellular data need an address that reaches this Home Assistant from outside your home, and Home Assistant doesn't know one yet.\n\nIf you already use a Cloudflare Tunnel, a reverse proxy or another remote address, type it here, for example {example}. (You can also set it in Home Assistant under Settings → System → Network → Home Assistant URL → Internet.)\n\nNo remote access yet? Turn on Home Assistant Cloud (Nabu Casa), or set up a Cloudflare Tunnel or Tailscale: {guide_url}",
         "data": {
           "public_url": "Public address (starts with https)"
+        }
+      },
+      "direct": {
+        "title": "Family Locator",
+        "description": "Family phones will send their location to this Home Assistant through: {via}.\n\nAfter setup, add people from the Family Locator map and send each one their setup link."
+      },
+      "relay_new": {
+        "title": "Create your household",
+        "description": "Open {portal}, create a household account using an administrator invitation, then select Connect Home Assistant. Paste the one-time code below. If this HA was already paired by this setup wizard, leave the code blank to recover its installation.",
+        "data": {
+          "relay_pairing_code": "One-time pairing code"
+        }
+      },
+      "relay_existing": {
+        "title": "Connect or recover a household",
+        "description": "If this Home Assistant has already paired using the new wizard, leave the code blank and submit to recover the same installation. Otherwise sign in at {portal}, generate a pairing code for an unpaired household and enter it here.",
+        "data": {
+          "relay_pairing_code": "One-time pairing code (optional for recovery)"
         }
       }
     },
@@ -18,7 +41,8 @@
       "no_remote_access": "Family Locator needs your Home Assistant to be reachable from outside your home so phones on cellular data can send their location.\n\nEasiest: turn on Home Assistant Cloud (Nabu Casa) remote access. Free alternatives: a Cloudflare Tunnel with your own domain, or Tailscale. See the setup guide: {guide_url}\n\nThen add Family Locator again."
     },
     "error": {
-      "bad_url": "Use the full https address phones reach from outside your home, like {example} (not an IP address or a .local name)."
+      "bad_url": "Use the full https address phones reach from outside your home, like {example} (not an IP address or a .local name).",
+      "bad_pairing": "Could not pair or recover this installation. Check the relay server, use a valid household code, or contact the administrator if the household is already linked to another HA."
     }
   },
   "options": {

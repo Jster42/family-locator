@@ -1,3 +1,7 @@
+## Initial setup wizard (0.11.0)
+
+Requires relay-webapp 0.8.1 for retry-safe identity. When adding Family Locator, choose new TrailVyu household, existing household/recovery, or direct remote access. Household account creation and sign-in stay in the browser portal; enter its one-time code during HA setup. A random UID and secret are persisted privately in `.storage/family_locator.relay_identity` before pairing. Retry or recover the same installation with a blank code after successful identity binding, including after config-entry removal if storage remains. Keep this file and HA backups private. Do not clone it to a second live HA. Existing manual installations are preserved and not automatically claimed; no unrestricted public signup. Existing configuration options remain available.
+
 ## Household pairing (0.10.0)
 
 With relay-webapp 0.8.0, create a household account at https://trailvyu.com/relay/account using an administrator-issued registration invitation. Select Connect Home Assistant, then paste the one-time pairing code in Settings → Devices & services → Family Locator → Configure. Submitting automatically enables relay and obtains the installation credentials. No manual token entry required. Existing installations can continue with their current credentials. Pairing is presently in the options screen after initial integration setup, not the first-run wizard. Codes expire in ten minutes; contact the relay administrator if a code was consumed but HA could not save the resulting credentials.

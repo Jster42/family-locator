@@ -4,6 +4,9 @@ from __future__ import annotations
 
 from typing import Any
 import re
+import secrets
+import asyncio
+from homeassistant.helpers.storage import Store
 import aiohttp
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
@@ -72,16 +75,28 @@ def remote_access(hass: HomeAssistant, public_url: str | None = None) -> str | N
 
 CONF_PAIRING_CODE = "relay_pairing_code"
 
+async def setup_identity(hass):
+    """Private stable identity, independent of the config entry lifecycle."""
+    lock = hass.data.setdefault("family_locator_pairing_lock", asyncio.Lock())
+    async with lock:
+        store = Store(hass, 1, "family_locator.relay_identity", private=True)
+        identity = await store.async_load()
+        if not identity:
+            identity = {"uid": secrets.token_hex(16), "secret": secrets.token_hex(32)}
+            await store.async_save(identity)
+        return identity
+
 async def exchange_pairing(hass, code):
-    if not re.fullmatch(r"[a-f0-9]{24}", code):
+    if code and not re.fullmatch(r"[a-f0-9]{24}", code):
         raise ValueError("Invalid pairing code")
+    identity = await setup_identity(hass)
     session = async_get_clientsession(hass)
     async with session.post(
         "https://trailvyu.com/relay/v1/pair",
-        json={"code": code}, timeout=aiohttp.ClientTimeout(total=15),
+        json={"code": code, **identity}, timeout=aiohttp.ClientTimeout(total=15),
         allow_redirects=False,
     ) as response:
-        if response.status != 201:
+        if response.status not in (200, 201):
             raise ValueError("Pairing rejected")
         data = await response.json()
     installation = data.get("installation_id", "")
@@ -100,14 +115,42 @@ class FamilyLocatorConfigFlow(ConfigFlow, domain=DOMAIN):
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         await self.async_set_unique_id(DOMAIN)
         self._abort_if_unique_id_configured()
+        return self.async_show_menu(
+            step_id="user", menu_options=["relay_new", "relay_existing", "direct"],
+        )
+
+    async def async_step_relay_new(self, user_input=None):
+        return await self._relay_form("relay_new", user_input)
+
+    async def async_step_relay_existing(self, user_input=None):
+        return await self._relay_form("relay_existing", user_input)
+
+    async def _relay_form(self, step_id, user_input):
+        errors = {}
+        if user_input is not None:
+            code = str(user_input.get(CONF_PAIRING_CODE, "") or "").strip().lower()
+            try:
+                settings = await exchange_pairing(self.hass, code)
+            except (aiohttp.ClientError, TimeoutError, ValueError, TypeError, OSError):
+                errors["base"] = "bad_pairing"
+            else:
+                return self.async_create_entry(title="Family Locator", data=settings)
+        return self.async_show_form(
+            step_id=step_id,
+            data_schema=vol.Schema({
+                vol.Optional(CONF_PAIRING_CODE): TextSelector(TextSelectorConfig(type=TextSelectorType.PASSWORD)),
+            }),
+            errors=errors,
+            description_placeholders={"portal": "https://trailvyu.com/relay/account"},
+        )
+
+    async def async_step_direct(self, user_input=None):
         via = remote_access(self.hass)
         if via is None:
-            # Home Assistant doesn't know a public address (common with a Cloudflare Tunnel or a reverse
-            # proxy: it works, but Home Assistant's "Internet" URL was never filled in). Ask for it (#43).
             return await self.async_step_public_url()
         if user_input is not None:
             return self.async_create_entry(title="Family Locator", data={})
-        return self.async_show_form(step_id="user", description_placeholders={"via": via})
+        return self.async_show_form(step_id="direct", description_placeholders={"via": via})
 
     async def async_step_public_url(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         errors: dict[str, str] = {}
@@ -157,9 +200,9 @@ class FamilyLocatorOptions(OptionsFlow):
             if pairing and not errors:
                 try:
                     user_input.update(await exchange_pairing(self.hass, pairing))
-                except (aiohttp.ClientError, TimeoutError, ValueError, TypeError):
+                except (aiohttp.ClientError, TimeoutError, ValueError, TypeError, OSError):
                     errors[CONF_PAIRING_CODE] = 'bad_pairing'
-            installation = str(user_input.get(CONF_RELAY_ID, "")).strip()
+            installation = str(user_input.get(CONF_RELAY_ID) or previous.get(CONF_RELAY_ID, "")).strip()
             token = str(user_input.get(CONF_RELAY_TOKEN) or previous.get(CONF_RELAY_TOKEN, "")).strip()
             if user_input.get(CONF_RELAY_ENABLED):
                 if not re.fullmatch(r"ha-[a-f0-9]{24}", installation):
@@ -170,7 +213,7 @@ class FamilyLocatorOptions(OptionsFlow):
             user_input[CONF_RELAY_TOKEN] = token if user_input.get(CONF_RELAY_ENABLED) else ""
             if not errors:
                 return self.async_create_entry(data=user_input)
-        o = self.config_entry.options
+        o = {**self.config_entry.data, **self.config_entry.options}
         return self.async_show_form(
             step_id="init",
             data_schema=vol.Schema({
