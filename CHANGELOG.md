@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.8.9
+- **Find My stays signed in better.** Someone who ticked **Keep me signed in** could still be asked to sign in again
+  within hours: Apple accepted their saved sign-in, but Find My didn't. Family Locator now signs them back in with
+  their saved password before asking. Thanks to @lewisfab for finding this and fixing it (#89).
+- **"Working again" now means it.** A person's Find My only shows as working again once Find My really answers.
+- Nothing to change after updating. Anyone who didn't tick **Keep me signed in** will still be asked to sign in again:
+  tap **Reconnect Find My**, send them the new link, and have them tick it this time.
+
 ## 0.8.8
 - **Hidden people now come with directions.** If someone says **Hidden by this card's exclude setting** at the bottom of
   the People list, the card now tells you how to show them again: edit your dashboard, tap **Edit** on the card, delete
