@@ -1,3 +1,7 @@
+## Existing integration setup (0.11.1)
+
+Open Family Locator Configure to choose Set up TrailVyu relay, Connect or recover existing relay, or Tracking and advanced connection settings. Existing relay credentials are preserved; a new pairing code is not accepted when saved credentials already exist, to avoid duplicate installations. Household account creation remains in the browser portal. No migration of older manual installations into household accounts yet.
+
 ## Initial setup wizard (0.11.0)
 
 Requires relay-webapp 0.8.1 for retry-safe identity. When adding Family Locator, choose new TrailVyu household, existing household/recovery, or direct remote access. Household account creation and sign-in stay in the browser portal; enter its one-time code during HA setup. A random UID and secret are persisted privately in `.storage/family_locator.relay_identity` before pairing. Retry or recover the same installation with a blank code after successful identity binding, including after config-entry removal if storage remains. Keep this file and HA backups private. Do not clone it to a second live HA. Existing manual installations are preserved and not automatically claimed; no unrestricted public signup. Existing configuration options remain available.

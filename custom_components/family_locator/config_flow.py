@@ -174,7 +174,45 @@ class FamilyLocatorConfigFlow(ConfigFlow, domain=DOMAIN):
 
 
 class FamilyLocatorOptions(OptionsFlow):
-    async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+    async def async_step_init(self, user_input=None):
+        return self.async_show_menu(
+            step_id="init", menu_options=["relay_setup", "relay_recover", "settings"],
+        )
+
+    async def async_step_relay_setup(self, user_input=None):
+        return await self._relay_options("relay_setup", user_input)
+
+    async def async_step_relay_recover(self, user_input=None):
+        return await self._relay_options("relay_recover", user_input)
+
+    async def _relay_options(self, step_id, user_input):
+        current = {**self.config_entry.data, **self.config_entry.options}
+        errors = {}
+        if user_input is not None:
+            code = str(user_input.get(CONF_PAIRING_CODE) or "").strip().lower()
+            try:
+                if not code and current.get(CONF_RELAY_ID) and current.get(CONF_RELAY_TOKEN):
+                    # Preserve an existing manual installation rather than allocate another one.
+                    settings = {CONF_RELAY_ENABLED: True, CONF_PUBLIC_URL: "https://trailvyu.com"}
+                elif code and current.get(CONF_RELAY_ID) and current.get(CONF_RELAY_TOKEN):
+                    errors["base"] = "already_linked"
+                    settings = {}
+                else:
+                    settings = await exchange_pairing(self.hass, code)
+            except (aiohttp.ClientError, TimeoutError, ValueError, TypeError, OSError):
+                errors["base"] = "bad_pairing"
+            if not errors:
+                return self.async_create_entry(data={**current, **settings})
+        return self.async_show_form(
+            step_id=step_id,
+            data_schema=vol.Schema({
+                vol.Optional(CONF_PAIRING_CODE): TextSelector(TextSelectorConfig(type=TextSelectorType.PASSWORD)),
+            }),
+            errors=errors,
+            description_placeholders={"portal": "https://trailvyu.com/relay/account"},
+        )
+
+    async def async_step_settings(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         errors: dict[str, str] = {}
         if user_input is not None:
             raw = str(user_input.get(CONF_PUBLIC_URL) or "").strip()
@@ -197,6 +235,8 @@ class FamilyLocatorOptions(OptionsFlow):
                 user_input = {**user_input, CONF_GEOCODER_URL: ""}  # empty: the public OpenStreetMap lookup
             previous = {**self.config_entry.data, **self.config_entry.options}
             pairing = str(user_input.pop(CONF_PAIRING_CODE, '') or '').strip().lower()
+            if pairing and previous.get(CONF_RELAY_ID) and previous.get(CONF_RELAY_TOKEN):
+                errors[CONF_PAIRING_CODE] = "already_linked"
             if pairing and not errors:
                 try:
                     user_input.update(await exchange_pairing(self.hass, pairing))
@@ -210,12 +250,12 @@ class FamilyLocatorOptions(OptionsFlow):
                 if not re.fullmatch(r"[a-f0-9]{64}", token):
                     errors[CONF_RELAY_TOKEN] = "bad_relay_token"
             user_input[CONF_RELAY_ID] = installation
-            user_input[CONF_RELAY_TOKEN] = token if user_input.get(CONF_RELAY_ENABLED) else ""
+            user_input[CONF_RELAY_TOKEN] = token
             if not errors:
                 return self.async_create_entry(data=user_input)
         o = {**self.config_entry.data, **self.config_entry.options}
         return self.async_show_form(
-            step_id="init",
+            step_id="settings",
             data_schema=vol.Schema({
                 vol.Required(CONF_RETENTION_DAYS, default=o.get(CONF_RETENTION_DAYS, DEFAULT_RETENTION_DAYS)):
                     vol.All(vol.Coerce(int), vol.Range(min=1, max=3650)),

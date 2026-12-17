@@ -48,6 +48,15 @@
   "options": {
     "step": {
       "init": {
+        "title": "Family Locator",
+        "description": "Choose relay setup or manage your existing tracking settings.",
+        "menu_options": {
+          "relay_setup": "Set up TrailVyu relay / create household",
+          "relay_recover": "Connect or recover existing relay",
+          "settings": "Tracking and advanced connection settings"
+        }
+      },
+      "settings": {
         "title": "Family Locator options",
         "data": {
           "retention_days": "Keep location history for (days)",
@@ -62,6 +71,20 @@
           "relay_pairing_code": "One-time household pairing code (optional; replaces manual relay credentials)"
         },
         "description": "Create or sign in to your household account at https://trailvyu.com/relay/account and select Connect Home Assistant. Paste the pairing code below, then submit. Manual relay credentials and direct access remain available."
+      },
+      "relay_setup": {
+        "title": "Set up TrailVyu relay",
+        "description": "Open {portal} to create a household account using an administrator invitation. Select Connect Home Assistant and paste the pairing code below. If this HA already has relay credentials, leave the code blank to reuse them instead of creating a duplicate.",
+        "data": {
+          "relay_pairing_code": "One-time household pairing code"
+        }
+      },
+      "relay_recover": {
+        "title": "Connect or recover existing relay",
+        "description": "Leave the code blank to reuse saved credentials or recover an installation previously paired with this HA identity. For an unpaired HA, sign in at {portal} and enter its pairing code.",
+        "data": {
+          "relay_pairing_code": "One-time pairing code (optional)"
+        }
       }
     },
     "error": {
@@ -69,7 +92,8 @@
       "bad_geocoder": "Use your server's web address, like http://192.168.1.10:8080.",
       "bad_relay_id": "Enter the installation ID from the relay dashboard.",
       "bad_relay_token": "Enter the 64-character token from the relay dashboard.",
-      "bad_pairing": "Pairing failed. Generate a fresh code in your household account and try again."
+      "bad_pairing": "Pairing failed. Generate a fresh code in your household account and try again.",
+      "already_linked": "This HA already has relay credentials. Leave the pairing code blank to reuse them. Contact the administrator to migrate an existing installation to a household account."
     }
   },
   "services": {
