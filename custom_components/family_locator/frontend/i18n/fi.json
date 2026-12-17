@@ -84,6 +84,7 @@
  "Hi {name}! Join Family Locator": "Hei {name}! Liity Family Locatoriin",
  "Hi {name}! Tap this link on your phone to join our Family Locator:": "Hei {name}! Liity Family Locatoriimme napauttamalla tätä linkkiä puhelimellasi:",
  "Hidden by this card's exclude setting": "Piilotettu tämän kortin poissulkuasetuksella",
+ "To show them again: edit your dashboard, tap Edit on this card, delete their names under exclude, then save.": "Näytä heidät uudelleen: muokkaa kojelautaa, napauta tämän kortin Muokkaa-painiketta, poista heidän nimensä kohdasta exclude ja tallenna.",
  "Hidden for everyone": "Piilotettu kaikilta",
  "Hidden from the map": "Piilotettu kartalta",
  "Hide from map": "Piilota kartalta",

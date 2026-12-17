@@ -103,6 +103,8 @@ on, what's unfinished, and anything the next agent must know.
   password (`fm.sign_in_with_kept_password`, `authenticate(force_refresh=True)`) and tries once more. `_retry` only
   says "working again" once Find My itself answers (a locate with `fresh=False`, no battery cost). Branch
   `lewisfab:findmy-uses-kept-password`. Version and CHANGELOG left for Jonathan.
+- 2026-12-17 (Claude): 0.8.8 on branch v0.8.8: the hidden list says how to undo the card's `exclude:` (`_hiddenHtml`), and a
+  troubleshooting section. Nothing unfinished.
 - 2026-12-16 (Claude): 0.8.7 on branch v0.8.7: staying somewhere keeps its status and arrival time (`stay.py`, `_settled`
   and `stay_since` in `hub.py`). A quiet phone's `no_signal`/`phone_dead` is in `quiet` while they stay. Nothing unfinished.
 - 2026-12-16 (Claude): 0.8.6 on branch v0.8.6: Alerts and Saved places fold up (`_foldHtml`, remembered per login), and
