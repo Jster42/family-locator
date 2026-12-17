@@ -1,4 +1,4 @@
-// Family Locator card v2.21.3  https://github.com/hurrell87/family-locator
+// Family Locator card v2.21.4  https://github.com/hurrell87/family-locator
 // custom:people-map-card -> live family map (Map / Satellite / 3D), trips, alerts, saved places, phones
 (() => {
   const ML_VER = '4.7.1';
@@ -1090,6 +1090,9 @@
       if (this._mapObj) setTimeout(() => this._mapObj.resize(), 150);
     }
     disconnectedCallback() {
+      cancelAnimationFrame(this._pinFrame);
+      this._pinFrame = null;
+      this._pinMoves?.clear();
       this._playStop(true);
       clearTimeout(this._frameTimer);
       this._frameTimer = null; clearInterval(this._tick); }
@@ -1764,8 +1767,9 @@
       const drv = this._panel === 'driving' && this._drvSel && this._drvSel.trip;
       const shown = new Set(drv ? [] : this._person ? [this._person] : this._persons);
       if (!skipFrame && shown.size) this._frameOverview();
+      const animate = !document.hidden && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       for (const pid of Object.keys(this._markers)) {
-        if (!this._persons.includes(pid)) { this._markers[pid].remove(); delete this._markers[pid]; }
+        if (!this._persons.includes(pid)) { this._pinMoves?.delete(pid); this._markers[pid].remove(); delete this._markers[pid]; }
       }
       const holiday = this._holidayOn();
       const wrapEl = this._root.querySelector('.wrap');
@@ -1775,7 +1779,7 @@
         const want = shown.has(pid) && a.latitude != null;
         let m = this._markers[pid];
         if (!want) {
-          if (m) { m.remove(); delete this._markers[pid]; }
+          if (m) { this._pinMoves?.delete(pid); m.remove(); delete this._markers[pid]; }
           continue;
         }
         if (!m) {
@@ -1793,13 +1797,47 @@
         const html = `<div class="needle"></div><div class="pulse"></div><div class="pst ${pst.cls}">${esc(this._pinStatus(pid))}</div><div class="pav${sleigh ? ' sleighing' : ''}">${sleigh ? SLEIGH_SVG : pic}</div>${xmas && !sleigh ? HAT_SVG : ''}<div class="ptag">${esc(a.fl_thing ? String(name) : String(name).split(' ')[0])}</div>`;
         if (el._h !== html) { el.innerHTML = html; el._h = html; }
         el.style.setProperty('--c', this._color(pid));
-        m.setLngLat([a.longitude, a.latitude]);
+        this._movePin(pid, m, +a.longitude, +a.latitude,
+          animate && !a.fl_thing && (!this._person || (this._follow && pid === this._person)));
         if (this._follow && pid === this._person) {
           const k = a.latitude + ',' + a.longitude;
           if (this._fLast !== k) { this._fLast = k; map.easeTo({ center: [a.longitude, a.latitude], duration: 900 }); }
         }
       }
       this._spread();
+    }
+
+    // One animation loop for all people. A new fix starts at the displayed
+    // position, and repeated state updates must not restart the same movement.
+    _movePin(pid, marker, lon, lat, animate) {
+      const moves = this._pinMoves ??= new Map();
+      const pending = moves.get(pid);
+      if (animate && pending?.lon === lon && pending.lat === lat) return;
+      moves.delete(pid);
+      const from = marker.getLngLat();
+      const dx = ((lon - from.lng + 540) % 360) - 180;
+      if (!dx && lat === from.lat) return;
+      if (!animate) {
+        marker.setLngLat([lon, lat]);
+        return;
+      }
+      moves.set(pid, { marker, from, dx, lon, lat, start: performance.now() });
+      if (this._pinFrame == null) this._pinFrame = requestAnimationFrame(now => this._stepPins(now));
+    }
+
+    _stepPins(now) {
+      this._pinFrame = null;
+      const moves = this._pinMoves;
+      const snap = document.hidden || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      for (const [pid, move] of moves) {
+        const { marker, from, dx, lon, lat, start } = move;
+        const t = snap ? 1 : Math.max(0, Math.min(1, (now - start) / 650));
+        const ease = t * t * (3 - 2 * t);
+        marker.setLngLat(t === 1 ? [lon, lat] : [from.lng + dx * ease, from.lat + (lat - from.lat) * ease]);
+        if (t === 1) moves.delete(pid);
+      }
+      if (moves.size) this._pinFrame = requestAnimationFrame(next => this._stepPins(next));
+      else this._spread();
     }
 
     // People at the same spot: fan their pins out around it, each with a pointer line back to
