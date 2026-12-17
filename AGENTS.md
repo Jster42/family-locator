@@ -42,6 +42,8 @@ on the family's own Home Assistant.
   - `stay.py`: where someone is staying and since when, from their saved points (pure Python). The arrival time always
     comes from here, never from when a status changed.
   - `driving.py`: drives, speeding, hard braking, rapid acceleration (pure Python).
+  - `valhalla.py` / `roads.py`: optional local Valhalla road match and off-road blend (public OSRM fallback).
+  - `import_otr.py`: optional OwnTracks Recorder → points.db import.
   - `safety.py`: crash detection.
   - `findmy.py`: Apple sign-in through the pyicloud library, session renewal, kept password.
   - `findmy_service.py`: the Find My setup link and polling.

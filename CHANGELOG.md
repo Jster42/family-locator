@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.8.11
+- **Optional local Valhalla for trip lines and drive time home.** Under Family Locator → **Configure**, you can set
+  one or more Valhalla `/route` URLs. Home Assistant asks Valhalla on your LAN first so those coordinates stay home;
+  if Valhalla is empty, down, or out of range, public OSRM is still used. Phones never talk to Valhalla. Guide:
+  [docs/valhalla.md](docs/valhalla.md).
+- **Import OwnTracks Recorder history** into Family Locator’s database (admin websocket
+  `family_locator/import_owntracks`), after you set the Recorder URL in **Configure**. Useful when you already have
+  months of ot-recorder data. Guide: [docs/import-owntracks.md](docs/import-owntracks.md).
+
 ## 0.8.10
 - **Your own address for a saved place now stays.** If you gave Home or another place its own address, it was forgotten
   when Home Assistant restarted, and the looked-up one (sometimes a neighbor's) came back. **Type it in once more after
@@ -74,7 +83,6 @@
   new position comes in.
 - OwnTracks doesn't send this report by itself, so a phone with location turned off can still show **No signal** or
   its last place instead.
-
 ## 0.8.3
 - **The holiday note shows up.** The one-time note explaining the holiday decorations could miss its moment when
   the map opened, or end up hidden inside a dashboard you swipe between pages. It now opens on top of the whole

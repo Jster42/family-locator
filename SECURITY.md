@@ -81,11 +81,14 @@ the coordinates they are asked about:
 |---|---|---|
 | Satellite and street map tiles | Esri, OpenFreeMap | The map area being viewed |
 | Street addresses and place names | OpenStreetMap Nominatim | The coordinates being looked up |
-| Trip lines that follow the roads, and the drive time home | OSRM (project-osrm.org, routing.openstreetmap.de) | The trip's points / the start and home coordinates |
+| Trip lines that follow the roads, and the drive time home | OSRM (project-osrm.org, routing.openstreetmap.de), unless you set a local Valhalla URL | The trip's points / the start and home coordinates |
 | "Are you OK?" and alert notifications | The Home Assistant app's push service (Google Firebase on Android, Apple on iPhone) | The notification text |
 
-You can use your own Nominatim server for street addresses, with no fallback to the public one: see
-[docs/address-server.md](docs/address-server.md). Using your own OSRM is on the wish list for a future version.
+**Optional local Valhalla:** under Family Locator → Configure you can set Valhalla `/route` URLs on your LAN.
+Then trip matching and drive-time-home go to your Valhalla first (Home Assistant calls it; phones never do). Public
+OSRM is only used when Valhalla is not set, is down, or cannot match. See [docs/valhalla.md](docs/valhalla.md).
+
+You can also [use your own address lookup server](docs/address-server.md) instead of public Nominatim.
 
 The map library itself (MapLibre GL, BSD-3 licence) ships inside the integration and is served by your own Home
 Assistant, so no code is downloaded from a CDN when the map opens.

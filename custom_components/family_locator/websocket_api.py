@@ -23,7 +23,7 @@ def async_register_websocket(hass: HomeAssistant) -> None:
     for cmd in (
         ws_members, ws_track, ws_driving, ws_add, ws_update, ws_remove, ws_invite, ws_revoke, ws_watch,
         ws_access_list, ws_access_set, ws_hidden_set, ws_things_set, ws_sources, ws_set_source, ws_set_app_backup, ws_findmy_link, ws_findmy_stop,
-        ws_settings_set, ws_places_set, ws_geocode,
+        ws_settings_set, ws_places_set, ws_geocode, ws_match, ws_import_owntracks,
     ):
         websocket_api.async_register_command(hass, cmd)
 
@@ -467,3 +467,45 @@ async def ws_places_set(hass: HomeAssistant, connection, msg: dict[str, Any]) ->
     fl.data["places"] = places
     await fl.async_save()
     connection.send_result(msg["id"], {"places": places})
+
+
+@websocket_api.websocket_command({
+    vol.Required("type"): "family_locator/match",
+    vol.Required("points"): vol.All(
+        [vol.Schema({
+            vol.Required("lat"): vol.Coerce(float),
+            vol.Required("lon"): vol.Coerce(float),
+            vol.Optional("tst"): vol.Any(None, vol.Coerce(float)),
+            vol.Optional("t"): vol.Any(None, vol.Coerce(float)),
+        })],
+        vol.Length(min=2, max=500),
+    ),
+})
+@websocket_api.async_response
+async def ws_match(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
+    """Snap a trip to local Valhalla. Coordinates stay on the LAN; empty when Valhalla misses."""
+    fl = _fl(hass)
+    if fl is None:
+        return _not_ready(connection, msg)
+    connection.send_result(msg["id"], await fl.async_match_roads(msg["points"]))
+
+
+@websocket_api.websocket_command({
+    vol.Required("type"): "family_locator/import_owntracks",
+    vol.Required("member"): str,
+    vol.Optional("days", default=90): vol.All(vol.Coerce(int), vol.Range(1, 3650)),
+    vol.Optional("user"): str,
+})
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_import_owntracks(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
+    """Copy this person's OwnTracks Recorder history into Family Locator's database."""
+    fl = _fl(hass)
+    if fl is None:
+        return _not_ready(connection, msg)
+    if msg["member"] not in fl.members:
+        return connection.send_error(msg["id"], "not_found", "Unknown member")
+    connection.send_result(
+        msg["id"],
+        await fl.async_import_owntracks(msg["member"], msg["days"], msg.get("user")),
+    )
