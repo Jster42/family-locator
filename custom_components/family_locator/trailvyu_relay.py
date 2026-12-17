@@ -2,6 +2,7 @@
 import asyncio
 import base64
 import json
+import math
 import logging
 import re
 import time
@@ -69,7 +70,10 @@ class RelayClient:
                                     _LOGGER.warning("TrailVyu relay rejected webhook synchronization")
                                     break
                                 continue
-                            await self.forward(session, ws, req)
+                            if req.get("type") == "web_snapshot":
+                                await self.web_snapshot(ws, req)
+                            else:
+                                await self.forward(session, ws, req)
                 except (aiohttp.ClientError, OSError, ValueError, KeyError, asyncio.TimeoutError):
                     _LOGGER.warning("TrailVyu relay disconnected; reconnecting")
                 finally:
@@ -77,6 +81,32 @@ class RelayClient:
                     self.acknowledged = set()
                 await asyncio.sleep(delay)
                 delay = min(30, delay * 2)
+
+    async def web_snapshot(self, ws, req):
+        """Read-only household view; explicit HA admin allowlist, no arbitrary HA commands."""
+        request_id = req.get("id")
+        if not isinstance(request_id, str) or not re.fullmatch(r"[a-f0-9]{32}", request_id):
+            return
+        settings = {**self.fl.entry.data, **self.fl.entry.options}
+        selected = settings.get("web_view_members", [])
+        members = []
+        for mid, member in self.fl.members.items():
+            if mid not in selected:
+                continue
+            point = self.fl.last.get(mid) or {}
+            def number(key, low, high):
+                value = point.get(key)
+                return value if isinstance(value, (int, float)) and math.isfinite(value) and low <= value <= high else None
+            members.append({"id": mid, "name": member["name"][:80],
+                            "lat": number("lat", -90, 90), "lon": number("lon", -180, 180),
+                            "timestamp": number("tst", 0, 4102444800),
+                            "battery": number("batt", 0, 100), "speed_kmh": number("vel", 0, 500)})
+        data = json.dumps({"enabled": bool(selected), "members": members}, allow_nan=False).encode()
+        if len(data) > MAX:
+            status, data = 413, b'{"error":"Too many members"}'
+        else:
+            status = 200
+        await ws.send_json({"id": request_id, "status": status, "body": base64.b64encode(data).decode(), "content_type": "application/json"})
 
     async def forward(self, session, ws, req):
         status, body, ct = 403, b"", "text/plain"

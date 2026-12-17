@@ -14,7 +14,7 @@ import voluptuous as vol
 
 from homeassistant.config_entries import ConfigEntry, ConfigFlow, ConfigFlowResult, OptionsFlow
 from homeassistant.core import HomeAssistant, callback
-from homeassistant.helpers.selector import TextSelector, TextSelectorConfig, TextSelectorType
+from homeassistant.helpers.selector import TextSelector, TextSelectorConfig, TextSelectorType, SelectSelector, SelectSelectorConfig
 from .trailvyu_relay import CONF_RELAY_ENABLED, CONF_RELAY_ID, CONF_RELAY_TOKEN
 from homeassistant.helpers.network import NoURLAvailableError, get_url
 
@@ -306,12 +306,20 @@ class FamilyLocatorOptions(OptionsFlow):
             else:
                 user_input = {**user_input, CONF_GEOCODER_URL: ""}  # empty: the public OpenStreetMap lookup
             previous = {**self.config_entry.data, **self.config_entry.options}
+            fl = self.hass.data.get(DOMAIN)
+            selected = user_input.get("web_view_members", [])
+            user_input["web_view_members"] = [mid for mid in selected if fl and mid in fl.members]
             if not errors:
                 return self.async_create_entry(data={**previous, **user_input})
         o = {**self.config_entry.data, **self.config_entry.options}
+        fl = self.hass.data.get(DOMAIN)
+        members = fl.members if fl else {}
+        choices = [{"value": mid, "label": m["name"]} for mid, m in members.items()]
+        selected = [mid for mid in o.get("web_view_members", []) if mid in members]
         return self.async_show_form(
             step_id="settings",
             data_schema=vol.Schema({
+                vol.Optional("web_view_members", default=selected): SelectSelector(SelectSelectorConfig(options=choices, multiple=True)),
                 vol.Required(CONF_RETENTION_DAYS, default=o.get(CONF_RETENTION_DAYS, DEFAULT_RETENTION_DAYS)):
                     vol.All(vol.Coerce(int), vol.Range(min=1, max=3650)),
                 vol.Required(CONF_MOVE_SPEED_MPH, default=o.get(CONF_MOVE_SPEED_MPH, DEFAULT_MOVE_SPEED_MPH)):

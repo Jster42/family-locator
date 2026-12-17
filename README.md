@@ -408,3 +408,6 @@ re-centering. Individual and trip views are unaffected.
 type: custom:people-map-card
 auto_zoom: true
 ```
+
+## Household web view
+In Family Locator → Configure → Tracking settings, select the members who consent to being visible in the household web account. None are shared by default. The account owner can view their latest location, battery and speed without an HA login. Latest positions are requested on demand via the hosted connection service (which can read the returned positions); no hosted location history is stored. Individual viewer accounts and trip history are not yet supported. Deselect members to revoke web access. Existing direct Apple enrollment is unchanged.

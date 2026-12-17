@@ -68,7 +68,8 @@
           "speeding_mph": "Count it as speeding at or above this speed (mph)",
           "crash_check": "Crash check (ask \"Are you OK?\" after a possible crash, then alert the family)",
           "public_url": "Custom Home Assistant HTTPS address (optional; also used for Apple Find My setup)",
-          "geocoder_url": "Your own address lookup server (Nominatim-compatible, e.g. http://192.168.1.10:8080; empty = the public OpenStreetMap one)"
+          "geocoder_url": "Your own address lookup server (Nominatim-compatible, e.g. http://192.168.1.10:8080; empty = the public OpenStreetMap one)",
+          "web_view_members": "Web access: members visible to your household account (select only with their permission; location is sent through the hosted service when viewed)"
         },
         "description": "Manage location history, live tracking, safety alerts and optional Home Assistant addresses."
       },
