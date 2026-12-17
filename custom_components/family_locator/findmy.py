@@ -199,11 +199,21 @@ def resume(apple_id: str, folder: str, base: str | None = None) -> Any:
     return api
 
 
-def _sign_in_again(apple_id: str, folder: str, base: str) -> Any:
+def sign_in_with_kept_password(apple_id: str, folder: str, base: str) -> Any:
+    """Sign in afresh with the kept password, even though the saved token still looks fine.
+
+    Apple can accept the saved token and Find My can still refuse it (it answers 450, "sign in again").
+    pyicloud then wants one full sign-in, which needs the password. Raises SignInNeeded as _sign_in_again does.
+    """
+    return _sign_in_again(apple_id, folder, base, force=True)
+
+
+def _sign_in_again(apple_id: str, folder: str, base: str, force: bool = False) -> Any:
     """Apple refused the saved token. Sign in with the kept password, if the person asked us to keep it.
 
     Apple still trusts this Home Assistant from the earlier 6-digit code (about two months), so no code
     is needed. Raises SignInNeeded if no password was kept, it no longer works, or Apple wants a code.
+    force=True skips the saved token, so the password is really used.
     """
     password = kept_password(base, folder)
     if not password:
@@ -211,7 +221,10 @@ def _sign_in_again(apple_id: str, folder: str, base: str) -> Any:
     _cls, exc = _lib()
     api = _service(apple_id, password, folder)
     try:
-        api.authenticate()
+        if force:
+            api.authenticate(force_refresh=True)
+        else:
+            api.authenticate()
     except exc.PyiCloud2FARequiredException as err:
         raise SignInNeeded from err  # Apple's trust ran out: the person enters a new code on a new link
     except exc.PyiCloudFailedLoginException as err:
