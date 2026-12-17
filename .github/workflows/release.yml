@@ -1,0 +1,43 @@
+name: Publish versioned HACS release
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - custom_components/family_locator/manifest.json
+      - .github/workflows/release.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: hacs-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Read and validate integration version
+        id: version
+        shell: bash
+        run: |
+          version=$(python -c 'import json; print(json.load(open("custom_components/family_locator/manifest.json"))["version"])')
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || exit 1
+          echo "tag=v$version" >> "$GITHUB_OUTPUT"
+      - name: Check Python syntax
+        run: python -m compileall -q custom_components/family_locator
+      - name: Publish release if missing
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.version.outputs.tag }}
+        shell: bash
+        run: |
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release $TAG already exists; leaving it unchanged."
+          else
+            gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Family Locator $TAG" --generate-notes
+          fi
