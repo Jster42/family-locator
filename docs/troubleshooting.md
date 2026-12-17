@@ -246,6 +246,17 @@ card and add `layout: stacked` or `layout: side`.
 Tap them and choose **Hide from map**. Admins can show them again from the bottom of the People list. Or add them
 under `exclude:` in the card's settings to hide them on that card only.
 
+### Someone says "Hidden by this card's exclude setting"
+They're listed under `exclude:` in that card's own settings, so there's no **Show** button for them. To bring them back:
+
+1. Open the dashboard with the map and tap the pencil (**Edit**) at the top.
+2. Tap **Edit** on the Family Locator card.
+3. Delete their lines under `exclude:`. To show everyone, delete the word `exclude:` too.
+4. Tap **Save**, then refresh the page.
+
+If you have the map on more than one dashboard, each card has its own list. If someone says **Hidden for everyone**
+instead, tap **Show** next to their name.
+
 ### The 3D map doesn't start
 Some older tablets and wall displays can't run it. The card falls back to the normal map by itself; choose **Map**
 or **Satellite** instead.

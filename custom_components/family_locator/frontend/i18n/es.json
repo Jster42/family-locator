@@ -84,6 +84,7 @@
  "Hi {name}! Join Family Locator": "¡Hola, {name}! Únete a Family Locator",
  "Hi {name}! Tap this link on your phone to join our Family Locator:": "¡Hola, {name}! Toca este enlace en tu teléfono para unirte a nuestro Family Locator:",
  "Hidden by this card's exclude setting": "Oculto por el ajuste de exclusión de esta tarjeta",
+ "To show them again: edit your dashboard, tap Edit on this card, delete their names under exclude, then save.": "Para volver a mostrarlas: edita tu panel, toca Editar en esta tarjeta, borra sus nombres en exclude y guarda.",
  "Hidden for everyone": "Oculto para todos",
  "Hidden from the map": "Oculto en el mapa",
  "Hide from map": "Ocultar del mapa",
