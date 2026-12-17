@@ -95,6 +95,16 @@ class PointDB:
             ).fetchall()
         return [dict(zip(FIELDS, r)) for r in rows]
 
+    def member_ids(self, base: str) -> set[str]:
+        """Ids that still have stored history and are `base` or start with `base_`: the only ones a new
+        member with that name could be given. The index keeps it from reading everyone else's points."""
+        with self._lock:
+            rows = self._db().execute(
+                "SELECT DISTINCT member FROM points WHERE member=? OR (member>? AND member<?)",
+                (base, base + "_", base + "_\uffff"),
+            ).fetchall()
+        return {r[0] for r in rows}
+
     def delete_member(self, member: str) -> None:
         with self._lock:
             self._db().execute("DELETE FROM points WHERE member=?", (member,))
