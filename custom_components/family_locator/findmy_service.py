@@ -1,4 +1,4 @@
-"""Find My for iPhones: each person signs in to their own Apple account, then Family Locator uses it
+"""Find My for iPhones: each person signs in to their own Apple account, then Clan Radar uses it
 either as their only source or as a backup for OwnTracks.
 
 * Setup: an admin sends a link (or ticks "Also use Find My as a backup" when adding someone). The
@@ -47,7 +47,7 @@ HOME_EVERY = 15 * 60
 REAUTH_RETRY = 60 * 60          # after Apple refused, try the saved token again this often
 # Android notification channel for Find My and "open OwnTracks" notices. Its own channel, so it can be
 # turned off in the phone's notification settings without silencing crash alarms or arrive/leave alerts.
-NOTICE_CHANNEL = "Family Locator notices"
+NOTICE_CHANNEL = "Clan Radar notices"
 NUDGE_EVERY = 3 * 3600
 NUDGE_METERS = 300
 QUIET_HOURS = (22, 7)
@@ -119,7 +119,7 @@ class FindMyService:
     @callback
     def _register(self, token: str) -> None:
         webhook.async_register(
-            self.hass, DOMAIN, "Family Locator: Find My sign-in", _hook(token),
+            self.hass, DOMAIN, "Clan Radar: Find My sign-in", _hook(token),
             self._handle, local_only=False, allowed_methods=("GET", "POST"),
         )
 
@@ -432,7 +432,7 @@ class FindMyService:
         since = self.fl.clock(self._ot_last.get(mid, now))
         own = self.fl._companion(m)[0]
         if own:
-            self._notify(own, tr("Family Locator isn't running"),
+            self._notify(own, tr("Clan Radar isn't running"),
                          tr("OwnTracks stopped at {time}, so your family sees a less exact location. Tap to open OwnTracks.", time=since),
                          {"url": "owntracks:///", "clickAction": "owntracks:///", "tag": f"fl_ot_{mid}", "channel": NOTICE_CHANNEL})
             return
@@ -454,7 +454,7 @@ class FindMyService:
             svc = self.fl._companion(o)[0]
             if svc:
                 self._notify(svc, tr("Find My needs {name} to sign in again", name=first),
-                             tr("Apple ended the Find My session for {name}. In Family Locator, open Phones, tap {name} and choose Reconnect Find My to send them a new link.", name=first),
+                             tr("Apple ended the Find My session for {name}. In Clan Radar, open Phones, tap {name} and choose Reconnect Find My to send them a new link.", name=first),
                              {"tag": f"fl_fm_{mid}", "channel": NOTICE_CHANNEL, **self.fl.open_card()})
 
     def _notify(self, svc: str, title: str, message: str, data: dict[str, Any]) -> None:

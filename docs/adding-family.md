@@ -8,7 +8,7 @@
 
 ## On your Home Assistant (you)
 
-1. Open the Family Locator map and scroll down to **Phones**.
+1. Open the Clan Radar map and scroll down to **Phones**.
 2. Tap **Add person**.
    - **Name:** how they show on the map.
    - **Person (optional):** link them to their Home Assistant person, so the person entity follows this phone.
@@ -19,7 +19,7 @@
 
 ## On their phone (them)
 
-1. **Open the link.** A page opens: "Hi Nana! Join Family Locator".
+1. **Open the link.** A page opens: "Hi Nana! Join Clan Radar".
 2. **Install OwnTracks** with the App Store or Google Play button, open it once, then come back to the page.
 3. In OwnTracks, turn on **Allow external configuration**. It can be turned off again once setup is done.
    - **Android:** ☰ → **Preferences** → **Remote Control** → **Allow external configuration** → **Enable**.
@@ -48,7 +48,7 @@ Back on the map, the Phones list shows them as **Live** or **Online**, with **�
 
 If the person also has the **Home Assistant app** signed in on the same phone:
 - They can receive alerts and the crash check.
-- When their phone has been quiet for a while, Family Locator can quietly ask that app whether the phone is still on. That's how it tells **"No signal"** from **"Phone dead"** and shows a near-live battery level.
+- When their phone has been quiet for a while, Clan Radar can quietly ask that app whether the phone is still on. That's how it tells **"No signal"** from **"Phone dead"** and shows a near-live battery level.
 
 To avoid two location sources fighting, turn **off** the Home Assistant app's own location sensors on that phone (App settings → Manage sensors → Background location, Location zone, Single accurate location).
 

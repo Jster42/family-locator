@@ -2,8 +2,8 @@
   "config": {
     "step": {
       "user": {
-        "title": "Family Locator",
-        "description": "Family phones will send their location to this Home Assistant through: {via}.\n\nAfter setup, add people from the Family Locator map and send each one their setup link."
+        "title": "Clan Radar",
+        "description": "Family phones will send their location to this Home Assistant through: {via}.\n\nAfter setup, add people from the Clan Radar map and send each one their setup link."
       },
       "public_url": {
         "title": "Your public Home Assistant address",
@@ -14,8 +14,8 @@
       }
     },
     "abort": {
-      "already_configured": "Family Locator is already set up.",
-      "no_remote_access": "Family Locator needs your Home Assistant to be reachable from outside your home so phones on cellular data can send their location.\n\nEasiest: turn on Home Assistant Cloud (Nabu Casa) remote access. Free alternatives: a Cloudflare Tunnel with your own domain, or Tailscale. See the setup guide: {guide_url}\n\nThen add Family Locator again."
+      "already_configured": "Clan Radar is already set up.",
+      "no_remote_access": "Clan Radar needs your Home Assistant to be reachable from outside your home so phones on cellular data can send their location.\n\nEasiest: turn on Home Assistant Cloud (Nabu Casa) remote access. Free alternatives: a Cloudflare Tunnel with your own domain, or Tailscale. See the setup guide: {guide_url}\n\nThen add Clan Radar again."
     },
     "error": {
       "bad_url": "Use the full https address phones reach from outside your home, like {example} (not an IP address or a .local name)."
@@ -24,7 +24,7 @@
   "options": {
     "step": {
       "init": {
-        "title": "Family Locator options",
+        "title": "Clan Radar options",
         "data": {
           "retention_days": "Keep location history for (days)",
           "move_speed_mph": "Switch phones to live tracking above this speed (mph; 15 mph is about 24 km/h)",
@@ -47,7 +47,7 @@
       "fields": {
         "member": {
           "name": "Member",
-          "description": "The person's Family Locator tracker (device_tracker.family_locator_…). Their member id on its own also works."
+          "description": "The person's Clan Radar tracker (device_tracker.family_locator_…). Their member id on its own also works."
         },
         "minutes": {
           "name": "Minutes",
@@ -61,7 +61,7 @@
       "fields": {
         "member": {
           "name": "Member",
-          "description": "The person's Family Locator tracker (device_tracker.family_locator_…). Their member id on its own also works."
+          "description": "The person's Clan Radar tracker (device_tracker.family_locator_…). Their member id on its own also works."
         }
       }
     }

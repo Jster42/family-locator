@@ -121,7 +121,7 @@ async def test_person_signs_in_themselves(hass, apple):
     assert f["device"] == "dev-iphone" and f["state"] == "ok" and f["apple_id"] == "alexa@icloud.com"
     # Backup mode: OwnTracks stays the source.
     assert fl.source_of(fl.members["alexa"]) == SOURCE_OWNTRACKS
-    # The password is nowhere in what Family Locator stores.
+    # The password is nowhere in what Clan Radar stores.
     assert APPLE_PW not in json.dumps(fl.data)
     # The link is used up.
     r = await post(step="signin", apple_id="alexa@icloud.com", password=APPLE_PW)

@@ -1,4 +1,4 @@
-// Family Locator card v2.21.3  https://github.com/hurrell87/family-locator
+// Clan Radar card v2.22.0  https://github.com/hurrell87/clan-radar
 // custom:people-map-card -> live family map (Map / Satellite / 3D), trips, alerts, saved places, phones
 (() => {
   const ML_VER = '4.7.1';
@@ -10,21 +10,22 @@
   const EMPTY = { type: 'FeatureCollection', features: [] };
   const STACK_BELOW = 700; // px of card width: narrower than this, the map goes on top and the lists underneath
   // Where a person's location comes from. Choosing a source per person is an idea from
-  // Family Map by woody4165 (github.com/VicB3C/family-map), a project derived from Family Locator.
+  // Family Map by woody4165 (github.com/VicB3C/family-map), a project derived from Clan Radar.
   const SRC_EN = { owntracks: 'OwnTracks', findmy: 'iPhone Find My', google: 'Google Maps', app: 'Home Assistant app', other: 'Other tracker' };
   const SRC = new Proxy(SRC_EN, { get: (o, k) => (o[k] == null ? undefined : tr(o[k])) });
   const SRC_ICON = { owntracks: 'mdi:lock', findmy: 'mdi:apple', google: 'mdi:google-maps', app: 'mdi:home-assistant', other: 'mdi:crosshairs-gps' };
-  const GMAPS_GUIDE = 'https://github.com/hurrell87/family-locator/blob/main/docs/google-maps.md';
-  const GUIDE_URL = 'https://github.com/hurrell87/family-locator/blob/main/docs/troubleshooting.md';
-  const ISSUES_URL = 'https://github.com/hurrell87/family-locator/issues';
-  const RELEASES_URL = 'https://github.com/hurrell87/family-locator/releases';
-  const NEW_VERSION = '0.8.10';
+  const GMAPS_GUIDE = 'https://github.com/hurrell87/clan-radar/blob/main/docs/google-maps.md';
+  const GUIDE_URL = 'https://github.com/hurrell87/clan-radar/blob/main/docs/troubleshooting.md';
+  const ISSUES_URL = 'https://github.com/hurrell87/clan-radar/issues';
+  const RELEASES_URL = 'https://github.com/hurrell87/clan-radar/releases';
+  const NEW_VERSION = '0.8.11';
   const NEW_IN = [
+    'Family Locator is now called Clan Radar. Only the name changed: your people, history, alerts and setup links stay as they are.',
     'Everyone shows when they arrived and how long they\u2019ve been there, like "Since 8:00 AM \u00b7 3 hr". It stays until they leave.',
     'Alerts and Saved places fold up into one line each, so there\u2019s less to scroll past. Tap one to open it.',
     'The Home Assistant app can back up OwnTracks: if OwnTracks goes quiet, the app fills in and switches its GPS on. Phones → Change source.',
     'Switch between all movement and trips only right on a person\u2019s page, without going to Settings.',
-    'Use your own address lookup server (Nominatim) instead of the public one: Settings \u2192 Devices & services \u2192 Family Locator \u2192 Configure.',
+    'Use your own address lookup server (Nominatim) instead of the public one: Settings \u2192 Devices & services \u2192 Clan Radar \u2192 Configure.',
     'Holiday decorations from December 1 to 26: Christmas lights, Santa hats, and a sleigh for whoever is driving. Turn them off in Settings.',
     'Find My can stay signed in: tick Keep me signed in on the Find My link, and Apple no longer signs it out every day.',
     'Play back a trip or a drive: a dot moves along the route with the time and speed, at 10× to 120×.',
@@ -33,7 +34,7 @@
     'When a new version is out, admins see it at the top of the map with an Update button.',
     'The overview map zooms and pans by itself to keep everyone in view (card option auto_zoom).',
     'Compact layout without the title bar (card option hide_header).',
-    'Tapping a crash alert or a Find My notice opens the Family Locator map.',
+    'Tapping a crash alert or a Find My notice opens the Clan Radar map.',
     'Stop-and-go traffic stays Driving instead of flipping between Driving, Walking and Stopped.',
     'iPhones on Find My stay signed in: Apple\u2019s sign-in is renewed by itself instead of asking for a new link every day or two.',
     'In a driving report, tapping Speeding, Hard braking or Rapid accel now lists only the drives that had them.',
@@ -166,14 +167,14 @@
   const seenAt = (st) => (st && st.attributes && ((!FL_STATUS[st.attributes.status] && st.attributes.last_checked) || st.attributes.last_seen)) || (st && st.last_updated);
   const FL_STATUS_EN = { no_signal: 'No signal', phone_dead: 'Phone off or battery dead', location_off: 'Location turned off', waiting_for_phone: 'Waiting for phone to connect' };
   const FL_STATUS = new Proxy(FL_STATUS_EN, { get: (o, k) => (o[k] == null ? undefined : tr(o[k])) });
-  // A person with a Family Locator phone is placed by that phone only. Without this, a second
+  // A person with a Clan Radar phone is placed by that phone only. Without this, a second
   // tracker (like the Home Assistant app still sharing location) makes them jump between spots.
-  // flOwners maps a Home Assistant person to their Family Locator tracker, even when that tracker
+  // flOwners maps a Home Assistant person to their Clan Radar tracker, even when that tracker
   // was never added to the person in Home Assistant, so nobody shows up twice (#13).
   let flOwners = {}, flOwnersKey = '';
   let flCache = { src: null, key: null, out: null };
   // Trackers that wait because the person's other tracker moved more recently (device_tracker.py): their status
-  // attributes stand still, so the live ones come from Family Locator's own list.
+  // attributes stand still, so the live ones come from Clan Radar's own list.
   let flHeld = {}, flHeldKey = '';
   const setFlHeld = (list) => {
     flHeld = {};
@@ -315,7 +316,7 @@
     }
     return age > 300 ? 'stop' : r.kind;
   }
-  // A tracker's "speed" in m/s, only from trackers known to report m/s: Family Locator's own and the
+  // A tracker's "speed" in m/s, only from trackers known to report m/s: Clan Radar's own and the
   // Home Assistant app. Others (Traccar, car integrations...) use km/h, mph or knots, so a 44 km/h
   // reading would show as 99 mph. For those, speed is worked out from movement instead.
   const speedMs = (h, eid) => {
@@ -660,7 +661,7 @@
   }
 
   /* ---------- address + business names: the public OpenStreetMap lookup, or the family's own server ---------- */
-  // null until Family Locator says which one to use: nothing is asked before that, so a family with its own server
+  // null until Clan Radar says which one to use: nothing is asked before that, so a family with its own server
   // never has a coordinate sent to the public one.
   let geoOwn = null, geoWS = null, geoKnown;
   const geoReady = new Promise((r) => { geoKnown = r; });
@@ -736,7 +737,7 @@
     return s.map((d) => DAY_NAME[d]).join(', ');
   };
 
-  /* ---------------- Family Locator page ---------------- */
+  /* ---------------- Clan Radar page ---------------- */
   const PM_CSS = `
   :host{display:block;height:100%}
   .wrap{height:100%;box-sizing:border-box;display:flex;flex-direction:column;gap:12px;padding:14px 16px 30px;color:#e8f4ff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
@@ -1042,8 +1043,8 @@
       this._markers = {};
       this._pins = {};
       this._persons = [];
-      this._me = null;        // what this login may see and do (from Family Locator)
-      this._hidden = [];      // people an admin hid from the map (from Family Locator)
+      this._me = null;        // what this login may see and do (from Clan Radar)
+      this._hidden = [];      // people an admin hid from the map (from Clan Radar)
       this._meReady = false;
       this._followTrail = false;
       this._resetFrame();
@@ -1103,7 +1104,7 @@
         <div class="wrap ${mobile ? 'mobile' : ''} ${this._lite() ? 'lite' : ''} ${this._config.map_only ? 'maponly' : ''} ${this._config.hide_header === true ? 'compact-header' : ''}">
           <header>
             <button class="back" title="${tr('Back')}"><ha-icon icon="mdi:chevron-left"></ha-icon></button>
-            <div class="ttl"><ha-icon icon="mdi:radar"></ha-icon><span class="ttlt">${esc(this._config.title || tr('Family Locator'))}</span></div>
+            <div class="ttl"><ha-icon icon="mdi:radar"></ha-icon><span class="ttlt">${esc(this._title())}</span></div>
             <div class="seg hours">${[[24, '24h'], [72, '3d'], [168, '7d']].map(([v, l]) => `<button data-h="${v}">${tr(l)}</button>`).join('')}</div>
             <button class="more" title="${tr('More')}"><ha-icon icon="mdi:dots-vertical"></ha-icon></button>
             <div class="menu"></div>
@@ -1297,7 +1298,7 @@
       r.querySelectorAll('.hours button').forEach((b) => { b.textContent = tr(hl[b.dataset.h]); });
       r.querySelector('.back').title = tr('Back');
       r.querySelector('.recenter').title = tr('Re-center');
-      r.querySelector('.ttlt').textContent = this._config.title || tr('Family Locator');
+      r.querySelector('.ttlt').textContent = this._title();
     }
 
     _refresh(fit) {
@@ -1425,7 +1426,7 @@
       </style>
       <div class="bg"><div class="box" role="dialog" aria-modal="true" aria-labelledby="t">
         <h2 id="t">🎄 ${tr('A holiday update')}</h2>
-        <div>${tr('Every year from December 1 to December 26, Family Locator dresses up for the holidays:')}</div>
+        <div>${tr('Every year from December 1 to December 26, Clan Radar dresses up for the holidays:')}</div>
         <ul><li>${tr('Christmas lights twinkle around the map.')}</li>
         <li>${tr('Everyone on the map wears a Santa hat.')}</li>
         <li>${tr("Whoever is driving turns into Santa's sleigh. Their name stays under it, so you always know who it is.")}</li>
@@ -1459,14 +1460,20 @@
       this._update();
     }
 
+    // A title still set to the old name (the old README's example had it) follows the new name too.
+    _title() {
+      const t = this._config.title;
+      return t && t !== 'Family Locator' ? t : tr('Clan Radar');
+    }
+
     _update_info() {
-      const h = this._hass, st = Object.values(h.states).find((x) => x.entity_id.startsWith('update.') && /family.?locator/i.test(x.entity_id + ' ' + (x.attributes.title || '') + ' ' + (x.attributes.friendly_name || '')));
+      const h = this._hass, st = Object.values(h.states).find((x) => x.entity_id.startsWith('update.') && /family.?locator|clan.?radar/i.test(x.entity_id + ' ' + (x.attributes.title || '') + ' ' + (x.attributes.friendly_name || '')));
       if (!st) return {};
       const a = st.attributes;
       return { installed: a.installed_version, latest: a.latest_version, update: st.state === 'on', url: a.release_url, summary: a.release_summary, entity: st.entity_id };
     }
 
-    // A new Family Locator version is out: say so at the top of the map for the people who can install it
+    // A new Clan Radar version is out: say so at the top of the map for the people who can install it
     // (admins), with what's new and an Update button. "Later" hides it until the next version.
     _updateBanner() {
       if (!this._isAdmin()) return '';
@@ -1475,7 +1482,7 @@
       let later = null;
       try { later = localStorage.getItem('fl.update.later'); } catch (e) { /* private mode */ }
       if (later === u.latest) return '';
-      return `<div class="updbar"><ha-icon icon="mdi:arrow-up-circle"></ha-icon><div class="t"><b>${esc(tr('Family Locator {v} is available', { v: String(u.latest).replace(/^v/, '') }))}</b>`
+      return `<div class="updbar"><ha-icon icon="mdi:arrow-up-circle"></ha-icon><div class="t"><b>${esc(tr('Clan Radar {v} is available', { v: String(u.latest).replace(/^v/, '') }))}</b>`
         + `<span>${esc(tr('You have {v}.', { v: String(u.installed || '').replace(/^v/, '') }))} <button class="lnk" data-act="upd-news">${esc(tr("What's new"))}</button></span></div>`
         + `<button class="btn small" data-act="upd-open">${esc(tr('Update'))}</button><button class="btn small ghost" data-act="upd-later">${esc(tr('Later'))}</button></div>`;
     }
@@ -1498,7 +1505,7 @@
         ${row(tr('Language'), '', sel('lang', langs))}
         <div class="row" style="margin-top:14px"><button class="btn small ghost" data-act="pref-reset">${tr('Reset to defaults')}</button></div>
         ${this._speedingHtml()}
-        ${this._isAdmin() ? `<div class="hint" style="margin-top:14px">${tr('Other family-wide settings (how long history is kept, the crash check, when phones switch to live tracking) are in Home Assistant: Settings → Devices & services → Family Locator → Configure.')}</div>` : ''}`;
+        ${this._isAdmin() ? `<div class="hint" style="margin-top:14px">${tr('Other family-wide settings (how long history is kept, the crash check, when phones switch to live tracking) are in Home Assistant: Settings → Devices & services → Clan Radar → Configure.')}</div>` : ''}`;
     }
 
     // The family's speeding speed, in this login's units.
@@ -1517,7 +1524,7 @@
         <details class="faq" style="margin-top:6px"><summary>${tr('How speeding is checked')}</summary><div class="hint">
           <p>${tr('Each phone measures its own speed with GPS and sends it with every location. Nothing in the car is needed.')}</p>
           <p>${tr('It counts as speeding when someone drives at {speed} or faster for 10 seconds or more. Dropping under it for less than 30 seconds still counts as the same stretch, so one fast stretch is one event.', { speed: esc(this._speedingText()) })}</p>
-          <p>${tr('Family Locator doesn’t know the speed limit of each road. It’s one speed for every road, so pick one that suits the roads your family drives: 70 mph (113 km/h) catches going well over a 55 or 65 mph highway, 80 mph (129 km/h) only very fast driving.')}</p>
+          <p>${tr('Clan Radar doesn’t know the speed limit of each road. It’s one speed for every road, so pick one that suits the roads your family drives: 70 mph (113 km/h) catches going well over a 55 or 65 mph highway, 80 mph (129 km/h) only very fast driving.')}</p>
           <p>${tr('Speeding is only checked while someone is driving, so a GPS glitch at home can’t count against anyone. While they drive, phones report about every 35 seconds or more often; a very short burst between two reports can be missed.')}</p>
           <p>${tr('Each speeding stretch shows in that person’s driving report, with a marker on the map where it happened, and sends a speeding alert to anyone who set one up (Alerts → New alert → Is speeding).')}</p>
           <p>${tr('Changing the speed applies to speeding alerts straight away, and to driving reports the next time they’re opened, older weeks included.')}</p>
@@ -1592,7 +1599,7 @@
         map.addControl(new ml.AttributionControl({ compact: true }), 'bottom-right');
         this._ml = ml;
         this._mapObj = map;
-        map.on('error', (e) => console.warn('Family Locator map:', e && e.error ? e.error.message : e));
+        map.on('error', (e) => console.warn('Clan Radar map:', e && e.error ? e.error.message : e));
         map.on('load', () => {
           const lay = { 'line-join': 'round', 'line-cap': 'round' };
           map.addSource('zones', { type: 'geojson', data: EMPTY });
@@ -1957,14 +1964,14 @@
       if (!this._flPresent()) return;
       if (this._flAt && Date.now() - this._flAt < 30000) return;
       this._flBusy = true;
-      // Admins: tell Family Locator which page the card is on, so tapped notifications open it.
+      // Admins: tell Clan Radar which page the card is on, so tapped notifications open it.
       const page = h.user && h.user.is_admin ? (location.pathname || '').split('?')[0] : '';
       h.callWS(page.length > 1 ? { type: 'family_locator/members', page } : { type: 'family_locator/members' }).then((r) => { setGeo(r.own_geocoder, (m) => this._hass.callWS(m)); this._fl = r.members || []; setFlHeld(this._fl); this._flOk = true; this._me = r.me || null; this._hidden = r.hidden || []; this._things = r.things || []; this._settings = r.settings || this._settings || null; this._ownPhones = r.my_phones || []; this._places = r.places || {}; this._flOwners(); })
         .catch(() => { this._flOk = false; })
         .finally(() => { this._flBusy = false; this._meReady = true; this._flAt = Date.now(); this._sig = ''; this._update(); });
     }
 
-    /* ---------- permissions (an admin sets them per login; Family Locator enforces them too) ---------- */
+    /* ---------- permissions (an admin sets them per login; Clan Radar enforces them too) ---------- */
     _uid() { return this._hass.user && this._hass.user.id; }
     _realAdmin() { return !!(this._hass.user && this._hass.user.is_admin); }
     _isOwn(pid) {
@@ -2006,7 +2013,7 @@
       if (mid) this._hass.callWS({ type: 'family_locator/watch', member: mid, minutes: 15 }).catch(() => {});
     }
 
-    // The Family Locator tracker of a member. Found by its member_id, since Home Assistant may have
+    // The Clan Radar tracker of a member. Found by its member_id, since Home Assistant may have
     // given it a different entity id (for example _2 after a person was removed and added again).
     _flTrkOf(mid) {
       const st = (this._raw || this._hass).states;
@@ -2014,7 +2021,7 @@
       return 'device_tracker.family_locator_' + mid;
     }
 
-    // Which Home Assistant person each Family Locator phone belongs to, so a person and their phone
+    // Which Home Assistant person each Clan Radar phone belongs to, so a person and their phone
     // show up once, not twice (#13). Uses the profile chosen when they were added. For phones added
     // without one, a person with the same first name counts, if exactly one matches.
     _flOwners() {
@@ -2107,7 +2114,7 @@
       const h = this._hass, s = h.states[pid], a = s.attributes, home = h.states['zone.home'];
       if (!home || home.attributes.latitude == null || a.latitude == null || s.state === 'home') return;
       const ft = h.states[this._trk(pid)];
-      if (ft && ft.attributes.member_id) return; // Family Locator works this out on the server
+      if (ft && ft.attributes.member_id) return; // Clan Radar works this out on the server
       this._drive = this._drive || {};
       const key = (+a.latitude).toFixed(3) + ',' + (+a.longitude).toFixed(3);
       const cur = this._drive[pid];
@@ -2148,7 +2155,7 @@
       return out;
     }
 
-    // Family Locator phones: points stored by the time the phone recorded them (offline stretches backfill).
+    // Clan Radar phones: points stored by the time the phone recorded them (offline stretches backfill).
     async _fetchHist(trk, pid) {
       const h = this._hass, st = h.states[trk];
       if (!st || !st.attributes.member_id) return this._fetchRec(trk);
@@ -2169,7 +2176,7 @@
         }
         fl.push(p);
       }
-      // Before this phone joined Family Locator, use the person's older tracker for the rest of the window.
+      // Before this phone joined Clan Radar, use the person's older tracker for the rest of the window.
       let old = { pts: [], geo: [] };
       const a = pid && h.states[pid] ? h.states[pid].attributes : {};
       const prev = (a.device_trackers || []).find((t) => t !== trk && h.states[t] && h.states[t].attributes.source_type === 'gps');
@@ -2556,7 +2563,7 @@
       const conditions = [];
       let mode = 'single';
       if (r.type === 'speeding') {
-        // Fired by Family Locator once per speeding stretch (see "How speeding is checked" in ⋮ → Settings).
+        // Fired by Clan Radar once per speeding stretch (see "How speeding is checked" in ⋮ → Settings).
         triggers = [{ trigger: 'event', event_type: 'family_locator_driving_event', event_data: { kind: 'speeding' } }];
         // Read the event's data defensively: a manual test run (Run actions) has no event (#46).
         const EVD = "(trigger.get('event').data if trigger.get('event') else {})";
@@ -2594,7 +2601,7 @@
       const open = r.open || (location.pathname || '/').split('?')[0] || '/';
       const send = (message) => phones.map((svc) => ({
         action: 'notify.' + svc,
-        data: { title: 'Family Locator', message, data: { tag: id, clickAction: open, url: open, priority: 'high', ttl: 0, channel: 'Family Locator alerts' } },
+        data: { title: 'Clan Radar', message, data: { tag: id, clickAction: open, url: open, priority: 'high', ttl: 0, channel: 'Clan Radar alerts' } },
       }));
       const actions = perPerson
         ? [{ repeat: { for_each: people, sequence: [{ condition: 'template', value_template: perPerson.there }, ...send(perPerson.msg)] } }]
@@ -2602,7 +2609,7 @@
       return {
         id,
         alias: 'Family Alert: ' + this._ruleText(r),
-        description: 'Made on the Family Locator page. Only notifies the phones picked by the person who set it up.',
+        description: 'Made on the Clan Radar page. Only notifies the phones picked by the person who set it up.',
         mode,
         variables: { fl_rule: r },
         triggers,
@@ -3065,7 +3072,7 @@
         return this._showForm();
       }
       if (act === 'fl-share' && f) {
-        try { await navigator.share({ title: tr('Join Family Locator'), text: tr('Hi {name}! Tap this link on your phone to join our Family Locator:', { name: f.name.split(' ')[0] }), url: f.url }); } catch (e) { /* cancelled */ }
+        try { await navigator.share({ title: tr('Join Clan Radar'), text: tr('Hi {name}! Tap this link on your phone to join our Clan Radar:', { name: f.name.split(' ')[0] }), url: f.url }); } catch (e) { /* cancelled */ }
         return;
       }
       if (act === 'place-edit') {
@@ -3331,7 +3338,7 @@
       else {
         const admin = this._isAdmin();
         if (this._flash && !this._flashT) this._flashT = setTimeout(() => { this._flash = null; this._flashT = null; this._sig = ''; this._update(); }, 10000);
-        const greet = this._holidayOn() ? `<div class="xmasline">🎄 <span>${tr('Happy Holidays from Family Locator!')}</span><button class="lnk" data-act="holiday-off">${tr('Turn off')}</button></div>` : '';
+        const greet = this._holidayOn() ? `<div class="xmasline">🎄 <span>${tr('Happy Holidays from Clan Radar!')}</span><button class="lnk" data-act="holiday-off">${tr('Turn off')}</button></div>` : '';
         side.innerHTML = this._updateBanner() + greet + `<div class="sec people-heading">${tr('People')}</div>${this._peopleHtml()}${admin ? this._hiddenHtml() : ''}`
           + (this._flash ? `<div class="msg flashmsg">${esc(this._flash)}</div>` : '')
           + (admin ? this._foldHtml('openAlerts', tr('Alerts'), this._alertsSum(), () => {
@@ -3377,7 +3384,7 @@
           chips.push(`<span class="chip ${mph >= 5 ? 'moving' : ''}"><ha-icon icon="${mph >= 5 ? 'mdi:speedometer' : 'mdi:map-marker'}"></ha-icon>${mph >= 1 ? spd(mph) + ' ' + spdU() : tr('Stopped')}</span>`);
         }
         if (has && home && s.state !== 'home' && home.attributes.latitude != null) {
-          // Distance home by road: from Family Locator when it has it, else worked out here. Never a straight line.
+          // Distance home by road: from Clan Radar when it has it, else worked out here. Never a straight line.
           const fa = tState && tState.attributes;
           const dr = fa && fa.drive_home_miles != null ? { mi: +fa.drive_home_miles, min: +fa.drive_home_minutes } : this._drive && this._drive[id];
           if (dr && dr.mi != null) chips.push(`<span class="chip"><ha-icon icon="mdi:car"></ha-icon>${tr('{dist} · {time} from home', { dist: dist(dr.mi), time: fmtDur(dr.min * 60000) })}</span>`);
@@ -3411,7 +3418,7 @@
         const addr = addrTxt ? `<div class="addr"><ha-icon icon="mdi:map-marker-outline"></ha-icon><span>${esc(addrTxt)}</span></div>` : '';
         const flm = tState && tState.attributes.member_id;
         const help = flm ? (tState.attributes.status === 'waiting_for_phone' ? `<div class="help">${tr('Waiting for their phone to connect. Send them a setup link from the Phones section below.')}</div>` : '')
-          : has ? '' : '<div class="help">' + tr("Location isn't on for this phone yet. Send them a Family Locator setup link from the Phones section below.")
+          : has ? '' : '<div class="help">' + tr("Location isn't on for this phone yet. Send them a Clan Radar setup link from the Phones section below.")
             + (this._isAdmin() && this._flOk ? ' ' + tr('Not someone you track? Tap them and choose Hide from map.') : '') + '</div>';
         return `<button class="person ${cls}" data-person="${esc(id)}">${this._avatar(id)}<div class="info"><div class="row1"><span class="nm">${esc(name)}</span><span class="st">${esc(status)}</span></div>${addr}<div class="chips">${chips.join('')}</div>${help}</div></button>`;
       }).join('');
@@ -3442,7 +3449,7 @@
       let cls = !has && s.state !== 'home' && s.state !== 'not_home' ? 'off' : s.state === 'home' ? 'home' : s.state === 'not_home' ? 'away' : 'zone';
       if (fls) cls = 'off';
       else if (moving) cls = 'drive';
-      // When they arrived, from Family Locator: it doesn't start over when the phone goes quiet or Home Assistant restarts.
+      // When they arrived, from Clan Radar: it doesn't start over when the phone goes quiet or Home Assistant restarts.
       const at = !fls && !moving && tState && tState.attributes.since;
       return { status, cls, fls, has, moving, mph, trk, tState, since: at ? new Date(at).getTime() : null };
     }
@@ -3587,7 +3594,7 @@
         <select class="in" name="history">${hist.map(([v, l]) => `<option value="${v}" ${f.history === v ? 'selected' : ''}>${l}</option>`).join('')}</select>
         <label class="chk"><input type="checkbox" name="live" ${f.live ? 'checked' : ''}>${tr('Can follow people live')}</label>
         <div class="hint">${tr('Following someone live switches their phone to high-accuracy tracking for 15 minutes. Without this, {name} still sees where people are, just not the faster updates.', { name: esc(title) })}</div>
-        <div class="hint">${tr("Family Locator blocks any trip history or live tracking that isn't allowed here. Home Assistant itself still lets every login see where people are right now (for example on its own Map and History pages), so this is right for a friend's kid or a guest, but it isn't a locked door.")}</div>
+        <div class="hint">${tr("Clan Radar blocks any trip history or live tracking that isn't allowed here. Home Assistant itself still lets every login see where people are right now (for example on its own Map and History pages), so this is right for a friend's kid or a guest, but it isn't a locked door.")}</div>
         ${f.err ? `<div class="msg">${esc(f.err)}</div>` : ''}
         <div class="row">${cancel}<button class="btn" data-act="acc-save">${f.saving ? tr('Saving…') : tr('Save')}</button></div>
       </div>`;
@@ -3701,7 +3708,7 @@
         const apps = f.list.filter((c) => c.kind === 'app');
         if (f.current === 'owntracks') {
           rows += `<div class="fh" style="margin-top:14px;font-size:15px"><ha-icon icon="mdi:lifebuoy"></ha-icon> ${tr('Backup when OwnTracks goes quiet')}</div>
-            <div class="sub">${tr("If OwnTracks stops reporting for 15 minutes, {name}'s Home Assistant app fills in. Once it shows them moving, Family Locator tells the app to switch its GPS on and keeps asking it where they are until OwnTracks is back. Not end-to-end encrypted, and no crash check while it fills in.", { name: first })}</div>`;
+            <div class="sub">${tr("If OwnTracks stops reporting for 15 minutes, {name}'s Home Assistant app fills in. Once it shows them moving, Clan Radar tells the app to switch its GPS on and keeps asking it where they are until OwnTracks is back. Not end-to-end encrypted, and no crash check while it fills in.", { name: first })}</div>`;
           if (!apps.length) rows += `<div class="hint">${tr("{name} doesn't have the Home Assistant app on this person yet. Install it on their phone, sign in with their login, and allow location all the time.", { name: first })}</div>`;
           if (apps.some((c) => c.id === f.backup)) rows += `<div class="hint">${tr('Tap it again to turn the backup off.')}</div>`;
           for (const c of apps) {
@@ -3740,7 +3747,7 @@
         item('mdi:map-marker-off-outline', amber, 'Less often.', 'The app reports when it decides to, so trips are rougher and following live is slower.'),
         item('mdi:car-emergency', amber, 'No crash check.', 'It needs OwnTracks\' frequent reports.'),
       ] : [
-        item('mdi:lock-open-variant-outline', red, 'Not encrypted by Family Locator.', 'How private it is depends on that tracker.'),
+        item('mdi:lock-open-variant-outline', red, 'Not encrypted by Clan Radar.', 'How private it is depends on that tracker.'),
         item('mdi:map-marker-off-outline', amber, 'Accuracy varies.', 'How often it reports and how exact it is depend on that tracker.'),
         item('mdi:car-emergency', amber, 'No crash check.', 'It needs OwnTracks\' frequent reports.'),
       ];
@@ -4028,7 +4035,7 @@
 
     // How someone is moving right now, from the phone's own latest speed. The people list, the pins and the
     // live view all use this, so they always agree. null when the tracker gives no speed.
-    // Current speed in m/s: the tracker's own speed where it's known to be m/s (Family Locator, the Home
+    // Current speed in m/s: the tracker's own speed where it's known to be m/s (Clan Radar, the Home
     // Assistant app), otherwise worked out from its last two positions, so other trackers (Traccar, GPS
     // Logger, a car...) don't sit at 0 and "Stopped" while they drive (#47).
     _speedNowMs(pid) {
@@ -4056,7 +4063,7 @@
     }
 
     // drive, drive_stopped, walk or stop right now, with stop-and-go traffic kept as driving.
-    // Family Locator's tracker carries the server's answer (movement.py); other trackers are worked out
+    // Clan Radar's tracker carries the server's answer (movement.py); other trackers are worked out
     // here from their recent points with the same rules.
     _motion(pid) {
       const h = this._hass, trk = this._trk(pid);
@@ -4125,6 +4132,6 @@
   if (!customElements.get('people-map-card')) customElements.define('people-map-card', PeopleMapCard);
   window.customCards = window.customCards || [];
   window.customCards.push(
-    { type: 'people-map-card', name: 'Family Locator', description: 'Private family locator: live map, trips, alerts, crash check and phone setup links' }
+    { type: 'people-map-card', name: 'Clan Radar', description: 'Private family locator: live map, trips, alerts, crash check and phone setup links' }
   );
 })();

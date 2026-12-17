@@ -15,13 +15,13 @@ Find your problem below. Each answer starts with the most likely fix. If nothing
 
 ## Installing
 
-### Family Locator isn't in the list when I add an integration
+### Clan Radar isn't in the list when I add an integration
 Install it first. On Home Assistant 2026.11 and newer: **Settings → Marketplace → Add from link**, enter
-`hurrell87/family-locator` (connect GitHub if it asks), install it, then **restart Home Assistant**. On 2026.10 and
+`hurrell87/clan-radar` (connect GitHub if it asks), install it, then **restart Home Assistant**. On 2026.10 and
 older, add it to HACS as a custom repository (see the [README](../README.md#install)). After the restart, go to
-**Settings → Devices & services → Add integration → Family Locator**.
+**Settings → Devices & services → Add integration → Clan Radar**.
 
-### "Family Locator needs your Home Assistant to be reachable from outside your home"
+### "Clan Radar needs your Home Assistant to be reachable from outside your home"
 Phones on cellular data have to reach your Home Assistant. Turn on Home Assistant Cloud (Nabu Casa) remote
 access, or set up a Cloudflare Tunnel or Tailscale. See [remote-access.md](remote-access.md), then add Family
 Locator again.
@@ -29,7 +29,7 @@ Locator again.
 ### The map card says "Custom element doesn't exist: people-map-card"
 The card's file hasn't loaded yet. Refresh the page (on a computer: Ctrl+F5, or Cmd+Shift+R on a Mac). In the
 Home Assistant phone app: **Settings → Companion app → Reset frontend cache**, then reopen the app. If it still
-doesn't show, restart Home Assistant once; Family Locator adds the card to your dashboards when it starts.
+doesn't show, restart Home Assistant once; Clan Radar adds the card to your dashboards when it starts.
 
 ### I updated, but the card still looks like the old version
 Your browser or phone app is still holding the old card. Do the refresh above.
@@ -90,7 +90,7 @@ trips so far are kept.
 - **Staying somewhere (0.8.7 and later):** their status stays at the place they're at, with the time they arrived, until
   they move again. Only **Phones** shows that the phone is quiet, so "No signal" on the map means they were last heard
   on the move.
-- **Parked for a long time:** Family Locator asks their Home Assistant app whether the phone is on. Without that
+- **Parked for a long time:** Clan Radar asks their Home Assistant app whether the phone is on. Without that
   app on their phone, it waits 12 hours before saying "No signal" in **Phones**.
 - **iPhone set up before 0.7.0:** send a new setup link once (Phones → New phone).
 - **iPhone with Find My set up as a backup:** they stay on the map through Find My, and get a reminder to reopen
@@ -112,7 +112,7 @@ the trip and marked "Filled in after no signal".
 - **Android:** battery use must be **Unrestricted**.
 - **Both:** tap the person on the map to follow them live. Their phone reports every few seconds for 15 minutes.
 - Phones switch to live tracking on their own above a set speed (15 mph by default). Change it in
-  **Settings → Devices & services → Family Locator → Configure**.
+  **Settings → Devices & services → Clan Radar → Configure**.
 
 ---
 
@@ -133,7 +133,7 @@ For complete trips and speeds, use OwnTracks: Phones → the person → **Change
 less often, so its trips are rougher.
 
 ### Status flips between Driving, Walking and Stopped in traffic
-Fixed in 0.7.7. Once someone is driving, Family Locator keeps them **Driving** (or **Driving (stopped)**) through
+Fixed in 0.7.7. Once someone is driving, Clan Radar keeps them **Driving** (or **Driving (stopped)**) through
 stop-and-go traffic: the queue moving now and then, and staying on the road the car was on, means they're still in
 the car. It changes to **Walking** when they walk away from the road after parking, or walk at a steady pace for 4
 minutes with nothing faster, and to their place's name when they arrive. After 15 minutes without moving on, the
@@ -204,7 +204,7 @@ Their phone gets "Are you OK?" marked as a test. Answer it, or wait, to see what
 ### The crash check went off by mistake
 It looks for a hard, sudden stop from driving speed. Tap **I'm OK** and nobody is alerted. If it happens a lot
 (a bumpy road, phone dropped while driving), you can turn it off in **Settings → Devices & services →
-Family Locator → Configure**. See [crash-detection.md](crash-detection.md).
+Clan Radar → Configure**. See [crash-detection.md](crash-detection.md).
 
 ---
 
@@ -230,7 +230,7 @@ Locator then signs back in by itself; a code is only needed again about every tw
 "stays signed in" when it's on.
 
 ### Their row says "Apple sign-in expired"
-Since 0.7.4 Family Locator renews Apple's sign-in by itself: the short web session Apple gives out runs out within
+Since 0.7.4 Clan Radar renews Apple's sign-in by itself: the short web session Apple gives out runs out within
 about a day, and it's renewed from the "keep me signed in" token without a password or code. It also retries every
 hour, so a row that says expired can fix itself. A new sign-in is only needed when Apple really ended it:
 - they changed their Apple Account password, or signed out of all browsers;
@@ -264,7 +264,7 @@ under `exclude:` in the card's settings to hide them on that card only.
 They're listed under `exclude:` in that card's own settings, so there's no **Show** button for them. To bring them back:
 
 1. Open the dashboard with the map and tap the pencil (**Edit**) at the top.
-2. Tap **Edit** on the Family Locator card.
+2. Tap **Edit** on the Clan Radar card.
 3. Delete their lines under `exclude:`. To show everyone, delete the word `exclude:` too.
 4. Tap **Save**, then refresh the page.
 
@@ -287,7 +287,7 @@ may be busy; switch to **Map** and back later.
 Easiest: in the card tap **⋮ → Settings → Units** and pick **Miles and mph** or **Kilometres and km/h**. It's just for
 your login, so your Home Assistant can stay metric (or US) for everything else.
 
-By default (**Automatic**) Family Locator follows your Home Assistant unit system. Set **Settings → System → General → Unit system** to
+By default (**Automatic**) Clan Radar follows your Home Assistant unit system. Set **Settings → System → General → Unit system** to
 **Metric** for km/h and km, or **US customary** for mph and miles, and refresh the page. To change only the card,
 edit it and add:
 
@@ -318,19 +318,19 @@ hide them, use **Hide from map** instead. They can also just uninstall OwnTracks
 
 ### Where is the location history kept, and for how long?
 Only on your own Home Assistant, in a small database in your config folder. It's deleted after 90 days by default;
-change that in **Settings → Devices & services → Family Locator → Configure**.
+change that in **Settings → Devices & services → Clan Radar → Configure**.
 
 ---
 
 ## Still stuck?
 
-Open an [issue](https://github.com/hurrell87/family-locator/issues) and include:
+Open an [issue](https://github.com/hurrell87/clan-radar/issues) and include:
 
-- your Home Assistant version and Family Locator version (**Settings → Devices & services → Family Locator**),
+- your Home Assistant version and Clan Radar version (**Settings → Devices & services → Clan Radar**),
 - the phone type and OwnTracks version,
 - any lines from **Settings → System → Logs** that mention `family_locator`.
 
-For more detail, turn on debug logging for a while: **Settings → Devices & services → Family Locator → ⋮ →
+For more detail, turn on debug logging for a while: **Settings → Devices & services → Clan Radar → ⋮ →
 Enable debug logging**, reproduce the problem, then turn it off again and the log file downloads.
 
 **Please remove locations, addresses and setup links before posting.**

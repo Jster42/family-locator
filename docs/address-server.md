@@ -1,6 +1,6 @@
 # Use your own address lookup server
 
-Family Locator turns locations into street names with OpenStreetMap's free public service, Nominatim. If you run your
+Clan Radar turns locations into street names with OpenStreetMap's free public service, Nominatim. If you run your
 own, you can use that instead. Most families don't need this: the public one works without any setup.
 
 ## What you need
@@ -10,10 +10,10 @@ Your Home Assistant must be able to reach it. Your phones don't need to.
 
 ## Turn it on
 
-1. In Home Assistant go to **Settings → Devices & services → Family Locator → Configure**.
+1. In Home Assistant go to **Settings → Devices & services → Clan Radar → Configure**.
 2. Type your server's address in **Your own address lookup server**, for example `http://192.168.1.10:8080`.
    An address ending in `/reverse` works too.
-3. Save, then refresh any Family Locator map that's open.
+3. Save, then refresh any Clan Radar map that's open.
 
 To go back to the public one, empty the box and save.
 

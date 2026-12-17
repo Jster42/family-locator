@@ -104,7 +104,7 @@ async def test_setup_page_keeps_only_when_ticked(hass, apple, keep):  # noqa: F8
     assert f["state"] == "ok" and f["kept"] is keep
     folder = Path(fl.findmy.base) / "alexa"
     assert fm.keeps_password(str(folder)) is keep
-    # The password never lands in Family Locator's own saved data.
+    # The password never lands in Clan Radar's own saved data.
     assert APPLE_PW not in json.dumps(fl.data, default=str)
     assert not list(Path(fl.findmy.base).glob("pending_*"))
 

@@ -42,7 +42,7 @@ def test_setup_page_in_the_phones_language() -> None:
     i18n.load_all()
     page = render_page({"name": "Michael Test"}, "owntracks:///config?inline=x", "Android", None, "de")
     assert "<html lang='de'>" in page
-    assert "Hi Michael! Join Family Locator" not in page
+    assert "Hi Michael! Join Clan Radar" not in page
     assert "OwnTracks" in page and "Michael" in page
 
 

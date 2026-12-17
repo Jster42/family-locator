@@ -1,11 +1,11 @@
-# How Family Locator keeps your family's locations private
+# How Clan Radar keeps your family's locations private
 
-Family Locator was built so that your family's location history belongs to you and stays in your home.
+Clan Radar was built so that your family's location history belongs to you and stays in your home.
 This page explains exactly where location data goes, who could see it, and what you can change.
 
 ## The short version
 
-- **Your location history is stored only on your own Home Assistant**, in your home. There is no Family Locator
+- **Your location history is stored only on your own Home Assistant**, in your home. There is no Clan Radar
   cloud, no account to create, and no company that collects or sells your data.
 - **Every location is encrypted on the phone itself** with a key only your Home Assistant has, and sent over HTTPS
   (the same protection as online banking). Nobody in between can read it.
@@ -31,8 +31,8 @@ phone sent something and when, but not what.
 
 ## Who can see a family member's location
 
-- People you allow in Home Assistant who open the Family Locator map (you decide who has a Home Assistant login).
-- Other members of the family, in the OwnTracks app's own map, because Family Locator shares the family's latest
+- People you allow in Home Assistant who open the Clan Radar map (you decide who has a Home Assistant login).
+- Other members of the family, in the OwnTracks app's own map, because Clan Radar shares the family's latest
   positions back to each connected phone.
 - Kids can be marked as kids: they can't create alerts or manage anything, and they never receive the parents'
   safety alerts.
@@ -47,7 +47,7 @@ Admins always see everything. For every other Home Assistant login, an admin can
 - **Follow live:** whether they can follow someone live, which switches that person's phone to high-accuracy
   tracking for 15 minutes.
 
-Family Locator checks these rules inside Home Assistant for every request, so hiding a button isn't the only thing
+Clan Radar checks these rules inside Home Assistant for every request, so hiding a button isn't the only thing
 standing in the way. The `family_locator.watch` and `family_locator.test_crash_alert` actions are admin-only when
 a person runs them (automations and scripts can still use them).
 
@@ -92,7 +92,7 @@ Assistant, so no code is downloaded from a CDN when the map opens.
 
 ## End-to-end encryption (on by default)
 
-Every phone set up with a Family Locator link **encrypts each location on the phone** before sending it, using a
+Every phone set up with a Clan Radar link **encrypts each location on the phone** before sending it, using a
 secret key that only your Home Assistant and that phone have (libsodium "secretbox": XSalsa20-Poly1305, the same
 encryption OwnTracks uses everywhere). The relay in the middle (Nabu Casa or Cloudflare) only ever passes along
 scrambled data it cannot read, and anything your Home Assistant sends back to the phone (the family's latest
@@ -102,13 +102,13 @@ positions, live-tracking switches) is encrypted the same way.
   that part of a link to any server, so the setup page adds the key to OwnTracks right on the phone.
   Whoever you send the link to (by text, email, ...) is the only one who receives it, so send it privately.
 - **A new key with every setup link.** "New phone" makes a new key and the old one stops working.
-- **No downgrade.** Once a phone has sent encrypted data, Family Locator refuses any unencrypted message in its name.
+- **No downgrade.** Once a phone has sent encrypted data, Clan Radar refuses any unencrypted message in its name.
   Messages with the wrong key are dropped.
 - The setup page shows a lock when encryption is on, and the Phones list on the map marks each encrypted phone.
 
 ## Reporting a security problem
 
-Family Locator handles family locations, so security reports are very welcome. **Please report security or privacy
+Clan Radar handles family locations, so security reports are very welcome. **Please report security or privacy
 problems privately**, not in a public issue: the **Security** tab of this repository → **Report a vulnerability**.
 
 Include what you found, how to reproduce it, and which version you're on (⋮ → What's new in the card). You'll get an
@@ -116,19 +116,19 @@ answer within a few days, and credit in the release notes if you'd like it.
 
 In scope: the integration (`custom_components/family_locator`) and its card, the setup and Find My pages it serves,
 and the webhooks phones send locations to. Problems in OwnTracks, the Home Assistant apps, Home Assistant itself or
-Apple's Find My belong with those projects, but tell us too if Family Locator makes them worse.
+Apple's Find My belong with those projects, but tell us too if Clan Radar makes them worse.
 
 ## People located without OwnTracks
 
 An admin can choose to locate someone with Google Maps location sharing, the Home Assistant app or another tracker
 instead of OwnTracks (see [docs/google-maps.md](docs/google-maps.md)). Their locations are **not** end-to-end
-encrypted by Family Locator: with Google Maps, Google has them first, and Home Assistant keeps a Google sign-in file
-(use a Google account made just for this). Family Locator shows this warning before anyone is switched, and the
+encrypted by Clan Radar: with Google Maps, Google has them first, and Home Assistant keeps a Google sign-in file
+(use a Google account made just for this). Clan Radar shows this warning before anyone is switched, and the
 Phones list shows each person's source. Everyone on OwnTracks is unaffected.
 
 ## Find My (iPhones)
 
-People can sign in to their own Apple Account on their setup link so Family Locator can locate their iPhone through
+People can sign in to their own Apple Account on their setup link so Clan Radar can locate their iPhone through
 Find My ([docs/find-my.md](docs/find-my.md)). The Apple password is never logged or shown. It's used once and thrown
 away, unless the person ticks **Keep me signed in**: then it's stored encrypted (Fernet) in
 `.storage/family_locator_findmy/<person>/keep.bin`, with the key in `.storage/family_locator_findmy/.key` (both mode
@@ -137,5 +137,5 @@ access to the Home Assistant files or backups could decrypt it. **Stop Find My**
 Apple rejects for a wrong password. An unfinished sign-in leaves nothing behind.
 Home Assistant keeps Apple's session in `.storage/family_locator_findmy/<person>`; anyone with full access to the
 Home Assistant files could misuse it while it's valid. Each setup link allows 5 wrong passwords or codes, then stops
-working. **Stop Find My** deletes the session. Find My locations are not end-to-end encrypted by Family Locator.
+working. **Stop Find My** deletes the session. Find My locations are not end-to-end encrypted by Clan Radar.
 

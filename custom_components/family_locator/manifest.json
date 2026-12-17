@@ -1,6 +1,6 @@
 {
   "domain": "family_locator",
-  "name": "Family Locator",
+  "name": "Clan Radar",
   "after_dependencies": [
     "cloud",
     "zone"
@@ -15,14 +15,14 @@
     "person",
     "webhook"
   ],
-  "documentation": "https://github.com/hurrell87/family-locator",
+  "documentation": "https://github.com/hurrell87/clan-radar",
   "integration_type": "service",
   "iot_class": "cloud_push",
-  "issue_tracker": "https://github.com/hurrell87/family-locator/issues",
+  "issue_tracker": "https://github.com/hurrell87/clan-radar/issues",
   "requirements": [
     "PyNaCl>=1.5.0",
     "pyicloud>=2.3.0"
   ],
   "single_config_entry": true,
-  "version": "0.8.10"
+  "version": "0.8.11"
 }

@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.8.11
+- **Family Locator is now called Clan Radar.** It's the same project with a new name. Update as usual, then restart Home
+  Assistant.
+- **Nothing to set up again.** Your people, phones, setup links, history, places, alerts and permissions stay as they are.
+- **Your automations keep working.** Behind the scenes, entities and actions still start with `family_locator`, for
+  example `device_tracker.family_locator_sam`, so nothing you built breaks.
+- Alerts you made earlier may still have the old name as their notification title. To change it, edit the title under
+  **Settings → Automations & scenes**.
+
 ## 0.8.10
 - **Your own address for a saved place now stays.** If you gave Home or another place its own address, it was forgotten
   when Home Assistant restarted, and the looked-up one (sometimes a neighbor's) came back. **Type it in once more after

@@ -117,7 +117,7 @@ RECENT_MAX = 400  # about 20 minutes of live-mode points: enough to tell a traff
 
 
 class FamilyLocator:
-    """The running Family Locator service."""
+    """The running Clan Radar service."""
 
     def __init__(self, hass: HomeAssistant, entry: ConfigEntry) -> None:
         self.hass = hass
@@ -252,7 +252,7 @@ class FamilyLocator:
             await self._save()
 
     def open_card(self) -> dict[str, str]:
-        """Notification data that opens the Family Locator card when tapped (nothing if it's not known yet)."""
+        """Notification data that opens the Clan Radar card when tapped (nothing if it's not known yet)."""
         page = self.card_page
         return {"clickAction": page, "url": page} if page else {}
 
@@ -322,7 +322,7 @@ class FamilyLocator:
     def _companion_tracker(self, m: dict[str, Any]) -> tuple[str, er.RegistryEntry] | None:
         """Select the same registered Companion tracker for status and push commands.
 
-        First the Home Assistant app tracker on the person. Many families put only Family Locator's own
+        First the Home Assistant app tracker on the person. Many families put only Clan Radar's own
         tracker on the person, so otherwise use the app signed in with that person's login (#44).
         """
         st = self.hass.states.get(m.get("person") or "")
@@ -521,7 +521,7 @@ class FamilyLocator:
 
     # ---------- URLs ----------
     async def async_public_url(self, webhook_id: str) -> str:
-        """Public URL for a webhook: the address set in Family Locator's options first (#59), then a
+        """Public URL for a webhook: the address set in Clan Radar's options first (#59), then a
         Nabu Casa cloudhook, then Home Assistant's external URL."""
         if self.public_url:
             return f"{self.public_url}{webhook.async_generate_path(webhook_id)}"
@@ -553,7 +553,7 @@ class FamilyLocator:
 
     # ---------- where each person's location comes from ----------
     # Idea and approach from Family Map by woody4165 (github.com/VicB3C/family-map), a project derived
-    # from Family Locator: instead of OwnTracks, a person can be located by a tracker Home Assistant
+    # from Clan Radar: instead of OwnTracks, a person can be located by a tracker Home Assistant
     # already has, such as the Home Assistant app or Google Maps location sharing.
     @staticmethod
     def source_of(m: dict[str, Any]) -> str:
@@ -898,14 +898,14 @@ class FamilyLocator:
     @callback
     def _register_member_hook(self, mid: str, m: dict[str, Any]) -> None:
         webhook.async_register(
-            self.hass, DOMAIN, f"Family Locator: {m['name']}", m["webhook_id"],
+            self.hass, DOMAIN, f"Clan Radar: {m['name']}", m["webhook_id"],
             self._handle_location_hook, local_only=False, allowed_methods=("POST", "PUT"),
         )
 
     @callback
     def _register_invite_hook(self, token: str) -> None:
         webhook.async_register(
-            self.hass, DOMAIN, "Family Locator setup link", _invite_hook_id(token),
+            self.hass, DOMAIN, "Clan Radar setup link", _invite_hook_id(token),
             self._handle_invite_hook, local_only=False, allowed_methods=("GET", "HEAD"),
         )
 
@@ -996,7 +996,7 @@ class FamilyLocator:
                 try:
                     inner = json.loads(decrypt_payload(key, msg.get("data", "")))
                 except Exception:  # noqa: BLE001 - wrong key or tampered message
-                    _LOGGER.warning("Family Locator: couldn't decrypt a message for %s (wrong key?)", mid)
+                    _LOGGER.warning("Clan Radar: couldn't decrypt a message for %s (wrong key?)", mid)
                     continue
                 if not m.get("enc_on"):
                     m["enc_on"] = True
@@ -1004,7 +1004,7 @@ class FamilyLocator:
                 clear.extend(inner if isinstance(inner, list) else [inner])
             elif m.get("enc_on"):
                 # This phone encrypts. Refuse anything unencrypted in its name.
-                _LOGGER.warning("Family Locator: ignored an unencrypted message for %s", mid)
+                _LOGGER.warning("Clan Radar: ignored an unencrypted message for %s", mid)
             else:
                 clear.append(msg)
         msgs = clear
@@ -1185,7 +1185,7 @@ class FamilyLocator:
             try:
                 rep = await self.async_driving_report(mid, weeks=1)
             except Exception:  # noqa: BLE001 - never let reporting break housekeeping
-                _LOGGER.exception("Family Locator: couldn't work out driving totals for %s", mid)
+                _LOGGER.exception("Clan Radar: couldn't work out driving totals for %s", mid)
                 continue
             self.week_stats[mid] = {**rep["weeks"][-1]["totals"], "week_start": rep["weeks"][-1]["start"]}
             async_dispatcher_send(self.hass, SIGNAL_MEMBER_UPDATED.format(mid))
@@ -1408,7 +1408,7 @@ def member_device_info(m: dict[str, Any]) -> DeviceInfo:
         identifiers={(DOMAIN, m["id"])},
         name=m["name"],
         manufacturer="OwnTracks",
-        model="Family Locator member",
+        model="Clan Radar member",
         entry_type=dr.DeviceEntryType.SERVICE,
     )
 

@@ -1,12 +1,12 @@
 """Who can see what: per-login permissions that only an admin can change.
 
 Admins always see everything. For every other Home Assistant login an admin can choose:
-  - see:     "all", or a list of the people they can see on the map (person.* or a Family Locator tracker)
+  - see:     "all", or a list of the people they can see on the map (person.* or a Clan Radar tracker)
   - history: "all" (trips of everyone they can see), "own" (only their own trips) or "none"
   - live:    whether tapping someone turns on live, high-accuracy tracking on that person's phone
 
 A login always sees itself. These rules are checked here, in Home Assistant, for every
-Family Locator request, not just hidden in the card.
+Clan Radar request, not just hidden in the card.
 """
 
 from __future__ import annotations
