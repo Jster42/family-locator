@@ -13,7 +13,8 @@
     "frontend",
     "http",
     "person",
-    "webhook"
+    "webhook",
+    "panel_custom"
   ],
   "documentation": "https://github.com/Tasumin/family-locator",
   "integration_type": "service",
@@ -24,5 +25,5 @@
     "pyicloud>=2.3.0"
   ],
   "single_config_entry": true,
-  "version": "0.12.2"
+  "version": "0.12.3"
 }

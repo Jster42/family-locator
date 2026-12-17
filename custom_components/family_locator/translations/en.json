@@ -23,18 +23,20 @@
       },
       "relay_new": {
         "title": "Create your household",
-        "description": "Enter your household details. ClanRadar will automatically configure your connection. Your account password is not saved in Home Assistant.",
+        "description": "Enter your household details. ClanRadar will automatically configure your connection. Your account password is not saved in Home Assistant. Web access shares current locations through the hosted service with anyone signed in to your household account. Only enable with your members' permission; trip history is a separate option.",
         "data": {
           "household_name": "Household name",
           "household_email": "Email address",
-          "household_password": "Password (at least 12 characters)"
+          "household_password": "Password (at least 12 characters)",
+          "web_view_all_members": "Show all family members' current locations in the signed-in household web portal (with their permission)"
         }
       },
       "relay_existing": {
         "title": "Connect an existing household",
-        "description": "Leave the code blank to reconnect this installation. To connect a new installation, sign in to your [household account]({portal}), choose Connect Home Assistant, and enter the one-time code.",
+        "description": "Leave the code blank to reconnect this installation. To connect a new installation, sign in to your [household account]({portal}), choose Connect Home Assistant, and enter the one-time code. Web access shares current locations through the hosted service with anyone signed in to your household account. Only enable with your members' permission; trip history is a separate option.",
         "data": {
-          "relay_pairing_code": "Household connection code (optional for recovery)"
+          "relay_pairing_code": "Household connection code (optional for recovery)",
+          "web_view_all_members": "Show all family members' current locations in the signed-in household web portal (with their permission)"
         }
       }
     },
@@ -69,25 +71,28 @@
           "crash_check": "Crash check (ask \"Are you OK?\" after a possible crash, then alert the family)",
           "public_url": "Custom Home Assistant HTTPS address (optional; also used for Apple Find My setup)",
           "geocoder_url": "Your own address lookup server (Nominatim-compatible, e.g. http://192.168.1.10:8080; empty = the public OpenStreetMap one)",
-          "web_view_members": "Web access: members visible to your household account (select only with their permission; location is sent through the hosted service when viewed)",
-          "web_view_history": "Allow web viewers to see trip history and driving reports for selected members (requires their permission)"
+          "web_view_members": "Web access: selected members when all-member sharing is off (empty = disabled)",
+          "web_view_history": "Allow web viewers to see trip history and driving reports for selected members (requires their permission)",
+          "web_view_all_members": "Web access: show all current and future family members (with their permission; overrides the selected list below)"
         },
         "description": "Manage location history, live tracking, safety alerts and optional Home Assistant addresses."
       },
       "relay_setup": {
         "title": "Create your household",
-        "description": "Enter your household details. ClanRadar will automatically configure your connection. Your account password is not saved in Home Assistant.",
+        "description": "Enter your household details. ClanRadar will automatically configure your connection. Your account password is not saved in Home Assistant. Web access shares current locations through the hosted service with anyone signed in to your household account. Only enable with your members' permission; trip history is a separate option.",
         "data": {
           "household_name": "Household name",
           "household_email": "Email address",
-          "household_password": "Password (at least 12 characters)"
+          "household_password": "Password (at least 12 characters)",
+          "web_view_all_members": "Show all family members' current locations in the signed-in household web portal (with their permission)"
         }
       },
       "relay_recover": {
         "title": "Connect an existing household",
-        "description": "Leave the code blank to reconnect this installation. To connect a new installation, sign in to your [household account]({portal}), choose Connect Home Assistant, and enter the one-time code.",
+        "description": "Leave the code blank to reconnect this installation. To connect a new installation, sign in to your [household account]({portal}), choose Connect Home Assistant, and enter the one-time code. Web access shares current locations through the hosted service with anyone signed in to your household account. Only enable with your members' permission; trip history is a separate option.",
         "data": {
-          "relay_pairing_code": "Household connection code (optional for recovery)"
+          "relay_pairing_code": "Household connection code (optional for recovery)",
+          "web_view_all_members": "Show all family members' current locations in the signed-in household web portal (with their permission)"
         }
       },
       "direct_access": {

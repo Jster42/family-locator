@@ -87,7 +87,7 @@ def render_page(
 <div class="note">{T("If OwnTracks says &ldquo;You need to setup your own OwnTracks server&rdquo;, just tap <b>Continue</b>. Your family's Home Assistant is the server, and the button below sets it up.")}</div></div>
 <div style="margin-top:10px">{T("Then come back here and tap the button. OwnTracks opens and sets itself up. If it asks to import a configuration, tap <b>Import</b> / <b>OK</b>.")}</div>
 <a class="btn go" id="go" href="{link_attr}">{T("Connect my phone")}</a>
-<div class="note" id="lock" style="display:none">&#128274; {T("Your location will be encrypted on your phone, so only your family's Home Assistant can read it.")}</div>
+<div class="note" id="lock" style="display:none">&#128274; {T("Your phone encrypts location reports for your family's Home Assistant. If web sharing is enabled, signed-in household viewers can see your location through ClanRadar. Only join if you agree to share your location.")}</div>
 <div class="note">{T("This link is just for you. It stops working once your phone connects.")}</div>
 </div>
 

@@ -97,7 +97,7 @@ class RelayClient:
         if not isinstance(request_id, str) or not re.fullmatch(r"[a-f0-9]{32}", request_id):
             return
         settings = {**self.fl.entry.data, **self.fl.entry.options}
-        selected = settings.get("web_view_members", [])
+        selected = web_members(settings, self.fl.members)
         members = []
         for mid, member in self.fl.members.items():
             if mid not in selected:
@@ -124,7 +124,7 @@ class RelayClient:
             return
         def permissions():
             settings = {**self.fl.entry.data, **self.fl.entry.options}
-            selected = set(settings.get("web_view_members", [])) & self.fl.members.keys()
+            selected = web_members(settings, self.fl.members)
             return selected, settings.get("web_view_history") is True
 
         selected, history = permissions()
@@ -234,3 +234,11 @@ def start_relay(fl):
     })
     client.task = fl.entry.async_create_background_task(fl.hass, client.run(), "family_locator_relay")
     return client
+
+
+def web_members(settings, members):
+    """All-member sharing is explicit; otherwise preserve the existing allowlist."""
+    if settings.get('web_view_all_members') is True:
+        return set(members)
+    selected = settings.get('web_view_members', [])
+    return set(selected) & set(members) if isinstance(selected, list) else set()

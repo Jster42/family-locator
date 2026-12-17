@@ -129,12 +129,13 @@ async def register_household(hass, data):
     return {CONF_RELAY_ENABLED: True, CONF_RELAY_ID: installation, CONF_RELAY_TOKEN: token}
 
 
-def household_schema(user_input=None):
+def household_schema(user_input=None, default_web=True):
     values = user_input or {}
     return vol.Schema({
         vol.Required("household_name", description={"suggested_value": values.get("household_name", "")}): vol.All(str, vol.Length(min=1, max=80)),
         vol.Required("household_email", description={"suggested_value": values.get("household_email", "")}): TextSelector(TextSelectorConfig(type=TextSelectorType.EMAIL)),
         vol.Required("household_password"): TextSelector(TextSelectorConfig(type=TextSelectorType.PASSWORD)),
+        vol.Optional("web_view_all_members", default=values.get("web_view_all_members", default_web)): bool,
     })
 
 
@@ -160,7 +161,7 @@ class FamilyLocatorConfigFlow(ConfigFlow, domain=DOMAIN):
             except (aiohttp.ClientError, TimeoutError, ValueError, TypeError, OSError):
                 errors["base"] = "bad_registration"
             else:
-                return self.async_create_entry(title="ClanRadar", data=settings)
+                return self.async_create_entry(title="ClanRadar", data={**settings, "web_view_all_members": user_input.get("web_view_all_members", True)})
         return self.async_show_form(step_id="relay_new", data_schema=household_schema(user_input), errors=errors)
 
     async def async_step_relay_existing(self, user_input=None):
@@ -175,11 +176,12 @@ class FamilyLocatorConfigFlow(ConfigFlow, domain=DOMAIN):
             except (aiohttp.ClientError, TimeoutError, ValueError, TypeError, OSError):
                 errors["base"] = "bad_pairing"
             else:
-                return self.async_create_entry(title="ClanRadar", data=settings)
+                return self.async_create_entry(title="ClanRadar", data={**settings, "web_view_all_members": user_input.get("web_view_all_members", True)})
         return self.async_show_form(
             step_id=step_id,
             data_schema=vol.Schema({
                 vol.Optional(CONF_PAIRING_CODE): TextSelector(TextSelectorConfig(type=TextSelectorType.PASSWORD)),
+                vol.Optional("web_view_all_members", default=True): bool,
             }),
             errors=errors,
             description_placeholders={"portal": "https://clanradar.net/account"},
@@ -251,8 +253,8 @@ class FamilyLocatorOptions(OptionsFlow):
             except (aiohttp.ClientError, TimeoutError, ValueError, TypeError, OSError):
                 errors["base"] = "bad_registration"
             else:
-                return self.async_create_entry(data={**current, **settings})
-        return self.async_show_form(step_id="relay_setup", data_schema=household_schema(user_input), errors=errors)
+                return self.async_create_entry(data={**current, **settings, "web_view_all_members": user_input.get("web_view_all_members", current.get("web_view_all_members", False))})
+        return self.async_show_form(step_id="relay_setup", data_schema=household_schema(user_input, default_web=current.get("web_view_all_members", False)), errors=errors)
 
     async def async_step_relay_recover(self, user_input=None):
         return await self._relay_options("relay_recover", user_input)
@@ -274,11 +276,12 @@ class FamilyLocatorOptions(OptionsFlow):
             except (aiohttp.ClientError, TimeoutError, ValueError, TypeError, OSError):
                 errors["base"] = "bad_pairing"
             if not errors:
-                return self.async_create_entry(data={**current, **settings})
+                return self.async_create_entry(data={**current, **settings, "web_view_all_members": user_input.get("web_view_all_members", current.get("web_view_all_members", False))})
         return self.async_show_form(
             step_id=step_id,
             data_schema=vol.Schema({
                 vol.Optional(CONF_PAIRING_CODE): TextSelector(TextSelectorConfig(type=TextSelectorType.PASSWORD)),
+                vol.Optional("web_view_all_members", default=current.get("web_view_all_members", False)): bool,
             }),
             errors=errors,
             description_placeholders={"portal": "https://clanradar.net/account"},
@@ -319,6 +322,7 @@ class FamilyLocatorOptions(OptionsFlow):
         return self.async_show_form(
             step_id="settings",
             data_schema=vol.Schema({
+                vol.Optional("web_view_all_members", default=o.get("web_view_all_members", False)): bool,
                 vol.Optional("web_view_members", default=selected): SelectSelector(SelectSelectorConfig(options=choices, multiple=True)),
                 vol.Optional("web_view_history", default=o.get("web_view_history", False)): bool,
                 vol.Required(CONF_RETENTION_DAYS, default=o.get(CONF_RETENTION_DAYS, DEFAULT_RETENTION_DAYS)):

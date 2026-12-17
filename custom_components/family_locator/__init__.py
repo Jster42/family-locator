@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 from datetime import timedelta
+import logging
 from pathlib import Path
 
 import voluptuous as vol
 
+from homeassistant.components import frontend, panel_custom
 from homeassistant.components.frontend import add_extra_js_url
 from homeassistant.components.http import StaticPathConfig
 from homeassistant.config_entries import ConfigEntry
@@ -33,12 +35,15 @@ CARD_VERSION = "2.21.1"
 # The map library (MapLibre GL 4.7.1, BSD-3 licence) ships with the integration instead of coming from a CDN.
 # The card asks for it with its version in the URL, so browsers may cache these files for a long time.
 FRONTEND = Path(__file__).parent / "frontend"
+_LOGGER = logging.getLogger(__name__)
+PANEL_PATH = "clanradar"
 
 
 async def async_setup(hass: HomeAssistant, config: dict) -> bool:
     async_register_websocket(hass)
     await hass.http.async_register_static_paths([
         StaticPathConfig(CARD_URL, str(FRONTEND / "family-locator.js"), False),
+        StaticPathConfig("/family_locator_static/clanradar-panel.js", str(FRONTEND / "clanradar-panel.js"), False),
         StaticPathConfig("/family_locator_static/maplibre-gl.js", str(FRONTEND / "maplibre-gl.js"), True),
         StaticPathConfig("/family_locator_static/maplibre-gl.css", str(FRONTEND / "maplibre-gl.css"), True),
         # Card translations, asked for with the card version in the URL.
@@ -104,6 +109,17 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     hass.async_create_task(fl.async_prune())
     fl.relay_client = start_relay(fl)
+    if not frontend.async_panel_exists(hass, PANEL_PATH):
+        try:
+            await panel_custom.async_register_panel(
+                hass, frontend_url_path=PANEL_PATH, webcomponent_name="clanradar-panel",
+                sidebar_title="ClanRadar", sidebar_icon="mdi:radar",
+                module_url="/family_locator_static/clanradar-panel.js?v=1",
+                require_admin=False, embed_iframe=False,
+            )
+            hass.data["family_locator_owns_panel"] = True
+        except Exception:
+            _LOGGER.exception("Could not register ClanRadar sidebar; manual cards still work")
     return True
 
 
@@ -119,6 +135,8 @@ async def _reload(hass: HomeAssistant, entry: ConfigEntry) -> None:
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     ok = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
     if ok:
+        if hass.data.pop("family_locator_owns_panel", False):
+            frontend.async_remove_panel(hass, PANEL_PATH)
         fl: FamilyLocator = hass.data.pop(DOMAIN)
         if getattr(fl, 'relay_client', None):
             await fl.relay_client.stop()
