@@ -126,7 +126,7 @@ def _photon_feature_to_nominatim(feature: dict[str, Any]) -> dict[str, Any] | No
 
     out: dict[str, Any] = {"display_name": display or "", "address": address}
     name = props.get("name")
-    if name and name != road:
+    if name:
         out["name"] = str(name)
     osm_key = props.get("osm_key")
     if osm_key:
