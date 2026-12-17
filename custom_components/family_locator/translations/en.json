@@ -2,7 +2,7 @@
   "config": {
     "step": {
       "user": {
-        "title": "Welcome to Family Locator",
+        "title": "Welcome to ClanRadar",
         "description": "Create a household to automatically connect your family phones, or use your existing Home Assistant remote access. Automatic setup uses an optional hosted connection service; no inbound port forwarding is needed.",
         "menu_options": {
           "relay_new": "Create a household (recommended)",
@@ -18,12 +18,12 @@
         }
       },
       "direct": {
-        "title": "Family Locator",
-        "description": "Family phones will send their location to this Home Assistant through: {via}.\n\nAfter setup, add people from the Family Locator map and send each one their setup link."
+        "title": "ClanRadar",
+        "description": "Family phones will send their location to this Home Assistant through: {via}.\n\nAfter setup, add people from the ClanRadar map and send each one their setup link."
       },
       "relay_new": {
         "title": "Create your household",
-        "description": "Enter your household details. Family Locator will automatically configure your connection. Your account password is not saved in Home Assistant.",
+        "description": "Enter your household details. ClanRadar will automatically configure your connection. Your account password is not saved in Home Assistant.",
         "data": {
           "household_name": "Household name",
           "household_email": "Email address",
@@ -39,8 +39,8 @@
       }
     },
     "abort": {
-      "already_configured": "Family Locator is already set up.",
-      "no_remote_access": "Family Locator needs your Home Assistant to be reachable from outside your home so phones on cellular data can send their location.\n\nEasiest: turn on Home Assistant Cloud (Nabu Casa) remote access. Free alternatives: a Cloudflare Tunnel with your own domain, or Tailscale. See the setup guide: {guide_url}\n\nThen add Family Locator again."
+      "already_configured": "ClanRadar is already set up.",
+      "no_remote_access": "ClanRadar needs your Home Assistant to be reachable from outside your home so phones on cellular data can send their location.\n\nEasiest: turn on Home Assistant Cloud (Nabu Casa) remote access. Free alternatives: a Cloudflare Tunnel with your own domain, or Tailscale. See the setup guide: {guide_url}\n\nThen add ClanRadar again."
     },
     "error": {
       "bad_url": "Use the full https address phones reach from outside your home, like {example} (not an IP address or a .local name).",
@@ -51,7 +51,7 @@
   "options": {
     "step": {
       "init": {
-        "title": "Family Locator settings",
+        "title": "ClanRadar settings",
         "description": "Manage your household, connection preferences and tracking settings.",
         "menu_options": {
           "relay_setup": "Set up a household",
@@ -61,7 +61,7 @@
         }
       },
       "settings": {
-        "title": "Family Locator options",
+        "title": "ClanRadar options",
         "data": {
           "retention_days": "Keep location history for (days)",
           "move_speed_mph": "Switch phones to live tracking above this speed (mph; 15 mph is about 24 km/h)",
@@ -76,7 +76,7 @@
       },
       "relay_setup": {
         "title": "Create your household",
-        "description": "Enter your household details. Family Locator will automatically configure your connection. Your account password is not saved in Home Assistant.",
+        "description": "Enter your household details. ClanRadar will automatically configure your connection. Your account password is not saved in Home Assistant.",
         "data": {
           "household_name": "Household name",
           "household_email": "Email address",
@@ -114,7 +114,7 @@
       "fields": {
         "member": {
           "name": "Member",
-          "description": "The person's Family Locator tracker (device_tracker.family_locator_…). Their member id on its own also works."
+          "description": "The person's ClanRadar tracker (device_tracker.family_locator_…). Their member id on its own also works."
         },
         "minutes": {
           "name": "Minutes",
@@ -128,7 +128,7 @@
       "fields": {
         "member": {
           "name": "Member",
-          "description": "The person's Family Locator tracker (device_tracker.family_locator_…). Their member id on its own also works."
+          "description": "The person's ClanRadar tracker (device_tracker.family_locator_…). Their member id on its own also works."
         }
       }
     }

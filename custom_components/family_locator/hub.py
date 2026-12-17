@@ -115,7 +115,7 @@ RECENT_MAX = 400  # about 20 minutes of live-mode points: enough to tell a traff
 
 
 class FamilyLocator:
-    """The running Family Locator service."""
+    """The running ClanRadar service."""
 
     def __init__(self, hass: HomeAssistant, entry: ConfigEntry) -> None:
         self.hass = hass
@@ -247,7 +247,7 @@ class FamilyLocator:
             await self._save()
 
     def open_card(self) -> dict[str, str]:
-        """Notification data that opens the Family Locator card when tapped (nothing if it's not known yet)."""
+        """Notification data that opens the ClanRadar card when tapped (nothing if it's not known yet)."""
         page = self.card_page
         return {"clickAction": page, "url": page} if page else {}
 
@@ -316,7 +316,7 @@ class FamilyLocator:
     def _companion_tracker(self, m: dict[str, Any]) -> tuple[str, er.RegistryEntry] | None:
         """Select the same registered Companion tracker for status and push commands.
 
-        First the Home Assistant app tracker on the person. Many families put only Family Locator's own
+        First the Home Assistant app tracker on the person. Many families put only ClanRadar's own
         tracker on the person, so otherwise use the app signed in with that person's login (#44).
         """
         st = self.hass.states.get(m.get("person") or "")
@@ -515,7 +515,7 @@ class FamilyLocator:
 
     # ---------- URLs ----------
     async def async_public_url(self, webhook_id: str) -> str:
-        """Public URL for a webhook: the address set in Family Locator's options first (#59), then a
+        """Public URL for a webhook: the address set in ClanRadar's options first (#59), then a
         Nabu Casa cloudhook, then Home Assistant's external URL."""
         if webhook_id.startswith("flfm_"):
             return await self.async_findmy_url(webhook_id)
@@ -542,7 +542,7 @@ class FamilyLocator:
             if not base:
                 return False
             parsed = urlsplit(base)
-            return parsed.scheme == "https" and parsed.hostname not in (None, "trailvyu.com", "www.trailvyu.com")
+            return parsed.scheme == "https" and parsed.hostname not in (None, "trailvyu.com", "www.trailvyu.com", "clanradar.net", "www.clanradar.net")
         configured = settings.get(CONF_PUBLIC_URL)
         if direct(configured):
             return configured.rstrip("/") + path
@@ -555,7 +555,7 @@ class FamilyLocator:
                 continue
             if direct(base):
                 return base.rstrip("/") + path
-        raise HomeAssistantError("Find My needs a direct HTTPS Home Assistant address, reachable by the phone (local Wi-Fi or your own remote access). Configure one in Home Assistant or Family Locator. Apple sign-in requires a direct connection to your Home Assistant.")
+        raise HomeAssistantError("Find My needs a direct HTTPS Home Assistant address, reachable by the phone (local Wi-Fi or your own remote access). Configure one in Home Assistant or ClanRadar. Apple sign-in requires a direct connection to your Home Assistant.")
 
     @property
     def public_url(self) -> str | None:
@@ -578,7 +578,7 @@ class FamilyLocator:
 
     # ---------- where each person's location comes from ----------
     # Idea and approach from Family Map by woody4165 (github.com/VicB3C/family-map), a project derived
-    # from Family Locator: instead of OwnTracks, a person can be located by a tracker Home Assistant
+    # from ClanRadar: instead of OwnTracks, a person can be located by a tracker Home Assistant
     # already has, such as the Home Assistant app or Google Maps location sharing.
     @staticmethod
     def source_of(m: dict[str, Any]) -> str:
@@ -903,7 +903,7 @@ class FamilyLocator:
         """New one-time setup link. Re-inviting also rotates the phone's secret."""
         if getattr(self, "relay_client", None) and not self.relay_client.connected:
             from homeassistant.exceptions import HomeAssistantError
-            raise HomeAssistantError("Family Locator connection is temporarily unavailable. Please try again.")
+            raise HomeAssistantError("ClanRadar connection is temporarily unavailable. Please try again.")
         m = self.members[mid]
         fm_link = None
         if findmy_backup and self.findmy:
@@ -952,14 +952,14 @@ class FamilyLocator:
     @callback
     def _register_member_hook(self, mid: str, m: dict[str, Any]) -> None:
         webhook.async_register(
-            self.hass, DOMAIN, f"Family Locator: {m['name']}", m["webhook_id"],
+            self.hass, DOMAIN, f"ClanRadar: {m['name']}", m["webhook_id"],
             self._handle_location_hook, local_only=False, allowed_methods=("POST", "PUT"),
         )
 
     @callback
     def _register_invite_hook(self, token: str) -> None:
         webhook.async_register(
-            self.hass, DOMAIN, "Family Locator setup link", _invite_hook_id(token),
+            self.hass, DOMAIN, "ClanRadar setup link", _invite_hook_id(token),
             self._handle_invite_hook, local_only=False, allowed_methods=("GET", "HEAD"),
         )
 
@@ -980,7 +980,7 @@ class FamilyLocator:
         link = "owntracks:///config?inline=" + quote(base64.b64encode(raw).decode(), safe="")
         fm_url = None
         # Do not send even the Apple enrollment capability link to the relay.
-        if self.public_url != "https://trailvyu.com" and inv.get("fm") and self.findmy and inv["fm"] in self.findmy.links:
+        if self.public_url not in ("https://trailvyu.com", "https://clanradar.net") and inv.get("fm") and self.findmy and inv["fm"] in self.findmy.links:
             fm_url = await self.findmy.async_link_url(inv["fm"])
         return web.Response(text=render_page(m, link, ua, cfg, lang, fm_url), content_type="text/html")
 
@@ -1051,7 +1051,7 @@ class FamilyLocator:
                 try:
                     inner = json.loads(decrypt_payload(key, msg.get("data", "")))
                 except Exception:  # noqa: BLE001 - wrong key or tampered message
-                    _LOGGER.warning("Family Locator: couldn't decrypt a message for %s (wrong key?)", mid)
+                    _LOGGER.warning("ClanRadar: couldn't decrypt a message for %s (wrong key?)", mid)
                     continue
                 if not m.get("enc_on"):
                     m["enc_on"] = True
@@ -1059,7 +1059,7 @@ class FamilyLocator:
                 clear.extend(inner if isinstance(inner, list) else [inner])
             elif m.get("enc_on"):
                 # This phone encrypts. Refuse anything unencrypted in its name.
-                _LOGGER.warning("Family Locator: ignored an unencrypted message for %s", mid)
+                _LOGGER.warning("ClanRadar: ignored an unencrypted message for %s", mid)
             else:
                 clear.append(msg)
         msgs = clear
@@ -1237,7 +1237,7 @@ class FamilyLocator:
             try:
                 rep = await self.async_driving_report(mid, weeks=1)
             except Exception:  # noqa: BLE001 - never let reporting break housekeeping
-                _LOGGER.exception("Family Locator: couldn't work out driving totals for %s", mid)
+                _LOGGER.exception("ClanRadar: couldn't work out driving totals for %s", mid)
                 continue
             self.week_stats[mid] = {**rep["weeks"][-1]["totals"], "week_start": rep["weeks"][-1]["start"]}
             async_dispatcher_send(self.hass, SIGNAL_MEMBER_UPDATED.format(mid))
@@ -1407,7 +1407,7 @@ def member_device_info(m: dict[str, Any]) -> DeviceInfo:
         identifiers={(DOMAIN, m["id"])},
         name=m["name"],
         manufacturer="OwnTracks",
-        model="Family Locator member",
+        model="ClanRadar member",
         entry_type=dr.DeviceEntryType.SERVICE,
     )
 

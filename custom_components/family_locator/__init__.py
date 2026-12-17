@@ -1,4 +1,4 @@
-"""Family Locator: private family location sharing with OwnTracks."""
+"""ClanRadar: private family location sharing with OwnTracks."""
 
 from __future__ import annotations
 
@@ -29,7 +29,7 @@ CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 # The map card ships inside the integration and loads on every dashboard by itself:
 # no manual dashboard resource needed. Bump CARD_VERSION when the card changes so browsers reload it.
 CARD_URL = "/family_locator_static/family-locator.js"
-CARD_VERSION = "2.20.1"
+CARD_VERSION = "2.21.1"
 # The map library (MapLibre GL 4.7.1, BSD-3 licence) ships with the integration instead of coming from a CDN.
 # The card asks for it with its version in the URL, so browsers may cache these files for a long time.
 FRONTEND = Path(__file__).parent / "frontend"
@@ -49,16 +49,16 @@ async def async_setup(hass: HomeAssistant, config: dict) -> bool:
     add_extra_js_url(hass, f"{CARD_URL}?v={CARD_VERSION}")
 
     def _member(call: ServiceCall) -> tuple[FamilyLocator, str]:
-        """The member an action is for: their Family Locator tracker (as picked in the UI) or their member id."""
+        """The member an action is for: their ClanRadar tracker (as picked in the UI) or their member id."""
         fl: FamilyLocator | None = hass.data.get(DOMAIN)
         if not fl:
-            raise ServiceValidationError("Family Locator isn't set up yet.")
+            raise ServiceValidationError("ClanRadar isn't set up yet.")
         value = str(call.data["member"]).strip()
         mid = value.removeprefix(f"device_tracker.{DOMAIN}_")
         if mid not in fl.members:
             known = ", ".join(f"{m.get('name', k)} ({k})" for k, m in fl.members.items()) or "none yet"
             raise ServiceValidationError(
-                f"No Family Locator member '{value}'. Pick the person's Family Locator tracker, "
+                f"No ClanRadar member '{value}'. Pick the person's ClanRadar tracker, "
                 f"or use one of these member ids: {known}."
             )
         return fl, mid
@@ -85,6 +85,8 @@ async def async_setup(hass: HomeAssistant, config: dict) -> bool:
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
+    if entry.title == "Family Locator":
+        hass.config_entries.async_update_entry(entry, title="ClanRadar")
     fl = FamilyLocator(hass, entry)
     await fl.async_load()
     hass.data[DOMAIN] = fl

@@ -1,4 +1,4 @@
-"""Native optional TrailVyu relay client for Family Locator."""
+"""Native optional hosted connection client for ClanRadar."""
 import asyncio
 import base64
 import json
@@ -26,7 +26,7 @@ class RelayClient:
             if self.connected and hook in self.acknowledged:
                 return
             await asyncio.sleep(0.1)
-        raise HomeAssistantError("Family Locator could not prepare your setup link. Check your internet connection and try again.")
+        raise HomeAssistantError("ClanRadar could not prepare your setup link. Check your internet connection and try again.")
 
     def hooks(self):
         now = time.time()
@@ -176,7 +176,7 @@ class RelayClient:
             if len(data) > MAX:
                 status, data = 413, b'{"error":"Response too large; choose a shorter range"}'
         except Exception:
-            status, data = 503, b'{"error":"Family Locator could not load this view"}'
+            status, data = 503, b'{"error":"ClanRadar could not load this view"}'
         await ws.send_json({"id": rid, "status": status, "body": base64.b64encode(data).decode(), "content_type": "application/json"})
 
     async def forward(self, session, ws, req):
@@ -205,7 +205,7 @@ class RelayClient:
                 status, body = 502, b""
         await ws.send_json({"id": req["id"], "status": status, "body": base64.b64encode(body).decode(), "content_type": ct})
 
-RELAY_ORIGIN = "https://trailvyu.com"
+RELAY_ORIGIN = "https://clanradar.net"
 CONF_RELAY_ENABLED = "relay_enabled"
 CONF_RELAY_ID = "relay_installation_id"
 CONF_RELAY_TOKEN = "relay_token"
@@ -220,7 +220,7 @@ def start_relay(fl):
         _LOGGER.error("Invalid relay credentials; relay disabled")
         return None
     client = RelayClient(fl, {
-        "tunnel_url": "wss://trailvyu.com/relay/v1/connect/" + installation,
+        "tunnel_url": "wss://clanradar.net/relay/v1/connect/" + installation,
         "tunnel_token": token,
         "ha_url": f"http://127.0.0.1:{fl.hass.config.api.port if fl.hass.config.api else 8123}",
     })

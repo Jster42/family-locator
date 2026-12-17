@@ -1,22 +1,24 @@
-# Family Locator for Home Assistant
+# ClanRadar for Home Assistant
 
 > Derived from the original MIT-licensed [Family Locator](https://github.com/hurrell87/family-locator). Upstream credit and license retained.
+
+Existing `family_locator` identifiers are retained for in-place upgrades. Older screenshots and videos may show the original branding.
 
 ## Quick setup
 
 1. Add `https://github.com/Tasumin/family-locator` in HACS as an Integration, install and restart Home Assistant. Do not install alongside the original integration (same domain).
-2. Add Family Locator under Settings → Devices & services.
+2. Add ClanRadar under Settings → Devices & services.
 3. Choose **Create a household (recommended)**, **Connect an existing household**, or **Use my own remote access**. Automatic setup uses an optional hosted connection service. Your location history stays in Home Assistant.
 4. Add family members from the map and share their setup links. Apple Find My sign-in requires a directly reachable HTTPS Home Assistant address.
 
-To change connection methods or tracking preferences, open Family Locator → Configure. Keep Home Assistant backups private; they contain connection secrets.
+To change connection methods or tracking preferences, open ClanRadar → Configure. Keep Home Assistant backups private; they contain connection secrets.
 
 
 <p align="center">
-  <a href="https://github.com/hurrell87/family-locator/releases/latest"><img src="https://img.shields.io/github/v/release/hurrell87/family-locator?style=for-the-badge&label=Latest" alt="Latest release"></a>
+  <a href="https://github.com/Tasumin/family-locator/releases/latest"><img src="https://img.shields.io/github/v/release/Tasumin/family-locator?style=for-the-badge&label=Latest" alt="Latest release"></a>
   <a href="https://www.paypal.me/sjock2006"><img src="https://img.shields.io/badge/Support%20on-PayPal-00457C?style=for-the-badge&logo=paypal&logoColor=white" alt="Support on PayPal"></a>
 </p>
-<p align="center"><sub>Family Locator is free. If it helps your family, a small tip keeps it going. Thank you! 🙏</sub></p>
+<p align="center"><sub>ClanRadar is free. If it helps your family, a small tip keeps it going. Thank you! 🙏</sub></p>
 
 **A private family locator that runs on your own Home Assistant.** See where everyone is, follow a drive live, look back at trips, get alerts when someone arrives or leaves, and get an "Are you OK?" check after a sudden stop. Your family's locations are end-to-end encrypted and stored only in your home. You can create a household for automatic remote connectivity or use your own remote access without an account.
 
@@ -25,12 +27,12 @@ Free and open source. Works with **iPhone and Android** through the free [OwnTra
 **Setting up, or something not working?** The **[troubleshooting and setup guide](docs/troubleshooting.md)** covers setup links, phones that stop reporting, jumpy locations, alerts, iPhone Find My, units and language.
 
 <p align="center">
-  <img src="images/hero.jpg" width="49%" alt="Family Locator overview">
-  <img src="images/security.jpg" width="49%" alt="Family Locator security">
+  <img src="images/hero.jpg" width="49%" alt="ClanRadar overview">
+  <img src="images/security.jpg" width="49%" alt="ClanRadar security">
 </p>
 
 <p align="center">
-  <a href="images/family-locator-demo.mp4"><img src="images/demo-preview.gif" width="80%" alt="Family Locator demo video"></a><br>
+  <a href="images/family-locator-demo.mp4"><img src="images/demo-preview.gif" width="80%" alt="ClanRadar demo video"></a><br>
   <sub>▶ <a href="images/family-locator-demo.mp4">Watch the 1-minute demo</a> · <a href="images/family-locator-demo-vertical.mp4">vertical version for phones</a></sub>
 </p>
 
@@ -48,7 +50,7 @@ Free and open source. Works with **iPhone and Android** through the free [OwnTra
 | 🧭 **Trips** | Every trip is logged with start, end, miles, time, average and top speed. Trip lines follow the real roads. |
 | 🌲 **Off-road aware** | Leave the road on an ATV or a trail and the line follows exactly where you went instead of jumping to the nearest road. |
 | 📶 **No-signal gaps filled in** | The phone saves its path while it has no signal and sends it later. The map draws that stretch as a dotted line. |
-| 🪫 **"No signal" vs "Phone dead"** | If a phone goes quiet, Family Locator checks on it. It tells you whether the phone lost signal or the battery died, using the last battery reading. |
+| 🪫 **"No signal" vs "Phone dead"** | If a phone goes quiet, ClanRadar checks on it. It tells you whether the phone lost signal or the battery died, using the last battery reading. |
 | 🔔 **Smart alerts** | "Tell me when Mia gets home", "when Grandma leaves her house", or "if Leo isn't at school by 8:00 on weekdays". Alerts skip weeks when that person is somewhere else. |
 | 🆘 **Crash check** | After a sudden stop from driving speed, the phone sounds an alarm and asks "Are you OK?". If nobody answers in 60 seconds, the family is alerted with the location. |
 | 👶 **Kid accounts** | Kids are tracked but can't change settings or receive the parents' safety alerts. |
@@ -77,7 +79,7 @@ Free and open source. Works with **iPhone and Android** through the free [OwnTra
 
 ## How private is it?
 
-- **Your location history is stored only on your own Home Assistant**, in a small database in your config folder. It's deleted automatically after 90 days (you can change that). There's no Family Locator cloud or account.
+- **Your location history is stored only on your own Home Assistant**, in a small database in your config folder. It's deleted automatically after 90 days (you can change that). There's no ClanRadar cloud or account.
 - **End-to-end encryption.** Each location is encrypted on the phone (libsodium secretbox, XSalsa20-Poly1305) before it leaves. For encrypted OwnTracks reports, intermediate connection services only pass along scrambled location data they cannot decrypt.
 - **The key never goes through a server.** It travels in the part of the setup link after `#`, which browsers never send anywhere. Every new setup link gets a new key.
 - **No downgrades.** Once a phone sends encrypted data, unencrypted messages in its name are refused.
@@ -106,37 +108,37 @@ GPS is only as good as the phone's view of the sky. Inside buildings, a location
 
 1. **Home Assistant 2025.1 or newer.**
 2. **A way for phones to reach your Home Assistant from outside your home.** You need one of these:
-   - **Home Assistant Cloud (Nabu Casa).** This is the easiest: Family Locator uses it automatically. Phones talk to it through private, random cloud addresses.
+   - **Home Assistant Cloud (Nabu Casa).** This is the easiest: ClanRadar uses it automatically. Phones talk to it through private, random cloud addresses.
    - **A Cloudflare Tunnel** (free) with your own domain.
    - **Tailscale** (free VPN) using its secure ts.net address.
 
    Step-by-step guides for all three: **[docs/remote-access.md](docs/remote-access.md)**.
 
-   Family Locator refuses to install without one of these, because phones couldn't send locations otherwise.
+   ClanRadar refuses to install without one of these, because phones couldn't send locations otherwise.
 3. **The free OwnTracks app** on every phone you want to track ([iPhone](https://apps.apple.com/app/owntracks/id692424691), [Android](https://play.google.com/store/apps/details?id=org.owntracks.android)).
-4. **Recommended:** the **Home Assistant app** on each parent's phone, for alerts and the crash check. On every tracked phone, it also lets Family Locator check whether a quiet phone is still on.
+4. **Recommended:** the **Home Assistant app** on each parent's phone, for alerts and the crash check. On every tracked phone, it also lets ClanRadar check whether a quiet phone is still on.
 
 ## Install
 
 ### Home Assistant 2026.11 and newer: Marketplace (recommended)
 
 1. Go to **Settings → Marketplace → Add from link** and enter `hurrell87/family-locator`.
-2. Connect GitHub if it asks, then install **Family Locator**.
+2. Connect GitHub if it asks, then install **ClanRadar**.
 3. **Restart Home Assistant.**
-4. Go to **Settings → Devices & services → Add integration → Family Locator**.
+4. Go to **Settings → Devices & services → Add integration → ClanRadar**.
 
 ### Home Assistant 2026.10 and older: HACS
 
 1. In HACS, open the ⋮ menu → **Custom repositories**.
 2. Add `https://github.com/hurrell87/family-locator` with type **Integration**.
-3. Search for **Family Locator**, install it, then **restart Home Assistant**.
-4. Go to **Settings → Devices & services → Add integration → Family Locator**.
+3. Search for **ClanRadar**, install it, then **restart Home Assistant**.
+4. Go to **Settings → Devices & services → Add integration → ClanRadar**.
 
 ### By hand
 
 1. Download this repository, then copy the `custom_components/family_locator` folder into your Home Assistant `config/custom_components/` folder.
 2. Restart Home Assistant.
-3. Go to **Settings → Devices & services → Add integration → Family Locator**.
+3. Go to **Settings → Devices & services → Add integration → ClanRadar**.
 
 ### Add the map to a dashboard
 
@@ -150,7 +152,7 @@ For a phone-sized full-screen map, put it on its own dashboard view with the **P
 
 ```yaml
 type: custom:people-map-card
-title: Family Locator   # header text
+title: ClanRadar   # header text
 hours: 24               # how much trip history to show at first (24, 72 or 168)
 map_mode: sat           # map, sat or 3d (the app remembers the last choice)
 on_person_tap: follow   # follow (default): jump to them and follow live; trail: show all their trips at once
@@ -174,7 +176,7 @@ logins for MQTT or other apps. Anyone without a phone (no device tracker) is lef
 else, tap them as an admin and choose **Hide from map**. They're hidden for everyone; you can bring them back
 from **Hidden from the map** at the bottom of the People list.
 
-**Other trackers (Traccar, a car tracker, the Home Assistant app):** anyone with a Home Assistant person shows on the map using whatever trackers are assigned to that person under **Settings → People**, so a Traccar tracker works if you add it there. To show a tracker that isn't a person, like a car, list it under `trackers:`. Family Locator's own features (live mode, encryption, crash check, "No signal" vs "Phone dead") need a phone set up with a Family Locator link.
+**Other trackers (Traccar, a car tracker, the Home Assistant app):** anyone with a Home Assistant person shows on the map using whatever trackers are assigned to that person under **Settings → People**, so a Traccar tracker works if you add it there. To show a tracker that isn't a person, like a car, list it under `trackers:`. ClanRadar's own features (live mode, encryption, crash check, "No signal" vs "Phone dead") need a phone set up with a ClanRadar link.
 
 ## Add your family
 
@@ -203,15 +205,15 @@ password. Have them tick **Keep me signed in**, or Apple signs Find My out about
 They can be located by a tracker Home Assistant already has instead: **Google Maps location sharing**, the
 **Home Assistant app**, or another GPS tracker on their person. When adding them, pick their profile and choose the
 tracker under **How to find them**. For someone already on the map, tap them in **Phones** → **Change source**.
-Family Locator first shows what they give up: no encryption on the phone, rougher trips, no crash check.
+ClanRadar first shows what they give up: no encryption on the phone, rougher trips, no crash check.
 Setup steps and a comparison: **[docs/google-maps.md](docs/google-maps.md)**.
 
 This option comes from **Family Map** by [@woody4165](https://github.com/woody4165).
 
 ## Updates
 
-When a new version is out, Home Assistant shows **Family Locator update available** under **Settings → Updates**,
-and admins see a banner at the top of the Family Locator map with what's new and an **Update** button.
+When a new version is out, Home Assistant shows **ClanRadar update available** under **Settings → Updates**,
+and admins see a banner at the top of the ClanRadar map with what's new and an **Update** button.
 
 Want an email for every new version? On this GitHub page tap **Watch → Custom → Releases → Apply** (you need a free
 GitHub account).
@@ -252,12 +254,12 @@ In short: if a phone goes from **25+ mph to almost stopped within about 6 second
 
 If nobody taps **I'm OK** within 60 seconds, the other adults get an alert with the location. **Need help** alerts them immediately.
 
-To test it on one phone (nobody else is alerted), go to **Developer tools → Actions**, choose **Family Locator: Test crash alert** and pick the person under **Member**. Or switch to **YAML mode** and run:
+To test it on one phone (nobody else is alerted), go to **Developer tools → Actions**, choose **ClanRadar: Test crash alert** and pick the person under **Member**. Or switch to **YAML mode** and run:
 
 ```yaml
 action: family_locator.test_crash_alert
 data:
-  member: device_tracker.family_locator_sam   # their Family Locator tracker (their member id, sam, also works)
+  member: device_tracker.family_locator_sam   # their ClanRadar tracker (their member id, sam, also works)
 ```
 
 `member:` goes on its own line under `data:`, indented two spaces. Replace the `data: {}` that Home Assistant fills in, or the test is sent without a member and fails.
@@ -277,7 +279,7 @@ Tap someone on the map, then **Driving report** (or the steering-wheel button ne
 ### How speeding works
 
 - **Where the speed comes from:** each phone measures its own speed with GPS and sends it with every location. Nothing is needed in the car.
-- **One speeding speed for the whole family**, default **80 mph**. An admin changes it in the card: **⋮ → Settings → Speeding starts at** (or Settings → Devices & services → Family Locator → Configure). Pick what suits your family: 70 mph flags going well over a 55 or 65 mph highway, 80 mph only very fast driving.
+- **One speeding speed for the whole family**, default **80 mph**. An admin changes it in the card: **⋮ → Settings → Speeding starts at** (or Settings → Devices & services → ClanRadar → Configure). Pick what suits your family: 70 mph flags going well over a 55 or 65 mph highway, 80 mph only very fast driving.
 - **What counts:** driving at that speed or faster for **10 seconds or more**. Dropping under it for less than 30 seconds is still the same stretch, so one fast stretch is one event.
 - **Road speed limits aren't used.** It's one speed for every road.
 - **Only while driving**, so a GPS glitch at home can't count. A very short burst between two location reports can be missed.
@@ -315,7 +317,7 @@ actions:
 
 ## Settings
 
-**Settings → Devices & services → Family Locator → Configure:**
+**Settings → Devices & services → ClanRadar → Configure:**
 - **Keep location history for (days):** default 90.
 - **Switch phones to live tracking above this speed (mph).**
 - **Count it as speeding at or above this speed (mph):** default 80. Admins can also change it in the card: ⋮ → Settings.
@@ -377,7 +379,7 @@ The map library (MapLibre) ships with the integration. The map uses free public 
 
 - **Per-person location sources** (Google Maps location sharing and the Home Assistant app as alternatives to
   OwnTracks) come from **Family Map** by [@woody4165](https://github.com/woody4165), a project derived from
-  Family Locator. Thank you for the idea, the approach and the collaboration!
+  ClanRadar. Thank you for the idea, the approach and the collaboration!
 - Thanks to everyone who reported issues and suggested features: @iacsha, @rainman149, @HQOFIQ, @whistleon,
   @richsimpson, @xgfreon, @erhanmete (Turkish) and more.
 
@@ -389,7 +391,7 @@ The map library (MapLibre) ships with the integration. The map uses free public 
 
 ## Support this project
 
-Family Locator is free and always will be. **If you'd like to support this project, that would be wonderful.** If not, I'd still love to hear how it works for you, and please let me know if you have any problems by opening an [issue](https://github.com/hurrell87/family-locator/issues). Thank you! 🙏
+ClanRadar is free and always will be. **If you'd like to support this project, that would be wonderful.** If not, I'd still love to hear how it works for you, and please let me know if you have any problems by opening an [issue](https://github.com/hurrell87/family-locator/issues). Thank you! 🙏
 
 <p align="center">
   <a href="https://www.paypal.me/sjock2006"><img src="https://img.shields.io/badge/Support%20on-PayPal-00457C?style=for-the-badge&logo=paypal&logoColor=white" alt="Support on PayPal"></a>
@@ -410,7 +412,7 @@ auto_zoom: true
 ```
 
 ## Household web view
-In Family Locator → Configure → Tracking settings, select the members who consent to being visible in the household web account. None are shared by default. The account owner can view their latest location, battery and speed without an HA login. Latest positions are requested on demand via the hosted connection service (which can read the returned positions); no hosted location history is stored. Individual viewer accounts and trip history are not yet supported. Deselect members to revoke web access. Existing direct Apple enrollment is unchanged.
+In ClanRadar → Configure → Tracking settings, select the members who consent to being visible in the household web account. None are shared by default. The account owner can view their latest location, battery and speed without an HA login. Latest positions are requested on demand via the hosted connection service (which can read the returned positions); no hosted location history is stored. Individual viewer accounts and trip history are not yet supported. Deselect members to revoke web access. Existing direct Apple enrollment is unchanged.
 
 ## Browser dashboard (0.12.0)
-The household web account uses the same Family Locator map card as Home Assistant, with a read-only connection adapter. Choose consenting members in Tracking settings. Trip history and driving reports require the separate web history option (off by default). The browser displays shared members only; no arbitrary Home Assistant access. Street, satellite and 3D maps use the existing map providers (map tile requests disclose viewed areas). Browser-only views skip external precise route matching and address lookup. Management, alerts and saved places remain in Home Assistant. The hosted service processes authorized current locations and history in memory, not as an end-to-end encrypted connection. Individual web logins are not yet available.
+The household web account uses the same ClanRadar map card as Home Assistant, with a read-only connection adapter. Choose consenting members in Tracking settings. Trip history and driving reports require the separate web history option (off by default). The browser displays shared members only; no arbitrary Home Assistant access. Street, satellite and 3D maps use the existing map providers (map tile requests disclose viewed areas). Browser-only views skip external precise route matching and address lookup. Management, alerts and saved places remain in Home Assistant. The hosted service processes authorized current locations and history in memory, not as an end-to-end encrypted connection. Individual web logins are not yet available.

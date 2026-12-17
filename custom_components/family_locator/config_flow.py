@@ -1,4 +1,4 @@
-"""Setup wizard for Family Locator."""
+"""Setup wizard for ClanRadar."""
 
 from __future__ import annotations
 
@@ -92,7 +92,7 @@ async def exchange_pairing(hass, code):
     identity = await setup_identity(hass)
     session = async_get_clientsession(hass)
     async with session.post(
-        "https://trailvyu.com/relay/v1/pair",
+        "https://clanradar.net/relay/v1/pair",
         json={"code": code, **identity}, timeout=aiohttp.ClientTimeout(total=15),
         allow_redirects=False,
     ) as response:
@@ -109,7 +109,7 @@ async def register_household(hass, data):
     identity = await setup_identity(hass)
     session = async_get_clientsession(hass)
     async with session.post(
-        "https://trailvyu.com/relay/v1/households",
+        "https://clanradar.net/relay/v1/households",
         json={
             "name": data["household_name"].strip(),
             "email": data["household_email"].strip(),
@@ -160,7 +160,7 @@ class FamilyLocatorConfigFlow(ConfigFlow, domain=DOMAIN):
             except (aiohttp.ClientError, TimeoutError, ValueError, TypeError, OSError):
                 errors["base"] = "bad_registration"
             else:
-                return self.async_create_entry(title="Family Locator", data=settings)
+                return self.async_create_entry(title="ClanRadar", data=settings)
         return self.async_show_form(step_id="relay_new", data_schema=household_schema(user_input), errors=errors)
 
     async def async_step_relay_existing(self, user_input=None):
@@ -175,14 +175,14 @@ class FamilyLocatorConfigFlow(ConfigFlow, domain=DOMAIN):
             except (aiohttp.ClientError, TimeoutError, ValueError, TypeError, OSError):
                 errors["base"] = "bad_pairing"
             else:
-                return self.async_create_entry(title="Family Locator", data=settings)
+                return self.async_create_entry(title="ClanRadar", data=settings)
         return self.async_show_form(
             step_id=step_id,
             data_schema=vol.Schema({
                 vol.Optional(CONF_PAIRING_CODE): TextSelector(TextSelectorConfig(type=TextSelectorType.PASSWORD)),
             }),
             errors=errors,
-            description_placeholders={"portal": "https://trailvyu.com/relay/account"},
+            description_placeholders={"portal": "https://clanradar.net/account"},
         )
 
     async def async_step_direct(self, user_input=None):
@@ -190,7 +190,7 @@ class FamilyLocatorConfigFlow(ConfigFlow, domain=DOMAIN):
         if via is None:
             return await self.async_step_public_url()
         if user_input is not None:
-            return self.async_create_entry(title="Family Locator", data={})
+            return self.async_create_entry(title="ClanRadar", data={})
         return self.async_show_form(step_id="direct", description_placeholders={"via": via})
 
     async def async_step_public_url(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
@@ -200,7 +200,7 @@ class FamilyLocatorConfigFlow(ConfigFlow, domain=DOMAIN):
             if url is None:
                 errors[CONF_PUBLIC_URL] = "bad_url"
             else:
-                return self.async_create_entry(title="Family Locator", data={CONF_PUBLIC_URL: url})
+                return self.async_create_entry(title="ClanRadar", data={CONF_PUBLIC_URL: url})
         return self.async_show_form(
             step_id="public_url",
             data_schema=vol.Schema({vol.Required(CONF_PUBLIC_URL, default=(user_input or {}).get(CONF_PUBLIC_URL, "")): str}),
@@ -226,7 +226,7 @@ class FamilyLocatorOptions(OptionsFlow):
         if user_input is not None:
             raw = str(user_input.get(CONF_PUBLIC_URL) or "").strip()
             url = clean_public_url(raw) if raw else None
-            if raw and (not url or url in ("https://trailvyu.com", "https://www.trailvyu.com")):
+            if raw and (not url or url in ("https://trailvyu.com", "https://www.trailvyu.com", "https://clanradar.net", "https://www.clanradar.net")):
                 errors[CONF_PUBLIC_URL] = "bad_url"
             elif not remote_access(self.hass, url):
                 errors["base"] = "no_connection"
@@ -235,7 +235,7 @@ class FamilyLocatorOptions(OptionsFlow):
         saved = current.get(CONF_PUBLIC_URL, "")
         return self.async_show_form(
             step_id="direct_access",
-            data_schema=vol.Schema({vol.Optional(CONF_PUBLIC_URL, description={"suggested_value": saved if saved not in ("https://trailvyu.com", "https://www.trailvyu.com") else ""}): str}),
+            data_schema=vol.Schema({vol.Optional(CONF_PUBLIC_URL, description={"suggested_value": saved if saved not in ("https://trailvyu.com", "https://www.trailvyu.com", "https://clanradar.net", "https://www.clanradar.net") else ""}): str}),
             errors=errors,
             description_placeholders={"example": EXAMPLE_URL},
         )
@@ -281,7 +281,7 @@ class FamilyLocatorOptions(OptionsFlow):
                 vol.Optional(CONF_PAIRING_CODE): TextSelector(TextSelectorConfig(type=TextSelectorType.PASSWORD)),
             }),
             errors=errors,
-            description_placeholders={"portal": "https://trailvyu.com/relay/account"},
+            description_placeholders={"portal": "https://clanradar.net/account"},
         )
 
     async def async_step_settings(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
