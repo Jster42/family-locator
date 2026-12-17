@@ -114,7 +114,6 @@ async def register_household(hass, data):
             "name": data["household_name"].strip(),
             "email": data["household_email"].strip(),
             "password": data["household_password"],
-            "invite": data["household_invite"].strip(),
             **identity,
         },
         timeout=aiohttp.ClientTimeout(total=20),
@@ -136,7 +135,6 @@ def household_schema(user_input=None):
         vol.Required("household_name", description={"suggested_value": values.get("household_name", "")}): vol.All(str, vol.Length(min=1, max=80)),
         vol.Required("household_email", description={"suggested_value": values.get("household_email", "")}): TextSelector(TextSelectorConfig(type=TextSelectorType.EMAIL)),
         vol.Required("household_password"): TextSelector(TextSelectorConfig(type=TextSelectorType.PASSWORD)),
-        vol.Required("household_invite"): TextSelector(TextSelectorConfig(type=TextSelectorType.PASSWORD)),
     })
 
 

@@ -1,3 +1,7 @@
+## Open household registration (0.11.3)
+
+Requires relay-webapp 0.9.0 or later. Create a TrailVyu household from HA with name, email and password only. No administrator invitation is required. Existing relay credentials and direct remote access are preserved. The relay admin can review inactive households and remove accounts explicitly.
+
 ## Direct household registration (0.11.2)
 
 Requires relay-webapp 0.8.2. Choose Set up TrailVyu relay in initial setup or Configure. Enter household name, email, password and administrator invitation directly in HA. The API creates and pairs the household atomically; HA saves only relay configuration, not the account password or invitation. Retrying with the same private identity reuses the installation. Existing manually configured installations are directed to recovery to avoid duplicate registrations. Existing household sign-in/pairing still uses the browser portal. No unrestricted signup.

@@ -23,12 +23,11 @@
       },
       "relay_new": {
         "title": "Create TrailVyu household",
-        "description": "Create your household directly from Home Assistant. TrailVyu will provision and connect your relay automatically. Ask the relay administrator for a one-time registration invitation. Your account password is not saved in Home Assistant.",
+        "description": "Create your household directly from Home Assistant. TrailVyu will provision and connect your relay automatically. Your account password is not saved in Home Assistant.",
         "data": {
           "household_name": "Household name",
           "household_email": "Email address",
-          "household_password": "Password (at least 12 characters)",
-          "household_invite": "Household registration invitation"
+          "household_password": "Password (at least 12 characters)"
         }
       },
       "relay_existing": {
@@ -46,7 +45,7 @@
     "error": {
       "bad_url": "Use the full https address phones reach from outside your home, like {example} (not an IP address or a .local name).",
       "bad_pairing": "Could not pair or recover this installation. Check the relay server, use a valid household code, or contact the administrator if the household is already linked to another HA.",
-      "bad_registration": "Could not create the household. Check your invitation, email, password length, and relay availability. If you already have an account, use the existing household option."
+      "bad_registration": "Could not create the household. Check your email, password length, and relay availability. If you already have an account, use the existing household option."
     }
   },
   "options": {
@@ -78,12 +77,11 @@
       },
       "relay_setup": {
         "title": "Create TrailVyu household",
-        "description": "Create your household directly from Home Assistant. TrailVyu will provision and connect your relay automatically. Ask the relay administrator for a one-time registration invitation. Your account password is not saved in Home Assistant.",
+        "description": "Create your household directly from Home Assistant. TrailVyu will provision and connect your relay automatically. Your account password is not saved in Home Assistant.",
         "data": {
           "household_name": "Household name",
           "household_email": "Email address",
-          "household_password": "Password (at least 12 characters)",
-          "household_invite": "Household registration invitation"
+          "household_password": "Password (at least 12 characters)"
         }
       },
       "relay_recover": {
@@ -101,7 +99,7 @@
       "bad_relay_token": "Enter the 64-character token from the relay dashboard.",
       "bad_pairing": "Pairing failed. Generate a fresh code in your household account and try again.",
       "already_linked": "This HA already has relay credentials. Leave the pairing code blank to reuse them. Contact the administrator to migrate an existing installation to a household account.",
-      "bad_registration": "Could not create the household. Check your invitation, email, password length, and relay availability. If you already have an account, use the existing household option."
+      "bad_registration": "Could not create the household. Check your email, password length, and relay availability. If you already have an account, use the existing household option."
     }
   },
   "services": {
