@@ -102,11 +102,16 @@ async def ws_geocode(hass: HomeAssistant, connection, msg: dict[str, Any]) -> No
         return connection.send_error(msg["id"], "not_set", "No address server is set")
     if "q" not in msg and not ("lat" in msg and "lon" in msg):
         return connection.send_error(msg["id"], websocket_api.ERR_INVALID_FORMAT, "Send lat and lon, or q")
+    backend = fl.geocoder_backend
     try:
         if "q" in msg:
-            result: Any = await geocoder.search(hass, base, msg["q"], hass.config.country)
+            result: Any = await geocoder.search(
+                hass, base, msg["q"], hass.config.country, backend=backend,
+            )
         else:
-            result = await geocoder.reverse(hass, base, msg["lat"], msg["lon"])
+            result = await geocoder.reverse(
+                hass, base, msg["lat"], msg["lon"], backend=backend,
+            )
     except geocoder.GeocoderError as err:
         return connection.send_error(msg["id"], "geocoder", str(err))
     connection.send_result(msg["id"], {"result": result})

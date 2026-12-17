@@ -12,18 +12,22 @@ from homeassistant.helpers.network import NoURLAvailableError, get_url
 
 from .const import (
     CONF_CRASH_CHECK,
+    CONF_GEOCODER_BACKEND,
     CONF_GEOCODER_URL,
     CONF_PUBLIC_URL,
     CONF_MOVE_SPEED_MPH,
     CONF_RETENTION_DAYS,
     CONF_SPEEDING_MPH,
     DEFAULT_CRASH_CHECK,
+    DEFAULT_GEOCODER_BACKEND,
     DEFAULT_MOVE_SPEED_MPH,
     DEFAULT_RETENTION_DAYS,
     DEFAULT_SPEEDING_MPH,
     DOMAIN,
+    GEOCODER_BACKEND_NOMINATIM,
+    GEOCODER_BACKEND_PHOTON,
 )
-from .geocoder import clean_geocoder_url
+from .geocoder import clean_geocoder_backend, clean_geocoder_url
 
 
 def clean_public_url(value: str) -> str | None:
@@ -127,6 +131,12 @@ class FamilyLocatorOptions(OptionsFlow):
                     user_input = {**user_input, CONF_GEOCODER_URL: url}
             else:
                 user_input = {**user_input, CONF_GEOCODER_URL: ""}  # empty: the public OpenStreetMap lookup
+            user_input = {
+                **user_input,
+                CONF_GEOCODER_BACKEND: clean_geocoder_backend(
+                    str(user_input.get(CONF_GEOCODER_BACKEND) or DEFAULT_GEOCODER_BACKEND)
+                ),
+            }
             if not errors:
                 return self.async_create_entry(data=user_input)
         o = self.config_entry.options
@@ -142,6 +152,10 @@ class FamilyLocatorOptions(OptionsFlow):
                     vol.All(vol.Coerce(int), vol.Range(min=30, max=120)),
                 vol.Optional(CONF_PUBLIC_URL, description={"suggested_value": o.get(CONF_PUBLIC_URL, self.config_entry.data.get(CONF_PUBLIC_URL, ""))}): str,
                 vol.Optional(CONF_GEOCODER_URL, description={"suggested_value": (user_input or o).get(CONF_GEOCODER_URL, "")}): str,
+                vol.Required(
+                    CONF_GEOCODER_BACKEND,
+                    default=clean_geocoder_backend(o.get(CONF_GEOCODER_BACKEND, DEFAULT_GEOCODER_BACKEND)),
+                ): vol.In([GEOCODER_BACKEND_NOMINATIM, GEOCODER_BACKEND_PHOTON]),
             }),
             errors=errors,
             description_placeholders={"example": EXAMPLE_URL},

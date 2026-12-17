@@ -42,6 +42,7 @@ from .const import (
     APP_QUIET,
     BACKFILL_SECONDS,
     CONF_CRASH_CHECK,
+    CONF_GEOCODER_BACKEND,
     CONF_GEOCODER_URL,
     CONF_PUBLIC_URL,
     CONF_MOVE_SPEED_MPH,
@@ -50,6 +51,7 @@ from .const import (
     DB_DIR,
     DB_FILE,
     DEFAULT_CRASH_CHECK,
+    DEFAULT_GEOCODER_BACKEND,
     DEFAULT_MOVE_SPEED_MPH,
     DEFAULT_RETENTION_DAYS,
     DEFAULT_SPEEDING_MPH,
@@ -174,6 +176,14 @@ class FamilyLocator:
     def geocoder_url(self) -> str:
         """The family's own address lookup server, or empty for the public one."""
         return str(self.entry.options.get(CONF_GEOCODER_URL) or "")
+
+    @property
+    def geocoder_backend(self) -> str:
+        """nominatim (default) or photon — how Home Assistant talks to geocoder_url."""
+        from .geocoder import clean_geocoder_backend  # noqa: PLC0415
+
+        raw = self.entry.options.get(CONF_GEOCODER_BACKEND, DEFAULT_GEOCODER_BACKEND)
+        return clean_geocoder_backend(str(raw) if raw is not None else None)
 
     @property
     def crash_check(self) -> bool:

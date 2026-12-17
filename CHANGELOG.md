@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.8.12
+- **Optional Photon for street names.** Under Clan Radar → **Configure**, set your own address server URL and choose
+  **photon** if you run Photon (Dawarich, photon-docker, …). Nominatim-compatible servers still use **nominatim**.
+  Empty URL keeps the public OpenStreetMap lookup. Guide: [docs/address-server.md](docs/address-server.md).
+
 ## 0.8.11
 - **Family Locator is now called Clan Radar.** It's the same project with a new name. Update as usual, then restart Home
   Assistant.

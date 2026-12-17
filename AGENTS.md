@@ -49,7 +49,7 @@ on the family's own Home Assistant.
   - `findmy.py`: Apple sign-in through the pyicloud library, session renewal, kept password.
   - `findmy_service.py`: the Find My setup link and polling.
   - `page.py`: the setup pages people open from their links.
-  - `geocoder.py`: address lookups through the family's own server, when one is set.
+  - `geocoder.py`: address lookups through the family's own server (Nominatim or Photon backend), when one is set.
   - `crypto.py`: OwnTracks end-to-end encryption.
   - `i18n.py`: server-side translations.
   - `frontend/family-locator.js`: the whole map card, in one file. MapLibre is bundled next to it. At the top are
