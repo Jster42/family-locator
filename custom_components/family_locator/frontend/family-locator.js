@@ -1,4 +1,4 @@
-// Clan Radar card v2.22.1  https://github.com/hurrell87/clan-radar
+// Clan Radar card v2.22.2  https://github.com/hurrell87/clan-radar
 // custom:people-map-card -> live family map (Map / Satellite / 3D), trips, alerts, saved places, phones
 (() => {
   const ML_VER = '4.7.1';
@@ -20,6 +20,8 @@
   const RELEASES_URL = 'https://github.com/hurrell87/clan-radar/releases';
   const NEW_VERSION = '0.8.12';
   const NEW_IN = [
+    'Optional local Valhalla for trip lines and drive time home: set it under Configure so those coordinates stay on your LAN.',
+    'Import old OwnTracks Recorder history into Clan Radar (Configure the Recorder URL, then an admin import).',
     'Optional Photon address server: under Configure, set your LAN Photon URL and choose photon so street names stay home.',
     'Family Locator is now called Clan Radar. Only the name changed: your people, history, alerts and setup links stay as they are.',
     'Everyone shows when they arrived and how long they\u2019ve been there, like "Since 8:00 AM \u00b7 3 hr". It stays until they leave.',
@@ -66,7 +68,7 @@
     ['Still "not allowed" after turning it on', 'Newer OwnTracks for iPhone (26.2.3 and later) turns Allow external configuration off again after an update. Check it is still on, also turn on Remote configuration if you see it, then open the setup link again.'],
   ];
   const FIXED = [
-    ['0.8.12', ['You can point address lookup at a self-hosted Photon (same Configure box as Nominatim).']],
+    ['0.8.12', ['You can point address lookup at a self-hosted Photon (same Configure box as Nominatim).', 'Trip matching can stay on your LAN when Valhalla is configured; public OSRM remains the default.']],
     ['0.8.10', ['The address you gave a saved place was forgotten when Home Assistant restarted.', 'Following someone at a saved place showed the looked-up address instead of the one you gave it.', 'Drives could be missing from the driving report for someone on the Home Assistant app.']],
     ['0.8.9', ['Find My could ask someone to sign in again within hours, even with Keep me signed in ticked.']],
     ['0.8.8', ['People hidden by the card\u2019s exclude setting had nothing saying how to show them again.']],
@@ -559,7 +561,7 @@
     return trips.reverse();
   }
 
-  /* ---------- road snapping (public OSRM servers for now; swap for a self-hosted one later) ---------- */
+  /* ---------- road snapping: local Valhalla via Home Assistant first, public OSRM as fallback ---------- */
   const SNAP_URL = {
     car: 'https://router.project-osrm.org/match/v1/driving/',
     foot: 'https://routing.openstreetmap.de/routed-foot/match/v1/driving/',
@@ -577,7 +579,7 @@
     snapQ = p.catch(() => {});
     return p;
   }
-  const snapKey = (t) => 'fl.snap.v2.' + Math.round(t.t0) + '.' + t.pts.length + '.' + Math.round(t.to.lat * 1e4) + '.' + Math.round(t.to.lon * 1e4);
+  const snapKey = (t) => 'fl.snap.v3.' + Math.round(t.t0) + '.' + t.pts.length + '.' + Math.round(t.to.lat * 1e4) + '.' + Math.round(t.to.lon * 1e4);
   function snapSave(key, val) {
     try {
       localStorage.setItem(key, JSON.stringify(val));
@@ -592,7 +594,18 @@
   // matcher places it within 30 m of where the phone was, and a hop between two points only follows
   // the road when the road path is not a big detour. Everything else is drawn exactly as recorded.
   const OFFROAD_M = 30;
-  async function snapTrip(t) {
+  async function snapViaValhalla(hass, pts) {
+    if (!hass || !hass.callWS || pts.length < 2) return null;
+    try {
+      const points = pts.map((p) => ({ lat: p.lat, lon: p.lon, tst: Math.round((p.t || 0) / 1000) || undefined }));
+      const r = await hass.callWS({ type: 'family_locator/match', points });
+      if (r && r.coordinates && r.coordinates.length >= 2) {
+        return { coords: r.coordinates, miles: r.miles || 0, offroadMiles: 0, source: r.source || 'valhalla' };
+      }
+    } catch (e) { /* Valhalla down or out of zone: fall through to OSRM */ }
+    return null;
+  }
+  async function snapTrip(t, hass) {
     const key = snapKey(t);
     const mem = snapMem.get(key);
     if (mem && mem.coords) return mem;
@@ -601,10 +614,16 @@
       const c = localStorage.getItem(key);
       if (c) { const v = JSON.parse(c); snapMem.set(key, v); return v; }
     } catch (e) { /* storage unavailable */ }
-    const base = t.maxMph && t.maxMph < 12 ? SNAP_URL.foot : SNAP_URL.car;
     const pts = [];
     for (const p of t.pts) { const q = pts[pts.length - 1]; if (!q || mi(q, p) > 0.01) pts.push(p); }
     if (pts.length < 2) return null;
+    const local = await snapViaValhalla(hass, pts);
+    if (local) {
+      snapMem.set(key, local);
+      if (!t.live) snapSave(key, local);
+      return local;
+    }
+    const base = t.maxMph && t.maxMph < 12 ? SNAP_URL.foot : SNAP_URL.car;
     const coords = [];
     const add = (c) => { const q = coords[coords.length - 1]; if (!q || q[0] !== c[0] || q[1] !== c[1]) coords.push(c); };
     let meters = 0, matched = false, offroad = 0;
@@ -2131,7 +2150,7 @@
 
     _snapTrips(rec) {
       for (const t of rec.trips) {
-        snapTrip(t).then((s) => {
+        snapTrip(t, this._hass).then((s) => {
           if (!s || !s.coords) return;
           t.snap = s.coords;
           if (s.miles > 0.05) {
@@ -3873,7 +3892,7 @@
         if (pts.length < 2 && dr.from && dr.to) pts.splice(0, pts.length, { t: dr.t0 * 1000, lat: dr.from.lat, lon: dr.from.lon }, { t: dr.t1 * 1000, lat: dr.to.lat, lon: dr.to.lon });
         sel.pts = pts;
         sel.trip = { t0: dr.t0 * 1000, t1: dr.t1 * 1000, pts, from: pts[0], to: pts[pts.length - 1], drive: true };
-        snapTrip(sel.trip).then((sn) => { if (sn && sn.coords && this._drvSel === sel) { sel.trip.snap = sn.coords; this._draw(false); } }).catch(() => {});
+        snapTrip(sel.trip, this._hass).then((sn) => { if (sn && sn.coords && this._drvSel === sel) { sel.trip.snap = sn.coords; this._draw(false); } }).catch(() => {});
       } catch (e) {
         sel.err = (e && e.message) || 'error';
       }

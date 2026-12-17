@@ -23,10 +23,14 @@ GEOCODER_BACKEND_NOMINATIM = "nominatim"
 GEOCODER_BACKEND_PHOTON = "photon"
 DEFAULT_GEOCODER_BACKEND = GEOCODER_BACKEND_NOMINATIM
 CONF_PUBLIC_URL = "public_url"
+CONF_VALHALLA_URLS = "valhalla_urls"
+CONF_OWNTRACKS_RECORDER_URL = "owntracks_recorder_url"
 DEFAULT_RETENTION_DAYS = 90
 DEFAULT_MOVE_SPEED_MPH = 15
 DEFAULT_CRASH_CHECK = True
 DEFAULT_SPEEDING_MPH = 80
+# valhalla_urls: empty = off (public OSRM only). Comma-separated Valhalla /route URLs to enable.
+# owntracks_recorder_url: empty = import disabled. Example: http://ce284df8-owntracks-recorder:8083
 
 # Driving reports (driving.py). Fired once per speeding episode / hard brake / rapid launch.
 EVENT_DRIVING = "family_locator_driving_event"

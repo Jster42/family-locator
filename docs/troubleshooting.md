@@ -161,8 +161,17 @@ need it.
 their own colours, and **From / To** picks any time to look back at.
 
 ### Trip lines look wrong
-Trip lines follow roads using the free OSRM service. If it's busy, lines are drawn as recorded and fixed on the
-next load. Off-road stretches are always drawn as recorded.
+Trip lines follow roads using the free OSRM service, or your local Valhalla if you set one under Family Locator →
+**Configure** (see [valhalla.md](valhalla.md)). If the matcher is busy or down, lines are drawn as recorded and
+fixed on the next load. Off-road stretches are always drawn as recorded.
+
+### I want trip lines to stay on my LAN
+Set **Local Valhalla** under Family Locator → **Configure** to your Valhalla `/route` URL(s). Details:
+[valhalla.md](valhalla.md).
+
+### I have old OwnTracks Recorder history to bring in
+Set **OwnTracks Recorder URL** under Configure, then run the admin import
+(`family_locator/import_owntracks`). Details: [import-owntracks.md](import-owntracks.md).
 
 ### Arrive and leave alerts go off when nobody moved
 Make the place bigger: open **Saved places**, tap **Remove** on it, then add it again with **+ Add place** and a larger

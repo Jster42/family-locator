@@ -48,6 +48,8 @@ from .const import (
     CONF_MOVE_SPEED_MPH,
     CONF_RETENTION_DAYS,
     CONF_SPEEDING_MPH,
+    CONF_VALHALLA_URLS,
+    CONF_OWNTRACKS_RECORDER_URL,
     DB_DIR,
     DB_FILE,
     DEFAULT_CRASH_CHECK,
@@ -497,9 +499,104 @@ class FamilyLocator:
         self._driving_q.add(mid)
         self.hass.async_create_task(self._drive_home(mid, dict(p), hlat, hlon))
 
+    def valhalla_urls(self) -> tuple[str, ...]:
+        from .valhalla import parse_route_urls  # noqa: PLC0415
+
+        return parse_route_urls(self.entry.options.get(CONF_VALHALLA_URLS))
+
+    async def async_match_roads(
+        self, points: list[dict[str, Any]]
+    ) -> dict[str, Any]:
+        """Snap a GPS trace to local Valhalla. Empty coordinates when Valhalla misses."""
+        from . import valhalla  # noqa: PLC0415
+
+        trace: list[tuple[float, float, float | None]] = []
+        for p in points:
+            try:
+                lat, lon = float(p["lat"]), float(p["lon"])
+            except (KeyError, TypeError, ValueError):
+                continue
+            tst = p.get("tst", p.get("t"))
+            try:
+                stamp = float(tst) if tst is not None else None
+            except (TypeError, ValueError):
+                stamp = None
+            trace.append((lat, lon, stamp))
+        if len(trace) < 2:
+            return {"coordinates": [], "source": "none"}
+        hit = await self.hass.async_add_executor_job(valhalla.match_trace, trace, self.valhalla_urls())
+        if not hit:
+            return {"coordinates": [], "source": "none"}
+        return {
+            "coordinates": hit["coordinates"],
+            "miles": round(hit["meters"] / 1609.34, 3),
+            "source": hit["source"],
+        }
+
+    def owntracks_recorder_url(self) -> str | None:
+        raw = str(self.entry.options.get(CONF_OWNTRACKS_RECORDER_URL) or "").strip().rstrip("/")
+        return raw or None
+
+    async def async_import_owntracks(
+        self, mid: str, days: int = 90, user: str | None = None
+    ) -> dict[str, Any]:
+        """Copy ot-recorder history for one member into points.db (INSERT OR IGNORE)."""
+        from . import import_otr  # noqa: PLC0415
+
+        if mid not in self.members:
+            return {"ok": False, "error": "unknown_member", "inserted": 0, "seen": 0}
+        recorder = self.owntracks_recorder_url()
+        if not recorder:
+            return {
+                "ok": False,
+                "error": "no_recorder",
+                "inserted": 0,
+                "seen": 0,
+                "hint": "Set OwnTracks Recorder URL under Family Locator → Configure",
+            }
+        m = self.members[mid]
+        otr_user = (user or (m.get("person") or mid).split(".", 1)[-1]).strip().lower()
+        start, end = import_otr.default_range(days)
+        rows = await import_otr.fetch_user_points(
+            self.hass, otr_user, start, end, recorder_url=recorder
+        )
+        inserted = 0
+
+        def _write() -> int:
+            n = 0
+            for row in rows:
+                if self.db.add(mid, row):
+                    n += 1
+            return n
+
+        inserted = await self.hass.async_add_executor_job(_write)
+        self._stats_dirty.add(mid)
+        return {
+            "ok": True,
+            "member": mid,
+            "user": otr_user,
+            "days": days,
+            "seen": len(rows),
+            "inserted": inserted,
+            "skipped": len(rows) - inserted,
+        }
+
     async def _drive_home(self, mid: str, p: dict[str, Any], hlat: float, hlon: float) -> None:
-        session = async_get_clientsession(self.hass)
+        from . import valhalla  # noqa: PLC0415
+
         try:
+            local = await self.hass.async_add_executor_job(
+                valhalla.drive_between, p["lat"], p["lon"], hlat, hlon, self.valhalla_urls()
+            )
+            if local is not None:
+                self.drive[mid] = {
+                    "lat": p["lat"], "lon": p["lon"], "at": time.time(),
+                    "miles": round(local["miles"], 1), "minutes": round(local["minutes"]),
+                }
+                async_dispatcher_send(self.hass, SIGNAL_MEMBER_UPDATED.format(mid))
+                return
+
+            session = async_get_clientsession(self.hass)
             for base in self.ROUTERS:
                 url = f"{base}{p['lon']:.5f},{p['lat']:.5f};{hlon:.5f},{hlat:.5f}?overview=false"
                 try:

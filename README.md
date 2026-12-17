@@ -76,7 +76,7 @@ Free and open source. Works with **iPhone and Android** through the free [OwnTra
 - **No router ports to open.** Phones reach your home over HTTPS through Home Assistant Cloud or a Cloudflare Tunnel.
 - **No ads, no tracking and nothing sold.** The code is open for anyone to check.
 
-- **What does leave your home:** to show street names, draw trips along roads and estimate drive times, the map asks free public services (OpenStreetMap Nominatim and OSRM) about coordinates, and the map tiles come from Esri and OpenFreeMap. They see the coordinates asked about, never names. Notifications go through Apple's or Google's push service, like any app notification.
+- **What does leave your home:** to show street names, draw trips along roads and estimate drive times, the map asks free public services (OpenStreetMap Nominatim and OSRM) about coordinates, and the map tiles come from Esri and OpenFreeMap. They see the coordinates asked about, never names. Notifications go through Apple's or Google's push service, like any app notification. You can optionally point trip lines and drive-time home at your own **Valhalla** on the LAN so those coordinates stay home ([docs/valhalla.md](docs/valhalla.md)).
 
 The full details, including which service sees what, are in **[SECURITY.md](SECURITY.md)**.
 
@@ -362,7 +362,7 @@ See the **[troubleshooting and setup guide](docs/troubleshooting.md)**. The most
 
 ## Map services used
 
-The map library (MapLibre) ships with the integration. The map uses free public services: Esri and OpenFreeMap map tiles, OpenStreetMap Nominatim for street names, and OSRM for road matching and drive times. They receive coordinates but no names. Please use them fairly. Details are in [SECURITY.md](SECURITY.md). You can also [use your own address lookup server](docs/address-server.md) (Nominatim-compatible or Photon).
+The map library (MapLibre) ships with the integration. The map uses free public services: Esri and OpenFreeMap map tiles, OpenStreetMap Nominatim for street names, and OSRM for road matching and drive times. They receive coordinates but no names. Please use them fairly. Details are in [SECURITY.md](SECURITY.md). You can also [use your own address lookup server](docs/address-server.md) (Nominatim-compatible or Photon). Optional: a local Valhalla under **Configure** for road matching and drive time ([docs/valhalla.md](docs/valhalla.md)). To copy history from an OwnTracks Recorder add-on, see [docs/import-owntracks.md](docs/import-owntracks.md).
 
 ## Credits
 
