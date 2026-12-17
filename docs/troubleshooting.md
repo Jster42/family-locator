@@ -161,8 +161,26 @@ need it.
 their own colours, and **From / To** picks any time to look back at.
 
 ### Trip lines look wrong
-Trip lines follow roads using the free OSRM service. If it's busy, lines are drawn as recorded and fixed on the
-next load. Off-road stretches are always drawn as recorded.
+Trip lines follow roads using the free OSRM service, or your local Valhalla if you set one under Clan Radar →
+**Configure** (see [valhalla.md](valhalla.md)). If the matcher is busy or down, lines are drawn as recorded and
+fixed on the next load. Off-road stretches are always drawn as recorded. Trips outside your Valhalla map extract
+fall back to OSRM — that is expected.
+
+### I want trip lines to stay on my LAN
+Set **Local Valhalla** under Clan Radar → **Configure** to your Valhalla `/route` URL(s). Details:
+[valhalla.md](valhalla.md). Smoke-test `/route` from the Home Assistant host before blaming the card.
+
+### Street names are blank or never update
+If you set **Your own address lookup server**, Clan Radar does not fall back to public Nominatim. Check the URL and
+**Address server type** (nominatim vs photon). Details: [address-server.md](address-server.md).
+
+### I want street names to stay on my LAN
+Run Nominatim or Photon on your LAN, then set the address server URL and type under Configure.
+Guide: [address-server.md](address-server.md).
+
+### I have old OwnTracks Recorder history to bring in
+Set **OwnTracks Recorder URL** under Configure, then run the admin import
+(`family_locator/import_owntracks`). Details: [import-owntracks.md](import-owntracks.md).
 
 ### Arrive and leave alerts go off when nobody moved
 Make the place bigger: open **Saved places**, tap **Remove** on it, then add it again with **+ Add place** and a larger
