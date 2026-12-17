@@ -84,6 +84,7 @@
  "Hi {name}! Join Family Locator": "Merhaba {name}! Family Locator'a katıl",
  "Hi {name}! Tap this link on your phone to join our Family Locator:": "Merhaba {name}! Family Locator'ımıza katılmak için telefonunda bu bağlantıya dokun:",
  "Hidden by this card's exclude setting": "Bu kartın hariç tutma ayarıyla gizlendi",
+ "To show them again: edit your dashboard, tap Edit on this card, delete their names under exclude, then save.": "Onları yeniden göstermek için: panonuzu düzenleyin, bu kartta Düzenle'ye dokunun, exclude altındaki adlarını silin ve kaydedin.",
  "Hidden for everyone": "Herkesten gizlendi",
  "Hidden from the map": "Haritadan gizlendi",
  "Hide from map": "Haritadan gizle",

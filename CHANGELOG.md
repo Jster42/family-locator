@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.8.8
+- **Hidden people now come with directions.** If someone says **Hidden by this card's exclude setting** at the bottom of
+  the People list, the card now tells you how to show them again: edit your dashboard, tap **Edit** on the card, delete
+  their names under `exclude:`, then save. The steps are in the troubleshooting guide too.
+
 ## 0.8.7
 - **No more "No signal" while someone is just staying put.** A phone that isn't moving has nothing to report, so after
   a while people at school, at home or at a friend's house switched to **No signal**. Now they keep the status they
