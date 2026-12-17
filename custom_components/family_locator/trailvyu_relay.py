@@ -43,10 +43,14 @@ class RelayClient:
 
     async def run(self):
         delay = 1
+        endpoints = (self.cfg['tunnel_url'], self.cfg.get('fallback_tunnel_url', self.cfg['tunnel_url']))
+        endpoint_index = 0
         async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=12), cookie_jar=aiohttp.DummyCookieJar()) as session:
             while True:
+                endpoint = endpoints[endpoint_index]
+                synchronized = False
                 try:
-                    async with session.ws_connect(self.cfg["tunnel_url"], headers={"Authorization": "Bearer " + self.cfg["tunnel_token"]}, heartbeat=20, max_msg_size=MAX*4) as ws:
+                    async with session.ws_connect(endpoint, headers={"Authorization": "Bearer " + self.cfg["tunnel_token"]}, heartbeat=20, max_msg_size=MAX*4) as ws:
                         last = None
                         delay = 1
                         while not ws.closed:
@@ -65,9 +69,10 @@ class RelayClient:
                             req = json.loads(msg.data)
                             if req.get("type") == "sync_ack":
                                 self.connected = bool(req.get("ok"))
+                                synchronized = synchronized or self.connected
                                 self.acknowledged = last if self.connected else set()
                                 if not self.connected:
-                                    _LOGGER.warning("TrailVyu relay rejected webhook synchronization")
+                                    _LOGGER.warning("ClanRadar connection rejected webhook synchronization")
                                     break
                                 continue
                             if req.get("type") == "web_snapshot":
@@ -76,11 +81,13 @@ class RelayClient:
                                 await self.web_card(ws, req)
                             else:
                                 await self.forward(session, ws, req)
-                except (aiohttp.ClientError, OSError, ValueError, KeyError, asyncio.TimeoutError):
-                    _LOGGER.warning("TrailVyu relay disconnected; reconnecting")
+                except (aiohttp.ClientError, OSError, ValueError, KeyError, asyncio.TimeoutError) as exc:
+                    _LOGGER.warning("ClanRadar connection to %s failed (%s, HTTP status %s); reconnecting", "clanradar.net" if endpoint_index == 0 else "trailvyu.com", type(exc).__name__, getattr(exc, "status", None))
                 finally:
                     self.connected = False
                     self.acknowledged = set()
+                if not synchronized:
+                    endpoint_index = (endpoint_index + 1) % len(endpoints)
                 await asyncio.sleep(delay)
                 delay = min(30, delay * 2)
 
@@ -221,6 +228,7 @@ def start_relay(fl):
         return None
     client = RelayClient(fl, {
         "tunnel_url": "wss://clanradar.net/relay/v1/connect/" + installation,
+        "fallback_tunnel_url": "wss://trailvyu.com/relay/v1/connect/" + installation,
         "tunnel_token": token,
         "ha_url": f"http://127.0.0.1:{fl.hass.config.api.port if fl.hass.config.api else 8123}",
     })
