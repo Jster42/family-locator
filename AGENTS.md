@@ -98,7 +98,8 @@ When you stop, add a short entry at the top of this list. Say what you did, whic
 on, what's unfinished, and anything the next agent must know.
 
 - 2026-12-17 (Claude): 0.8.10 on branch v0.8.10: `hub.async_load` keeps every saved key (it dropped `places` and
-  `fm_links` on each restart), and the follow view uses a place's own address. Nothing unfinished.
+  `fm_links` on each restart), and the follow view uses a place's own address.
+  `driving.detect_drives` no longer drops a drive when a tracker that reports seldom only caught slow speeds. Nothing unfinished.
 - 2026-12-17 (Claude): 0.8.9 on branch v0.8.9: version and changelog for lewisfab's Find My fix (#89, merged). Not covered:
   pyicloud's `authenticate(force_refresh=True)` tries the saved token before the password, so if Apple accepts the token
   and Find My still refuses it, the person is asked to sign in again. Not tested against Apple's servers.

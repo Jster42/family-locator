@@ -64,7 +64,7 @@
     ['Still "not allowed" after turning it on', 'Newer OwnTracks for iPhone (26.2.3 and later) turns Allow external configuration off again after an update. Check it is still on, also turn on Remote configuration if you see it, then open the setup link again.'],
   ];
   const FIXED = [
-    ['0.8.10', ['The address you gave a saved place was forgotten when Home Assistant restarted.', 'Following someone at a saved place showed the looked-up address instead of the one you gave it.']],
+    ['0.8.10', ['The address you gave a saved place was forgotten when Home Assistant restarted.', 'Following someone at a saved place showed the looked-up address instead of the one you gave it.', 'Drives could be missing from the driving report for someone on the Home Assistant app.']],
     ['0.8.9', ['Find My could ask someone to sign in again within hours, even with Keep me signed in ticked.']],
     ['0.8.8', ['People hidden by the card\u2019s exclude setting had nothing saying how to show them again.']],
     ['0.8.7', ['Someone staying at school, at home or at a friend\u2019s switched to No signal, and their arrival time started over.']],

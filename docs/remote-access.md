@@ -59,7 +59,7 @@ Tailscale gives Home Assistant a private **https://** address like `https://home
 
 1. Make a free Tailscale account, then install the **Tailscale** app in Home Assistant (Settings → Apps (Add-ons) → App store).
 2. In the app's **Configuration**, show the unused options and set **share_homeassistant** to:
-   - **serve**: only devices signed in to your Tailscale can reach Home Assistant. **Every family phone then needs the Tailscale app installed and switched on all the time.** If it's off, the phone saves its locations and sends them when the VPN reconnects.
+   - **serve**: only devices signed in to your Tailscale can reach Home Assistant. **Every family phone then needs the Tailscale app installed and switched on all the time.** If it's off, the phone saves its locations and sends them when the VPN reconnects. Only OwnTracks does that: for someone on the Home Assistant app, anything while the VPN is off is lost.
    - **funnel**: the ts.net address works from any phone, with no VPN app needed on family phones. Locations are still end-to-end encrypted, so only your Home Assistant can read them.
 3. Add the trusted-proxy lines shown in the Tailscale app's **Documentation** tab to `configuration.yaml`, then restart Home Assistant.
 4. Start the Tailscale app, sign in, and check that `https://homeassistant.<your-tailnet>.ts.net` opens Home Assistant from your phone with Wi-Fi turned off.

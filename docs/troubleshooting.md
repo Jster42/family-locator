@@ -118,6 +118,20 @@ the trip and marked "Filled in after no signal".
 
 ## Wrong or jumpy locations
 
+### No driving history for someone on the Home Assistant app
+Check these in order:
+
+1. **They're in the Phones list.** Only people added there get a driving report. If they aren't, tap **Add person**,
+   pick their profile, and choose the Home Assistant app under **How to find them**.
+2. **Their VPN stays on while they drive.** With Tailscale "serve" or another VPN, the phone can only reach Home
+   Assistant while the VPN is connected. OwnTracks saves locations and sends them later, but the Home Assistant app
+   doesn't, so a drive with the VPN off is lost. Keep it always on, or use Tailscale "funnel", which needs no VPN on the phone.
+3. **The app may use location all the time.** Allow location **Always** with **Precise** on. On Android, also set its
+   battery use to **Unrestricted**.
+
+For complete trips and speeds, use OwnTracks: Phones → the person → **Change source**. The Home Assistant app checks in
+less often, so its trips are rougher.
+
 ### Status flips between Driving, Walking and Stopped in traffic
 Fixed in 0.7.7. Once someone is driving, Family Locator keeps them **Driving** (or **Driving (stopped)**) through
 stop-and-go traffic: the queue moving now and then, and staying on the road the car was on, means they're still in
