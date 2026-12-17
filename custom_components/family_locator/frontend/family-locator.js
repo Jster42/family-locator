@@ -1,8 +1,8 @@
-// ClanRadar card v2.21.1  https://github.com/Tasumin/family-locator
+// ClanRadar card v2.21.2  https://github.com/Tasumin/family-locator
 // custom:people-map-card -> live family map (Map / Satellite / 3D), trips, alerts, saved places, phones
 (() => {
   const ML_VER = '4.7.1';
-  const CARD_VER = '2.21.1';
+  const CARD_VER = '2.21.2';
   const WEB_PORTAL = ['/relay/account','/account'].includes(location.pathname);
   const ASSET_ROOT = WEB_PORTAL ? location.pathname + '/assets' : '/family_locator_static';
   // Served by the integration itself (no CDN): works without internet access to unpkg and can't be swapped out.
@@ -735,6 +735,23 @@
   /* ---------------- ClanRadar page ---------------- */
   const PM_CSS = `
   :host{display:block;height:100%}
+  :host([full-page]){height:auto;min-width:0;width:100%}
+  :host([full-page]) .wrap{height:var(--clanradar-page-height,calc(100dvh - 64px));min-height:340px;padding:12px;overflow:hidden}
+  :host([full-page]) .body{grid-template-columns:minmax(0,2fr) minmax(280px,1fr);grid-template-rows:minmax(0,1fr)}
+  :host([full-page]) .side{min-width:0;overscroll-behavior:contain}
+  :host([full-page]) .wrap.mobile{height:auto;min-height:0;overflow:visible;padding:10px 10px max(20px,env(safe-area-inset-bottom))}
+  :host([full-page]) .mobile .body{flex:none;gap:12px}
+  :host([full-page]) .mobile .mapbox{height:clamp(280px,58dvh,620px);flex:none}
+  :host([full-page]) .mobile .side{overflow:visible;min-width:0}
+  :host([full-page]) .mobile header{gap:4px;flex-wrap:wrap}
+  :host([full-page]) .mobile .ttl{font-size:15px;letter-spacing:.025em;gap:4px}
+  :host([full-page]) .mobile .ttlt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  :host([full-page]) .mobile .hours button{min-height:36px;padding:6px 8px}
+  :host([full-page]) .mobile .more{width:36px;height:40px}
+  :host([full-page]) .mobile .back{width:36px;height:36px}
+  :host([full-page]) .mobile .seg.modes button{min-height:36px}
+  :host([full-page]) .mobile .mapbox{border-radius:12px}
+  :host([full-page]) .mobile .maponly{height:auto}
   .wrap{height:100%;box-sizing:border-box;display:flex;flex-direction:column;gap:12px;padding:14px 16px 30px;color:#e8f4ff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
     background:radial-gradient(1200px 600px at 85% -10%,rgba(40,120,200,.28),transparent 60%),radial-gradient(900px 500px at -10% 110%,rgba(120,60,220,.22),transparent 60%),#070d18}
   header{display:flex;align-items:center;gap:10px;position:relative}
@@ -1025,6 +1042,7 @@
   class PeopleMapCard extends HTMLElement {
     setConfig(c) {
       this._config = Object.assign({ hours: 24 }, c || {});
+      this.toggleAttribute('full-page', this._config.full_page === true);
       this._root?.querySelector('.wrap')?.classList.toggle('compact-header', this._config.hide_header === true);
       this._placeHours();
       this._hours = Number(this._config.hours) || 24;
@@ -1083,9 +1101,14 @@
     connectedCallback() {
       clearInterval(this._tick);
       this._tick = setInterval(() => { if (this._vis === false) return; this._sig = ''; this._update(); }, 30000);
-      if (this._mapObj) setTimeout(() => this._mapObj.resize(), 150);
+      if (this._mapObj) {
+        this._mapRO?.observe(this._root.querySelector('.mapbox'));
+        this._layoutRO?.observe(this);
+        setTimeout(() => { if (this.isConnected) { this._layout(); this._mapObj?.resize(); } }, 150);
+      }
     }
     disconnectedCallback() {
+      this._mapRO?.disconnect(); this._layoutRO?.disconnect();
       if (WEB_PORTAL) { this._io?.disconnect(); clearTimeout(this._qt); clearTimeout(this._rdT); this._hist = {}; this._raw = this._hass = null; if (this._mapObj) { this._mapObj.remove(); this._mapObj = null; this._mapReady = false; } }
       this._playStop(true);
       clearTimeout(this._frameTimer);
@@ -1609,10 +1632,14 @@
           this._applyMode(false);
           this._draw(true);
         });
-        new ResizeObserver(() => map.resize()).observe(this._root.querySelector('.mapbox'));
+        this._mapRO?.disconnect();
+        this._mapRO = new ResizeObserver(() => { if (this.isConnected && this._mapObj === map) map.resize(); });
+        this._mapRO.observe(this._root.querySelector('.mapbox'));
         // Map on top and lists underneath whenever the card itself is narrow (a dashboard column on a big screen,
         // a phone), not only when the whole window is a phone. layout: stacked / side forces one or the other.
-        new ResizeObserver(() => this._layout()).observe(this);
+        this._layoutRO?.disconnect();
+        this._layoutRO = new ResizeObserver(() => { if (this.isConnected) this._layout(); });
+        this._layoutRO.observe(this);
       } catch (e) {
         this._fallback(e);
       }
@@ -2363,7 +2390,7 @@
       if (l === 'side') return false;
       if (this._config.mobile) return true;
       const w = this.getBoundingClientRect().width;
-      return w > 0 && w < STACK_BELOW;
+      return w > 0 && w < (this._config.full_page ? 780 : STACK_BELOW);
     }
 
     _layout() {

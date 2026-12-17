@@ -31,7 +31,7 @@ CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 # The map card ships inside the integration and loads on every dashboard by itself:
 # no manual dashboard resource needed. Bump CARD_VERSION when the card changes so browsers reload it.
 CARD_URL = "/family_locator_static/family-locator.js"
-CARD_VERSION = "2.21.1"
+CARD_VERSION = "2.21.2"
 # The map library (MapLibre GL 4.7.1, BSD-3 licence) ships with the integration instead of coming from a CDN.
 # The card asks for it with its version in the URL, so browsers may cache these files for a long time.
 FRONTEND = Path(__file__).parent / "frontend"
@@ -114,7 +114,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             await panel_custom.async_register_panel(
                 hass, frontend_url_path=PANEL_PATH, webcomponent_name="clanradar-panel",
                 sidebar_title="ClanRadar", sidebar_icon="mdi:radar",
-                module_url="/family_locator_static/clanradar-panel.js?v=1",
+                module_url="/family_locator_static/clanradar-panel.js?v=2",
                 require_admin=False, embed_iframe=False,
             )
             hass.data["family_locator_owns_panel"] = True
