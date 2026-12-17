@@ -1948,11 +1948,12 @@
       if (!this._flPresent()) return;
       if (this._flAt && Date.now() - this._flAt < 30000) return;
       this._flBusy = true;
+      const revision = this._flRevision || 0;
       // Admins: tell Family Locator which page the card is on, so tapped notifications open it.
       const page = h.user && h.user.is_admin ? (location.pathname || '').split('?')[0] : '';
-      h.callWS(page.length > 1 ? { type: 'family_locator/members', page } : { type: 'family_locator/members' }).then((r) => { setGeo(r.own_geocoder, (m) => this._hass.callWS(m)); this._fl = r.members || []; setFlHeld(this._fl); this._flOk = true; this._me = r.me || null; this._hidden = r.hidden || []; this._things = r.things || []; this._settings = r.settings || this._settings || null; this._ownPhones = r.my_phones || []; this._places = r.places || {}; this._flOwners(); })
+      h.callWS(page.length > 1 ? { type: 'family_locator/members', page } : { type: 'family_locator/members' }).then((r) => { if (revision !== (this._flRevision || 0)) return; setGeo(r.own_geocoder, (m) => this._hass.callWS(m)); this._fl = r.members || []; setFlHeld(this._fl); this._flOk = true; this._me = r.me || null; this._hidden = r.hidden || []; this._things = r.things || []; this._settings = r.settings || this._settings || null; this._ownPhones = r.my_phones || []; this._places = r.places || {}; this._flOwners(); })
         .catch(() => { this._flOk = false; })
-        .finally(() => { this._flBusy = false; this._meReady = true; this._flAt = Date.now(); this._sig = ''; this._update(); });
+        .finally(() => { this._flBusy = false; this._meReady = true; this._flAt = revision === (this._flRevision || 0) ? Date.now() : 0; this._sig = ''; this._update(); });
     }
 
     /* ---------- permissions (an admin sets them per login; Family Locator enforces them too) ---------- */
@@ -2264,7 +2265,17 @@
       for (const id of [].concat(this._config.trackers || [], (this._things || []).map((t) => t.entity_id))) {
         if (typeof id === 'string' && id.startsWith('device_tracker.') && h.states[id] && !linked.has(id) && !all.includes(id)) all.push(id);
       }
-      const everyone = all.filter((p) => !this._isHidden(p));
+      const activeFl = new Set((this._fl || []).map((m) => m.id));
+      const staleFl = (id) => {
+        const st = h.states[id];
+        return id.startsWith('device_tracker.family_locator_') && this._flOk &&
+          !activeFl.has(st && st.attributes.member_id);
+      };
+      const everyone = all.filter((p) => {
+        if (this._isHidden(p) || staleFl(p)) return false;
+        const trackers = h.states[p].attributes.device_trackers || [];
+        return !p.startsWith('person.') || trackers.some((t) => h.states[t] && !staleFl(t));
+      });
       // Open on one person: the card's focus option, a ?person= link, or ⋮ → Settings → Open on (#30)
       if (this._focusWanted && this._mapReady && h.states[this._focusWanted] && this._panel === 'people') {
         const w = this._focusWanted;
@@ -3037,8 +3048,29 @@
         this._confirm = null;
         try {
           if (act === 'fl-del') {
-            if (m.person) await this._flLinkPerson(m.person, this._flTrkOf(m.id), false);
-            await h.callWS({ type: 'family_locator/remove', member: m.id });
+            const trk = this._flTrkOf(m.id);
+            const raw = this._raw || h;
+            const linked = Object.keys(raw.states).filter((pid) => pid.startsWith('person.') &&
+              (raw.states[pid].attributes.device_trackers || []).includes(trk));
+            if (m.person && !linked.includes(m.person)) linked.push(m.person);
+            const result = await h.callWS({ type: 'family_locator/remove', member: m.id });
+            this._flRevision = (this._flRevision || 0) + 1;
+            this._fl = (this._fl || []).filter((member) => member.id !== m.id);
+            this._hidden = result.hidden || this._hidden;
+            setFlHeld(this._fl);
+            this._flOwners();
+            for (const pid of [trk, ...linked]) {
+              delete this._hist[pid];
+              if (this._drive) delete this._drive[pid];
+              if (this._markers[pid]) { this._markers[pid].remove(); delete this._markers[pid]; }
+            }
+            this._flAt = 0;
+            this._sig = '';
+            this._update();
+            // Detach only the deleted FL tracker; preserve the HA person and all other trackers.
+            for (const pid of linked) {
+              try { await this._flLinkPerson(pid, trk, false); } catch (e) { /* hidden server-side even if HA cannot edit this person */ }
+            }
           } else {
             const r = await h.callWS({ type: 'family_locator/invite', member: m.id });
             this._form = { kind: 'fllink', name: m.name, url: r.url, expires: r.expires };

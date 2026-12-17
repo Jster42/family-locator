@@ -199,8 +199,8 @@ async def ws_remove(hass: HomeAssistant, connection, msg: dict[str, Any]) -> Non
     fl = _fl(hass)
     if fl is None or msg["member"] not in fl.members:
         return connection.send_error(msg["id"], "not_found", "Unknown member")
-    await fl.async_remove_member(msg["member"], msg["delete_history"])
-    connection.send_result(msg["id"], {"removed": msg["member"]})
+    await fl.async_remove_member(msg["member"], msg["delete_history"], hide_person=True)
+    connection.send_result(msg["id"], {"removed": msg["member"], "hidden": fl.data.get("hidden", [])})
 
 
 @websocket_api.websocket_command({

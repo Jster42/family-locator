@@ -814,6 +814,8 @@ class FamilyLocator:
             "device_status": None,
         }
         self.members[mid] = m
+        if person:
+            self.data["hidden"] = [p for p in self.data.get("hidden", []) if p != person]
         self._recent[mid] = deque(maxlen=RECENT_MAX)
         self._register_member_hook(mid, m)
         await self._save()
@@ -831,7 +833,26 @@ class FamilyLocator:
         async_dispatcher_send(self.hass, SIGNAL_MEMBER_UPDATED.format(mid))
         return m
 
-    async def async_remove_member(self, mid: str, delete_history: bool = True) -> None:
+    async def async_remove_member(self, mid: str, delete_history: bool = True, hide_person: bool = False) -> None:
+        # A HA person can still have another GPS source after its FL phone is deleted.
+        # Keep the HA account and its other trackers intact; only hide it on the FL map.
+        if hide_person:
+            member = self.members[mid]
+            tracker_ids = {f"device_tracker.{DOMAIN}_{mid}"}
+            tracker_ids.update(
+                st.entity_id for st in self.hass.states.async_all("device_tracker")
+                if st.attributes.get("member_id") == mid
+                and st.entity_id.startswith(f"device_tracker.{DOMAIN}_")
+            )
+            people = {
+                st.entity_id for st in self.hass.states.async_all("person")
+                if tracker_ids.intersection(st.attributes.get("device_trackers") or [])
+            }
+            if member.get("person"):
+                people.add(member["person"])
+            # Do not hide a profile still explicitly used by another active member.
+            people.difference_update(m.get("person") for key, m in self.members.items() if key != mid)
+            self.data["hidden"] = sorted(set(self.data.get("hidden", [])) | people)
         if self.findmy and self.members.get(mid, {}).get("findmy"):
             await self.findmy.async_stop(mid)
         m = self.members.pop(mid)
