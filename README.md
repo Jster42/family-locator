@@ -1,3 +1,7 @@
+## Direct household registration (0.11.2)
+
+Requires relay-webapp 0.8.2. Choose Set up TrailVyu relay in initial setup or Configure. Enter household name, email, password and administrator invitation directly in HA. The API creates and pairs the household atomically; HA saves only relay configuration, not the account password or invitation. Retrying with the same private identity reuses the installation. Existing manually configured installations are directed to recovery to avoid duplicate registrations. Existing household sign-in/pairing still uses the browser portal. No unrestricted signup.
+
 ## Existing integration setup (0.11.1)
 
 Open Family Locator Configure to choose Set up TrailVyu relay, Connect or recover existing relay, or Tracking and advanced connection settings. Existing relay credentials are preserved; a new pairing code is not accepted when saved credentials already exist, to avoid duplicate installations. Household account creation remains in the browser portal. No migration of older manual installations into household accounts yet.

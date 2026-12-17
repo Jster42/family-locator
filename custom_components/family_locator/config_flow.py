@@ -105,6 +105,41 @@ async def exchange_pairing(hass, code):
         raise ValueError("Invalid pairing response")
     return {CONF_RELAY_ENABLED: True, CONF_RELAY_ID: installation, CONF_RELAY_TOKEN: token, CONF_PUBLIC_URL: "https://trailvyu.com"}
 
+async def register_household(hass, data):
+    identity = await setup_identity(hass)
+    session = async_get_clientsession(hass)
+    async with session.post(
+        "https://trailvyu.com/relay/v1/households",
+        json={
+            "name": data["household_name"].strip(),
+            "email": data["household_email"].strip(),
+            "password": data["household_password"],
+            "invite": data["household_invite"].strip(),
+            **identity,
+        },
+        timeout=aiohttp.ClientTimeout(total=20),
+        allow_redirects=False,
+    ) as response:
+        if response.status not in (200, 201):
+            raise ValueError("Household registration rejected")
+        result = await response.json()
+    installation = result.get("installation_id", "")
+    token = result.get("tunnel_token", "")
+    if not re.fullmatch(r"ha-[a-f0-9]{24}", installation) or not re.fullmatch(r"[a-f0-9]{64}", token):
+        raise ValueError("Invalid registration response")
+    return {CONF_RELAY_ENABLED: True, CONF_RELAY_ID: installation, CONF_RELAY_TOKEN: token, CONF_PUBLIC_URL: "https://trailvyu.com"}
+
+
+def household_schema(user_input=None):
+    values = user_input or {}
+    return vol.Schema({
+        vol.Required("household_name", description={"suggested_value": values.get("household_name", "")}): vol.All(str, vol.Length(min=1, max=80)),
+        vol.Required("household_email", description={"suggested_value": values.get("household_email", "")}): TextSelector(TextSelectorConfig(type=TextSelectorType.EMAIL)),
+        vol.Required("household_password"): TextSelector(TextSelectorConfig(type=TextSelectorType.PASSWORD)),
+        vol.Required("household_invite"): TextSelector(TextSelectorConfig(type=TextSelectorType.PASSWORD)),
+    })
+
+
 EXAMPLE_URL = "https://ha.example.com"
 REMOTE_ACCESS_GUIDE = "https://github.com/hurrell87/family-locator/blob/main/docs/remote-access.md"
 
@@ -120,7 +155,15 @@ class FamilyLocatorConfigFlow(ConfigFlow, domain=DOMAIN):
         )
 
     async def async_step_relay_new(self, user_input=None):
-        return await self._relay_form("relay_new", user_input)
+        errors = {}
+        if user_input is not None:
+            try:
+                settings = await register_household(self.hass, user_input)
+            except (aiohttp.ClientError, TimeoutError, ValueError, TypeError, OSError):
+                errors["base"] = "bad_registration"
+            else:
+                return self.async_create_entry(title="Family Locator", data=settings)
+        return self.async_show_form(step_id="relay_new", data_schema=household_schema(user_input), errors=errors)
 
     async def async_step_relay_existing(self, user_input=None):
         return await self._relay_form("relay_existing", user_input)
@@ -180,7 +223,18 @@ class FamilyLocatorOptions(OptionsFlow):
         )
 
     async def async_step_relay_setup(self, user_input=None):
-        return await self._relay_options("relay_setup", user_input)
+        current = {**self.config_entry.data, **self.config_entry.options}
+        if current.get(CONF_RELAY_ID) and current.get(CONF_RELAY_TOKEN):
+            return await self.async_step_relay_recover()
+        errors = {}
+        if user_input is not None:
+            try:
+                settings = await register_household(self.hass, user_input)
+            except (aiohttp.ClientError, TimeoutError, ValueError, TypeError, OSError):
+                errors["base"] = "bad_registration"
+            else:
+                return self.async_create_entry(data={**current, **settings})
+        return self.async_show_form(step_id="relay_setup", data_schema=household_schema(user_input), errors=errors)
 
     async def async_step_relay_recover(self, user_input=None):
         return await self._relay_options("relay_recover", user_input)
