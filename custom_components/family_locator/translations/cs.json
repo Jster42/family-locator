@@ -2,19 +2,19 @@
   "config": {
     "step": {
       "user": {
-        "title": "Family Locator",
-        "description": "Telefony rodiny budou posílat svou polohu do tohoto Home Assistant přes: {via}.\n\nPo nastavení přidej osoby z mapy Family Locator a každé pošli její odkaz pro nastavení."
+        "title": "Clan Radar",
+        "description": "Telefony rodiny budou posílat svou polohu do tohoto Home Assistant přes: {via}.\n\nPo nastavení přidej osoby z mapy Clan Radar a každé pošli její odkaz pro nastavení."
       }
     },
     "abort": {
-      "already_configured": "Family Locator je už nastavený.",
-      "no_remote_access": "Family Locator potřebuje, aby byl tvůj Home Assistant dostupný i mimo domov, aby telefony na mobilních datech mohly posílat svou polohu.\n\nNejjednodušší: zapni vzdálený přístup Home Assistant Cloud (Nabu Casa). Bezplatné alternativy: Cloudflare Tunnel s vlastní doménou, nebo Tailscale. Viz návod k nastavení: {guide_url}\n\nPak Family Locator přidej znovu."
+      "already_configured": "Clan Radar je už nastavený.",
+      "no_remote_access": "Clan Radar potřebuje, aby byl tvůj Home Assistant dostupný i mimo domov, aby telefony na mobilních datech mohly posílat svou polohu.\n\nNejjednodušší: zapni vzdálený přístup Home Assistant Cloud (Nabu Casa). Bezplatné alternativy: Cloudflare Tunnel s vlastní doménou, nebo Tailscale. Viz návod k nastavení: {guide_url}\n\nPak Clan Radar přidej znovu."
     }
   },
   "options": {
     "step": {
       "init": {
-        "title": "Možnosti Family Locator",
+        "title": "Možnosti Clan Radar",
         "data": {
           "retention_days": "Uchovávat historii polohy po dobu (dny)",
           "move_speed_mph": "Přepnout telefony na živé sledování nad touto rychlostí (mph; 15 mph je asi 24 km/h)",
@@ -30,7 +30,7 @@
       "fields": {
         "member": {
           "name": "Člen",
-          "description": "ID člena Family Locator"
+          "description": "ID člena Clan Radar"
         },
         "minutes": {
           "name": "Minuty",
@@ -44,7 +44,7 @@
       "fields": {
         "member": {
           "name": "Člen",
-          "description": "ID člena Family Locator"
+          "description": "ID člena Clan Radar"
         }
       }
     }

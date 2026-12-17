@@ -1,1 +1,1 @@
-"""Tests for Family Locator."""
+"""Tests for Clan Radar."""

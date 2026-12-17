@@ -2,14 +2,14 @@
 
 OwnTracks is the best way to locate someone: it's end-to-end encrypted and reports often enough for trips, live
 follow and the crash check. But phones sometimes stop it: an iPhone update, low power mode, or the app being swiped
-away. If that person also has the **Home Assistant app** on their phone, Family Locator can use it as a backup.
+away. If that person also has the **Home Assistant app** on their phone, Clan Radar can use it as a backup.
 
 ## What it does
 
 - OwnTracks stays the main source. Nothing changes while it's reporting.
 - If OwnTracks goes quiet for **15 minutes**, the Home Assistant app's location fills in on the map and in trips.
 - As soon as the app shows them **somewhere else** (more than about 200 m from where OwnTracks last put them), or
-  OwnTracks doesn't answer when Family Locator wakes the phone, the backup switches on:
+  OwnTracks doesn't answer when Clan Radar wakes the phone, the backup switches on:
   - **Android:** the app's **high accuracy GPS** is turned on.
   - **Both:** the app is asked for a fresh location every **5 minutes** (every 30 minutes while they're at a saved
     place).
@@ -30,7 +30,7 @@ secure connection), points are less frequent, and there's no crash check.
 
 **iPhone** (Home Assistant app → Settings → Companion App):
 - Location permission: **Always**, with **Precise Location** on (iPhone Settings → Home Assistant → Location).
-- Under **Location → Update Sources**, turn on **Push Notification Request** (that's how Family Locator asks for a
+- Under **Location → Update Sources**, turn on **Push Notification Request** (that's how Clan Radar asks for a
   fresh location), plus **Significant Location Change** and **Background Fetch**.
 - In the server's settings, **Privacy → Location Sent** must be the exact location, not *Zone only*.
 - Notifications allowed for Home Assistant (iPhone Settings → Notifications), or push requests can't reach the app.
@@ -41,4 +41,4 @@ secure connection), points are less frequent, and there's no crash check.
 **Android** (Home Assistant app → Settings → Companion app → Manage sensors → Background location):
 - Location permission: **Allow all the time**, precise.
 - Battery: set the Home Assistant app to **Unrestricted** so it can run in the background.
-- High accuracy mode is switched on and off by Family Locator; the app may show a notification while it's on.
+- High accuracy mode is switched on and off by Clan Radar; the app may show a notification while it's on.

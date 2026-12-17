@@ -1,7 +1,7 @@
 """Find My refusing a saved token that Apple still accepts: "Keep me signed in" signs back in with the kept password.
 
 Apple's sign-in check can accept the saved token while Find My answers 450 ("sign in again"). pyicloud then wants
-one full sign-in, which needs the password. Before, Family Locator only used the kept password when the token itself
+one full sign-in, which needs the password. Before, Clan Radar only used the kept password when the token itself
 was refused, so a person who had ticked "Keep me signed in" was still asked to sign in again within hours.
 """
 

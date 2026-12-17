@@ -43,7 +43,7 @@ async def test_setup_asks_for_public_address(hass: HomeAssistant):
 
 
 async def test_phones_from_app_sign_in(hass: HomeAssistant):
-    """The person's tracker list only has Family Locator; the app is found from the login."""
+    """The person's tracker list only has Clan Radar; the app is found from the login."""
     from tests.test_findmy import _setup  # noqa: PLC0415
 
     await hass.config.async_update(external_url="https://family.example.com")
