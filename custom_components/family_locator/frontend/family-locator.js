@@ -1,4 +1,4 @@
-// Clan Radar card v2.27.1  https://github.com/hurrell87/clan-radar
+// Clan Radar card v2.27.2  https://github.com/hurrell87/clan-radar
 // custom:people-map-card -> live family map (Map / Satellite / 3D), trips, alerts, saved places, phones
 (() => {
   const ML_VER = '4.7.1';
