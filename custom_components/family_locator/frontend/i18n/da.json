@@ -84,6 +84,7 @@
  "Hi {name}! Join Family Locator": "Hej {name}! Kom med i Family Locator",
  "Hi {name}! Tap this link on your phone to join our Family Locator:": "Hej {name}! Tryk på dette link på din telefon for at komme med i vores Family Locator:",
  "Hidden by this card's exclude setting": "Skjult af dette korts udelukkelsesindstilling",
+ "To show them again: edit your dashboard, tap Edit on this card, delete their names under exclude, then save.": "Sådan viser du dem igen: rediger dit dashboard, tryk på Rediger på dette kort, slet deres navne under exclude, og gem.",
  "Hidden for everyone": "Skjult for alle",
  "Hidden from the map": "Skjult fra kortet",
  "Hide from map": "Skjul fra kort",
@@ -482,5 +483,6 @@
  "{n} alert": "{n} alarm",
  "{n} alerts": "{n} alarmer",
  "{n} place": "{n} sted",
- "{n} places": "{n} steder"
+ "{n} places": "{n} steder",
+ "Since {time}": "Siden {time}"
 }

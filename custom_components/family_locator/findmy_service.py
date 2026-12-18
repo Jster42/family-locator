@@ -58,6 +58,10 @@ def _hook(token: str) -> str:
 
 
 class FindMyService:
+    # Kept per person and cleared when someone is removed (FamilyLocator._forget). Links and sign-ins in
+    # progress are kept per link and go with async_drop_links.
+    PER_MEMBER = ("_api", "_next", "_busy", "_ot_last", "_fm_pts", "_nudged", "_ot_pt")
+
     def __init__(self, fl: FamilyLocator) -> None:
         self.fl = fl
         self.hass: HomeAssistant = fl.hass
@@ -99,9 +103,7 @@ class FindMyService:
         """A setup link for just the Find My step. mode: backup (OwnTracks stays) or only."""
         token = secrets.token_urlsafe(18)
         url = await self.fl.async_public_url(_hook(token))
-        for old_token, link in list(self.links.items()):
-            if link["member"] == mid:
-                await self._drop(old_token)
+        await self.async_drop_links(mid)
         self.links[token] = {"member": mid, "mode": mode, "expires": int(time.time() + hours * 3600), "used": False, "tries": 0}
         self._register(token)
         await self.fl.async_save()
@@ -111,9 +113,16 @@ class FindMyService:
     async def async_link_url(self, token: str) -> str:
         return await self.fl.async_public_url(_hook(token))
 
+    async def async_drop_links(self, mid: str) -> None:
+        """Stop every setup link made for this person, used or not."""
+        for token, link in list(self.links.items()):
+            if link["member"] == mid:
+                await self._drop(token)
+
     async def _drop(self, token: str) -> None:
         self.links.pop(token, None)
-        self._pending.pop(token, None)
+        if pend := self._pending.pop(token, None):  # a sign-in left half done leaves nothing behind
+            await self.hass.async_add_executor_job(_remove, pend["folder"])
         webhook.async_unregister(self.hass, _hook(token))
         await self.fl._delete_cloudhook(_hook(token))
 
@@ -187,6 +196,9 @@ class FindMyService:
         finally:
             password = ""  # noqa: F841 - drop our reference right away
             body.pop("password", None)
+        if self.links.get(token) is not link:  # the link was stopped (or the person removed) while Apple answered
+            await self.hass.async_add_executor_job(_remove, folder)
+            return {"state": "error", "msg": tr("This link has expired", lang)}
         self._pending[token] = {"api": api, "apple_id": apple_id, "folder": folder, "t": time.time(), "keep": keep}
         if needs_code:
             sent = await self.hass.async_add_executor_job(fm.send_code, api)
@@ -245,9 +257,7 @@ class FindMyService:
         m = self.fl.members[mid]
         m.pop("findmy", None)
         self._api.pop(mid, None)
-        for token, link in list(self.links.items()):
-            if link["member"] == mid:
-                await self._drop(token)
+        await self.async_drop_links(mid)
         await self.hass.async_add_executor_job(fm.forget, self.base, mid)
         if self.fl.source_of(m) == SOURCE_FINDMY:
             await self.fl.async_set_source(mid, SOURCE_OWNTRACKS)
@@ -335,10 +345,11 @@ class FindMyService:
             if not f or f.get("state") != "reauth" or not f.get("apple_id"):
                 return
             try:
-                api = await self.hass.async_add_executor_job(lambda: fm.resume(f["apple_id"], fm.folder_for(self.base, mid), self.base))
+                # Only Find My itself answering counts: Apple can accept the saved token while Find My refuses it.
+                await self.hass.async_add_executor_job(self._locate_blocking, mid, f, False)
             except Exception:  # noqa: BLE001 - still signed out (or Apple busy): keep waiting for a new sign-in
+                self._api.pop(mid, None)
                 return
-            self._api[mid] = api
             f["state"] = "ok"
             self._next[mid] = 0
             await self.fl.async_save()
@@ -396,7 +407,16 @@ class FindMyService:
                 return fm.locate(api, f["device"], fresh)
             except fm.SessionStale:
                 self._api.pop(mid, None)  # renew below; only a refused renewal means signing in again
-        api = fm.resume(f["apple_id"], fm.folder_for(self.base, mid), self.base)
+        folder = fm.folder_for(self.base, mid)
+        api = fm.resume(f["apple_id"], folder, self.base)
+        self._api[mid] = api
+        try:
+            return fm.locate(api, f["device"], fresh)
+        except fm.SessionStale:
+            self._api.pop(mid, None)
+        # Apple accepted the saved token, but Find My still refused it and wants a full sign-in. With
+        # "Keep me signed in" that needs no one: sign in with the kept password and try once more.
+        api = fm.sign_in_with_kept_password(f["apple_id"], folder, self.base)  # SignInNeeded if none kept
         self._api[mid] = api
         try:
             return fm.locate(api, f["device"], fresh)

@@ -129,7 +129,7 @@ async def register_household(hass, data):
     return {CONF_RELAY_ENABLED: True, CONF_RELAY_ID: installation, CONF_RELAY_TOKEN: token}
 
 
-def household_schema(user_input=None, default_web=True):
+def household_schema(user_input=None, default_web=False):
     values = user_input or {}
     return vol.Schema({
         vol.Required("household_name", description={"suggested_value": values.get("household_name", "")}): vol.All(str, vol.Length(min=1, max=80)),
@@ -161,7 +161,7 @@ class FamilyLocatorConfigFlow(ConfigFlow, domain=DOMAIN):
             except (aiohttp.ClientError, TimeoutError, ValueError, TypeError, OSError):
                 errors["base"] = "bad_registration"
             else:
-                return self.async_create_entry(title="ClanRadar", data={**settings, "web_view_all_members": user_input.get("web_view_all_members", True)})
+                return self.async_create_entry(title="ClanRadar", data={**settings, "web_view_all_members": user_input.get("web_view_all_members", False)})
         return self.async_show_form(step_id="relay_new", data_schema=household_schema(user_input), errors=errors)
 
     async def async_step_relay_existing(self, user_input=None):
@@ -176,12 +176,12 @@ class FamilyLocatorConfigFlow(ConfigFlow, domain=DOMAIN):
             except (aiohttp.ClientError, TimeoutError, ValueError, TypeError, OSError):
                 errors["base"] = "bad_pairing"
             else:
-                return self.async_create_entry(title="ClanRadar", data={**settings, "web_view_all_members": user_input.get("web_view_all_members", True)})
+                return self.async_create_entry(title="ClanRadar", data={**settings, "web_view_all_members": user_input.get("web_view_all_members", False)})
         return self.async_show_form(
             step_id=step_id,
             data_schema=vol.Schema({
                 vol.Optional(CONF_PAIRING_CODE): TextSelector(TextSelectorConfig(type=TextSelectorType.PASSWORD)),
-                vol.Optional("web_view_all_members", default=True): bool,
+                vol.Optional("web_view_all_members", default=False): bool,
             }),
             errors=errors,
             description_placeholders={"portal": "https://clanradar.net/account"},

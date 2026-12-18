@@ -49,6 +49,8 @@ def _meters(a: dict[str, Any], b: dict[str, Any]) -> float:
 
 
 class CrashWatch:
+    PER_MEMBER = ("cases",)  # cleared when someone is removed (FamilyLocator._forget)
+
     def __init__(self, fl: FamilyLocator) -> None:
         self.fl = fl
         self.hass: HomeAssistant = fl.hass

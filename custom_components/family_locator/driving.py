@@ -29,6 +29,8 @@ STOP_MIN_S = 8 * 60          # ...for 8+ minutes
 MIN_DRIVE_MI = 0.25
 MIN_DRIVE_TOP_MPH = 15       # below this all the way it was a walk or a ride, not a drive
 
+ON_FOOT_MPH = 8              # averaging more than this in a straight line isn't walking
+
 DEFAULT_SPEEDING_MPH = 80
 SPEEDING_MIN_S = 10          # over the threshold at least this long
 SPEEDING_JOIN_S = 30         # dips under the threshold shorter than this don't end an episode
@@ -108,10 +110,15 @@ def detect_drives(pts: list[dict[str, Any]], now: float) -> list[dict[str, Any]]
             if dt >= 0.5 / 60:
                 v_calc = max(v_calc, dd / dt)
         v_rep = max((mph(s) or 0.0 for s in seg), default=0.0)
-        top = v_rep or v_calc
+        dur = max(60.0, t1 - t0)
+        # The Home Assistant app reports seldom, and may only have caught them crawling or pulling in. If they
+        # got from start to end faster than any speed it reported, the reports missed the drive: work it out.
+        # Straight-line, so a GPS jump out and back during a walk doesn't turn it into a drive.
+        direct = miles(seg[0], seg[-1]) / (dur / 3600)
+        missed = direct > max(v_rep, ON_FOOT_MPH)
+        top = max(v_rep, v_calc) if missed or not v_rep else v_rep
         if dist < MIN_DRIVE_MI or top < MIN_DRIVE_TOP_MPH:
             return
-        dur = max(60.0, t1 - t0)
         drives.append({
             "t0": int(t0), "t1": int(t1), "miles": round(dist, 2), "minutes": round(dur / 60, 1),
             "top_mph": round(top), "avg_mph": round(dist / (dur / 3600), 1), "live": live,

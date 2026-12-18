@@ -122,6 +122,8 @@ async def test_options_form(hass):
     entry = await _entry(hass, {})
     base = {"retention_days": 30, "move_speed_mph": 15, "crash_check": True, "speeding_mph": 80}
     r = await hass.config_entries.options.async_init(entry.entry_id)
+    assert r["type"] == "menu"
+    r = await hass.config_entries.options.async_configure(r["flow_id"], {"next_step_id": "settings"})
     r = await hass.config_entries.options.async_configure(r["flow_id"], {**base, CONF_GEOCODER_URL: "ftp://nope"})
     assert r["errors"] == {CONF_GEOCODER_URL: "bad_geocoder"}
     r = await hass.config_entries.options.async_configure(r["flow_id"], {**base, CONF_GEOCODER_URL: "http://geo:8080/reverse"})
