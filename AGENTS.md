@@ -92,6 +92,8 @@ of the buttons as they appear in the card.
 
 ## Handoff log
 
+- 2026-12-18: Ported the HACS review safeguards from upstream v0.8.13 to Tasumin v0.12.5 on branch hacs-safeguards-v0.12.5. Preserved the hosted relay and browser adapter. See PR checks for the full suite; do not merge or release until reviewed.
+
 When you stop, add a short entry at the top of this list. Say what you did, which branch or pull request it's
 on, what's unfinished, and anything the next agent must know.
 
