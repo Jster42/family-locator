@@ -628,7 +628,7 @@ class FamilyLocator:
                 except valhalla.ValhallaDown:
                     self.note_down("roads")
                     got = None
-                if self.members.get(mid) is not who:
+                if self.members.get(mid) is not who or self._home_moved(mid, hlat, hlon):
                     return
                 if got:
                     self.drive[mid] = {
@@ -654,7 +654,7 @@ class FamilyLocator:
                         j = await r.json(content_type=None)
                 except (aiohttp.ClientError, TimeoutError, ValueError):
                     continue
-                if self.members.get(mid) is not who or self.private_mode:
+                if self.members.get(mid) is not who or self.private_mode or self._home_moved(mid, hlat, hlon):
                     return
                 if j.get("code") == "Ok" and j.get("routes"):
                     rt = j["routes"][0]
@@ -668,6 +668,12 @@ class FamilyLocator:
         finally:
             if self.members.get(mid) is who:  # the next "Sam" may have a lookup of their own running
                 self._driving_q.discard(mid)
+                if self._home_moved(mid, hlat, hlon):  # they changed Home while this ran: go to the new one
+                    self._maybe_drive_home(mid, time.time())
+
+    def _home_moved(self, mid: str, hlat: float, hlon: float) -> bool:
+        home = self.hass.states.get(self.home_of(mid))
+        return home is None or (home.attributes.get("latitude"), home.attributes.get("longitude")) != (hlat, hlon)
 
     async def async_import_owntracks(self, mid: str, days: int | None = None, user: str | None = None) -> dict[str, int]:
         """Copy someone's older locations from the family's OwnTracks Recorder. Running it again adds nothing twice."""

@@ -350,6 +350,7 @@ async def test_late_drive_home_answer_is_dropped(hass: HomeAssistant, monkeypatc
             fl._driving_q.add("sam")  # the new Sam's own lookup, still running
 
     monkeypatch.setattr(hub, "async_get_clientsession", lambda hass: _Route(meanwhile))
+    hass.states.async_set("zone.home", "0", {"latitude": 51.6, "longitude": -0.1, "radius": 100})
     fl._driving_q.add("sam")
     await fl._drive_home("sam", {"lat": 51.5, "lon": -0.1}, 51.6, -0.1)
 

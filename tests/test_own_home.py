@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 import shutil
 import subprocess
@@ -14,6 +15,7 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 from homeassistant.helpers import entity_registry as er, label_registry as lr
 from homeassistant.setup import async_setup_component
 
+from custom_components.family_locator import valhalla
 from custom_components.family_locator.const import DOMAIN
 
 CARD = (Path(__file__).parent.parent / "custom_components/family_locator/frontend/family-locator.js").read_text(encoding="utf-8")
@@ -210,3 +212,29 @@ def test_the_card_has_the_controls():
     assert "this._realAdmin() || (this._isOwn(pid) && !this._isKidPerson(pid) && !m.kid)" in box  # kids can't
     assert "family_locator/home/set" in CARD and "family_locator/travel/set" in CARD and "family_locator/travel/end" in CARD
     assert "has && home && !atHome" in CARD  # no "from home" chip at their own Home
+
+
+async def test_a_drive_to_the_old_home_isnt_kept(hass, monkeypatch, socket_enabled):
+    """Home changed while the road server was still answering for the old one."""
+    fl = await _setup(hass)
+    m = await fl.async_add_member("Gma")
+    answers, asked = {}, []
+
+    async def drive(_hass, _urls, _start, end):
+        asked.append(end)
+        await answers.setdefault(end, asyncio.get_running_loop().create_future())
+        return {"miles": 5.0, "minutes": 9}
+
+    monkeypatch.setattr(valhalla, "drive", drive)
+    monkeypatch.setattr(type(fl), "valhalla_urls", property(lambda _self: ("http://192.168.1.2:8002",)))
+    fl.last[m["id"]] = {"lat": 43.0, "lon": -84.0, "tst": int(time.time())}
+    fl._maybe_drive_home(m["id"], time.time())
+    await asyncio.sleep(0)
+    assert asked == [(41.0, -82.0)]
+    await fl.async_set_home(m["id"], "zone.gma")
+    answers[(41.0, -82.0)].set_result(None)  # the old answer comes in late
+    await asyncio.sleep(0.01)
+    assert m["id"] not in fl.drive and asked == [(41.0, -82.0), (42.0, -83.0)]
+    answers[(42.0, -83.0)].set_result(None)
+    await hass.async_block_till_done()
+    assert fl.drive[m["id"]]["miles"] == 5.0
