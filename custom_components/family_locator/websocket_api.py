@@ -63,8 +63,11 @@ def ws_members(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
         "private_mode": fl.private_mode,
         "own_roads": bool(fl.valhalla_urls),
         "own_geocoder": bool(fl.geocoder_url),  # the address itself stays here: it can hold a key
-        "down": fl.down_now(),
-        "person_homes": {p: fl.home_info(p) for p in fl.data.get("person_homes", {}) if fl.hass.states.get(p)},  # own servers that aren't answering right now: the card warns
+        "down": fl.down_now(),  # own servers that aren't answering right now: the card warns
+        "person_homes": {
+            p: fl.home_info(p) for p in fl.data.get("person_homes", {})
+            if fl.hass.states.get(p) and access.can_see_person(fl, user, p)
+        },
         "my_phones": fl.notify_services_for(connection.user.id if connection.user else None),
     })
 
