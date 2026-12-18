@@ -121,6 +121,41 @@ async def test_admins_get_one_push_per_outage(hass, hass_admin_user, hass_read_o
     assert len(sent) == 2
 
 
+async def test_told_once_a_phone_is_there(hass, hass_admin_user, monkeypatch):
+    """Right after a restart the app's notify service may be missing: try again later instead of giving up."""
+    fl = await _setup(hass, {CONF_VALHALLA_URLS: OFF})
+    sent, phones = [], []
+
+    async def capture(call):
+        sent.append(dict(call.data))
+
+    hass.services.async_register("notify", "mobile_app_admin", capture)
+    monkeypatch.setattr(fl, "notify_services_for", lambda uid: list(phones) if uid == hass_admin_user.id else [])
+    fl.note_down("roads")
+    await hass.async_block_till_done()
+    assert sent == [] and "roads" not in fl._told
+    phones.append({"svc": "mobile_app_admin", "name": "Admin phone"})
+    fl.note_down("roads")  # within a minute: not asked again yet
+    await hass.async_block_till_done()
+    assert sent == []
+    fl._tell_try["roads"] = 0  # a minute later
+    fl.note_down("roads")
+    await hass.async_block_till_done()
+    assert len(sent) == 1 and "roads" in fl._told
+
+
+async def test_no_back_up_push_without_a_down_one(hass, monkeypatch):
+    fl = await _setup(hass, {CONF_VALHALLA_URLS: OFF})
+    monkeypatch.setattr(fl, "notify_services_for", lambda uid: [])
+    fl.note_down("roads")
+    await hass.async_block_till_done()
+    tried = []
+    monkeypatch.setattr(fl, "_tell_admins_down", lambda what, down: tried.append((what, down)) or __import__("asyncio").sleep(0))
+    fl.note_up("roads")
+    await hass.async_block_till_done()
+    assert tried == [] and fl.down_now() == []
+
+
 async def test_a_kid_admin_gets_no_push(hass, hass_admin_user, monkeypatch):
     fl = await _setup(hass, {CONF_GEOCODER_URL: OFF})
     hass.states.async_set("person.sam", "home", {"user_id": hass_admin_user.id})

@@ -272,7 +272,7 @@ async def test_removal_that_failed_can_be_tried_again(hass: HomeAssistant) -> No
 
 # Dicts and sets that aren't kept per person, or are cleared some other way (links go with async_drop_links).
 NOT_PER_MEMBER = {
-    "hub": {"data", "_removing", "_sources", "_backups", "other_seen", "_down"},
+    "hub": {"data", "_removing", "_sources", "_backups", "other_seen", "_down", "_told", "_tell_try"},
     "safety": set(),
     "findmy": {"links", "_pending"},
 }

@@ -148,6 +148,8 @@ class FamilyLocator:
         self.drive: dict[str, dict[str, Any]] = {}  # drive home by road, per member
         self._driving_q: set[str] = set()
         self._down: dict[str, float] = {}  # "roads" / "geocoder": when the family's own server last didn't answer
+        self._told: set[str] = set()  # ...and admins' phones were told about it
+        self._tell_try: dict[str, float] = {}  # last try at telling them
         self._removing: set[str] = set()  # members whose removal is still running (their ids aren't free yet)
         self._started = time.time()  # app readings restored at startup aren't real check-ins
         self.safety = None
@@ -203,18 +205,24 @@ class FamilyLocator:
     def note_down(self, what: str) -> None:
         """The family's own road ("roads") or address ("geocoder") server didn't answer. Logged and sent to admins
         once per outage."""
-        first = what not in self._down
-        self._down[what] = time.time()
-        if first:
+        now = time.time()
+        if what not in self._down:
             _LOGGER.warning(
                 "Clan Radar: your own %s server isn't answering. Nothing is sent to a public service instead.",
                 "road" if what == "roads" else "address",
             )
+        self._down[what] = now
+        # Told only once a phone got it: right after a restart the app's notify service may not be there yet.
+        if what not in self._told and now - self._tell_try.get(what, 0) > 60:
+            self._tell_try[what] = now
             self.hass.async_create_task(self._tell_admins_down(what, True))
 
     def note_up(self, what: str) -> None:
         if self._down.pop(what, None) is not None:
             _LOGGER.info("Clan Radar: your own %s server is answering again", "road" if what == "roads" else "address")
+        self._tell_try.pop(what, None)
+        if what in self._told:
+            self._told.discard(what)
             self.hass.async_create_task(self._tell_admins_down(what, False))
 
     async def _tell_admins_down(self, what: str, down: bool) -> None:
@@ -232,6 +240,7 @@ class FamilyLocator:
         if not down:
             body = tr("Clan Radar is using it again.")
         data = {"tag": f"fl_down_{what}", "channel": "Clan Radar notices", **self.open_card()}
+        told: list[str] = []
         for user in await self.hass.auth.async_get_users():
             if not user.is_admin or not user.is_active or user.system_generated or user.id in kids:
                 continue
@@ -239,6 +248,13 @@ class FamilyLocator:
                 await self.hass.services.async_call(
                     "notify", svc["svc"], {"title": title, "message": body, "data": data}, blocking=False,
                 )
+                told.append(svc["svc"])
+        if told and down:
+            self._told.add(what)
+        if told:
+            _LOGGER.info("Clan Radar: told admins (%s) that the %s server %s", ", ".join(told), what, "is down" if down else "is back")
+        else:
+            _LOGGER.warning("Clan Radar: no administrator has the Home Assistant app to be told the %s server %s", what, "is down" if down else "is back")
 
     def down_now(self) -> list[str]:
         """Which of the family's own servers didn't answer in the last few minutes, for the card's warning."""
