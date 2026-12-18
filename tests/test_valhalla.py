@@ -98,8 +98,9 @@ async def server(aiohttp_server, socket_enabled):
     async def devices(request):
         return web.json_response({"results": ["phone"] if request.query["user"] == "sam" else []})
 
+    now = int(time.time())  # Recorder history stays fixed across repeat imports
+
     async def locations(_request):
-        now = int(time.time())
         rows = [{"tst": now - 86400 * d, "lat": 41.0, "lon": -82.0, "acc": 10, "vel": 5, "t": "u"} for d in (1, 2, 50)]
         rows += [{"tst": now - 5, "lat": 41.0, "lon": -82.0, "acc": 900}, {"tst": now - 6, "lat": "x", "lon": 1}, "junk"]
         return web.json_response({"data": rows})
