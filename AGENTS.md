@@ -17,8 +17,10 @@ ChatGPT/Codex, Grok or another), so work can pass from one to the next. The owne
    and then only encrypted (see `findmy.py`). Never weaken this.
 5. **Demo pictures and videos use made-up people and places only.** Never real family names, addresses or
    locations.
-6. **Don't break what works.** Every change keeps the full test suite passing, and new behavior gets tests.
-7. Don't give yourself access to Jonathan's Home Assistant, accounts or anyone's Apple sign-in. The code
+6. **Never change Home Assistant setup the family made** (people, logins, zones, labels, automations) unless an admin
+   taps something that says it will. No repairs on page load. HACS reviewers check this.
+7. **Don't break what works.** Every change keeps the full test suite passing, and new behavior gets tests.
+8. Don't give yourself access to Jonathan's Home Assistant, accounts or anyone's Apple sign-in. The code
    doesn't need them.
 
 ## What this is
@@ -90,7 +92,7 @@ of the buttons as they appear in the card.
 
 ## Current state
 
-- Latest release: **v0.8.11** (Dec 17, 2026). v0.8.5: Home Assistant app backup, own address server. v0.8.4 fixed iPhone "Location off". v0.8.1 added Find My "Keep me signed in". v0.8.0 added trip playback (#64),
+- Latest release: **v0.8.12** (Dec 17, 2026). v0.8.5: Home Assistant app backup, own address server. v0.8.4 fixed iPhone "Location off". v0.8.1 added Find My "Keep me signed in". v0.8.0 added trip playback (#64),
   editing places and alerts (#71), and each place's own address (#65).
 - **Version numbers:** stay on 0.8.x until Jonathan says otherwise.
 - **The Clan Radar web app is cancelled** (Dec 16, 2026). Don't start it unless Jonathan asks.
@@ -100,6 +102,10 @@ of the buttons as they appear in the card.
 When you stop, add a short entry at the top of this list. Say what you did, which branch or pull request it's
 on, what's unfinished, and anything the next agent must know.
 
+- 2026-12-17 (Claude): 0.8.13 on branch v0.8.13, for the HACS review (hacs/default#16159): `_flOwners` no longer calls
+  `person/update` (it only merges the view), `_flAttach` links once when someone is added and waits for the new tracker,
+  `kid-toggle` no longer touches `config/auth` (`_loadAdmins` reads who is an administrator, for a notice), and zones are
+  matched by registry id (`_zoneItem`). Jster42's #106 also calls itself 0.8.13 and needs a new number.
 - 2026-12-17 (Claude): 0.8.12 on branch v0.8.12: the 24h / 3d / 7d buttons moved from the header to the person's page
   (`_tripsHtml`, action `hours`). `_hours` only counts for the open person (`_hoursOf`) and goes back to `_baseHours()` in
   `_openPerson`. `_placeHours` is gone, `hide_header` included. Nothing unfinished.

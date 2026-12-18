@@ -11,7 +11,8 @@
 1. Open the Clan Radar map and scroll down to **Phones**.
 2. Tap **Add person**.
    - **Name:** how they show on the map.
-   - **Person (optional):** link them to their Home Assistant person, so the person entity follows this phone.
+   - **Person (optional):** link them to their Home Assistant person, so the person entity follows this phone. Their tracker is put on that
+     person once, now. You can take it off again under **Settings → People**.
    - **Kid:** tick this for children. Kids are tracked but can't manage anything, and they don't get the parents' safety alerts.
 3. Tap **Save**. You get a **setup link**.
 4. Tap **Share…** or **Copy link** and send it **privately** (a text message is fine).

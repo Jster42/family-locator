@@ -42,7 +42,7 @@ Free and open source. Works with **iPhone and Android** through the free [OwnTra
 | 🪫 **"No signal" vs "Phone dead"** | If a phone goes quiet, Clan Radar checks on it. It tells you whether the phone lost signal or the battery died, using the last battery reading. |
 | 🔔 **Smart alerts** | "Tell me when Mia gets home", "when Grandma leaves her house", or "if Leo isn't at school by 8:00 on weekdays". Alerts skip weeks when that person is somewhere else. |
 | 🆘 **Crash check** | After a sudden stop from driving speed, the phone sounds an alarm and asks "Are you OK?". If nobody answers in 60 seconds, the family is alerted with the location. |
-| 👶 **Kid accounts** | Kids are tracked but can't change settings or receive the parents' safety alerts. |
+| 👶 **Kid accounts** | Kids are tracked but can't change Clan Radar's settings or receive the parents' safety alerts. Their Home Assistant login isn't changed. |
 | 🔐 **Permissions per login** | Choose who each login can see, whether they see trip history, and whether they can follow someone live. |
 | 🔗 **2-minute setup** | Send a one-time link. They install OwnTracks and tap Connect. |
 | 🏷️ **Tags and trackers** | Car keys, a backpack or the family car on the same map: any Tile, AirTag, SmartTag or car tracker Home Assistant already sees. |
@@ -111,17 +111,21 @@ GPS is only as good as the phone's view of the sky. Inside buildings, a location
 
 ### Home Assistant 2026.11 and newer: Marketplace (recommended)
 
-1. Go to **Settings → Marketplace → Add from link** and enter `hurrell87/clan-radar`.
-2. Connect GitHub if it asks, then install **Clan Radar**.
+1. Go to **Settings → Marketplace** and search for **Clan Radar**.
+2. Install it. Connect GitHub if it asks.
 3. **Restart Home Assistant.**
 4. Go to **Settings → Devices & services → Add integration → Clan Radar**.
 
+Not in the search yet? Use **Add from link** there and enter `hurrell87/clan-radar`.
+
 ### Home Assistant 2026.10 and older: HACS
 
-1. In HACS, open the ⋮ menu → **Custom repositories**.
-2. Add `https://github.com/hurrell87/clan-radar` with type **Integration**.
-3. Search for **Clan Radar**, install it, then **restart Home Assistant**.
-4. Go to **Settings → Devices & services → Add integration → Clan Radar**.
+1. Open HACS and search for **Clan Radar**.
+2. Install it, then **restart Home Assistant**.
+3. Go to **Settings → Devices & services → Add integration → Clan Radar**.
+
+Not in the search yet? Open the ⋮ menu → **Custom repositories** and add `https://github.com/hurrell87/clan-radar` with
+type **Integration**, then search again.
 
 ### By hand
 

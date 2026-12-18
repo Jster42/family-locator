@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.8.13
+Clan Radar now leaves your own Home Assistant setup alone unless you ask it to change something. Thanks to Frenck from
+HACS for the review.
+- **A tracker you take off a person stays off.** Opening the map used to put it back. Now a phone is only put on a person
+  when you add them and pick that person. If that doesn't work, you're told how to do it yourself.
+- **Marking someone as a kid no longer changes their Home Assistant login.** It used to turn off **Administrator** for
+  them. Now their page tells you if a kid's login is an administrator, and you decide in **Settings → People**.
+- **Only the place you picked is edited or removed.** If Clan Radar couldn't find it, it could pick another place with
+  the same name. Places set up in Home Assistant's files can't be removed from the map, and it now says so.
+- Already marked an administrator as a kid? Their login stays as it is now. To make them an administrator again, go to
+  **Settings → People**.
+
 ## 0.8.12
 - **24h / 3d / 7d moved to each person's page.** Tap someone, then pick how far back to look, right above their trips.
 - **It always starts at 24h.** Each time you open someone you see their last 24 hours, whatever you picked before. (If
