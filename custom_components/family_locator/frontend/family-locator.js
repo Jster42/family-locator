@@ -1,8 +1,8 @@
-// ClanRadar card v2.28.2  https://github.com/hurrell87/Clan-Radar
+// ClanRadar card v2.28.3  https://github.com/hurrell87/Clan-Radar
 // custom:people-map-card -> live family map (Map / Satellite / 3D), trips, alerts, saved places, phones
 (() => {
   const ML_VER = '4.7.1';
-  const CARD_VER = '2.28.2';
+  const CARD_VER = '2.28.3';
   const WEB_PORTAL = ['/relay/account','/account'].includes(location.pathname);
   const ASSET_ROOT = WEB_PORTAL ? location.pathname + '/assets' : '/family_locator_static';
   // Served by the integration itself (no CDN): works without internet access to unpkg and can't be swapped out.
@@ -4660,7 +4660,14 @@
     }
   }
 
-  if (!customElements.get('people-map-card')) customElements.define('people-map-card', PeopleMapCard);
+  // Home Assistant swaps the custom-element registry while it starts up; anything defined before that is lost,
+  // which left the map blank on about half of fresh page loads (#121). Define the card once Home Assistant is ready.
+  const defineCard = () => { if (!customElements.get('people-map-card')) customElements.define('people-map-card', PeopleMapCard); };
+  if (WEB_PORTAL || customElements.get('home-assistant')) defineCard();  // the hosted browser view has no home-assistant element
+  else {
+    const wait = setInterval(() => { if (customElements.get('home-assistant')) { clearInterval(wait); defineCard(); } }, 50);
+    setTimeout(() => { clearInterval(wait); defineCard(); }, 15000);
+  }
   window.customCards = window.customCards || [];
   window.customCards.push(
     { type: 'people-map-card', name: 'ClanRadar', description: 'Private family locator: live map, trips, alerts, crash check and phone setup links' }
