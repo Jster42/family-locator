@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.12.5
+- Opening the map no longer reattaches a tracker you removed. If attaching a new phone fails, the setup screen tells you how to link it yourself.
+- Marking a person as a kid no longer changes their Home Assistant login or administrator rights. The map shows a warning instead.
+- Editing or deleting a saved place only affects the selected place; places defined in Home Assistant configuration files cannot be deleted here.
+- Existing household, browser dashboard and relay features are unchanged.
+
 ## 0.8.6
 - **Less scrolling.** Alerts and Saved places are now one line each under the People list, like Phones. Tap one to
   open it. Family Locator remembers what you leave open.

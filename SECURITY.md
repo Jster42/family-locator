@@ -35,7 +35,8 @@ phone sent something and when, but not what.
 - Other members of the family, in the OwnTracks app's own map, because Family Locator shares the family's latest
   positions back to each connected phone.
 - Kids can be marked as kids: they can't create alerts or manage anything, and they never receive the parents'
-  safety alerts.
+  safety alerts. This is a ClanRadar setting only: it never changes their Home Assistant login. A kid whose login is an
+  administrator can still see and change everything; the map warns you. Change administrator settings in **Settings → People**.
 
 ### Permissions for each login
 

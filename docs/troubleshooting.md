@@ -281,8 +281,10 @@ A few new phrases may not be translated yet in your language. Corrections and ne
 ## People, logins and privacy
 
 ### A kid can change settings or alerts
-Tap them and **Mark as kid**. If their Home Assistant login is an administrator, turn that off first in
-**Settings → People** (an admin can always see and do everything).
+Tap them and **Mark as kid**. ClanRadar never changes the Home Assistant login. If it is an administrator, the map warns you; turn off Administrator in **Settings → People** if appropriate.
+
+### A saved place cannot be edited or removed
+Places defined in Home Assistant configuration files cannot be edited or deleted from the map. Change them in Home Assistant instead. ClanRadar matches stored places by their unique ID, not their name.
 
 ### How do I stop tracking someone?
 In **Phones**, tap them and **Remove**. Their phone stops being accepted right away. To keep their history but

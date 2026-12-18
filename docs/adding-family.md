@@ -12,7 +12,8 @@
 2. Tap **Add person**.
    - **Name:** how they show on the map.
    - **Person (optional):** link them to their Home Assistant person, so the person entity follows this phone.
-   - **Kid:** tick this for children. Kids are tracked but can't manage anything, and they don't get the parents' safety alerts.
+   - **Kid:** tick this for children. Kids are tracked but can't manage ClanRadar or get the parents' safety alerts. Their Home Assistant login is not changed; administrators retain their privileges.
+   - If the tracker cannot be linked, add it manually in **Settings → People → Track devices**. Removing a tracker there will not cause ClanRadar to reattach it.
 3. Tap **Save**. You get a **setup link**.
 4. Tap **Share…** or **Copy link** and send it **privately** (a text message is fine).
    The link works **once** and expires after **24 hours**. It contains that phone's encryption key, so don't post it anywhere public.
