@@ -6,7 +6,7 @@
     "zone"
   ],
   "codeowners": [
-    "@Tasumin"
+    "@hurrell87"
   ],
   "config_flow": true,
   "dependencies": [
