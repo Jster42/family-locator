@@ -109,6 +109,20 @@ async def _ask(hass: HomeAssistant, urls: tuple[str, ...], what: str, payload: d
     raise ValhallaDown
 
 
+async def answers(hass: HomeAssistant, urls: list[Any]) -> bool:
+    """Whether one of the family's own servers answers at all (any reply below 500), e.g. to /status."""
+    for url in urls:
+        try:
+            async with async_get_clientsession(hass).get(
+                url, timeout=aiohttp.ClientTimeout(total=5), allow_redirects=False,
+            ) as r:
+                if r.status < 500:
+                    return True
+        except (aiohttp.ClientError, TimeoutError):
+            continue
+    return False
+
+
 # ---------- shapes ----------
 def decode_polyline(encoded: str) -> list[Point]:
     """Valhalla's polyline6 as (lat, lon) points."""

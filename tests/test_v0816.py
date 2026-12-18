@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 import shutil
 import subprocess
@@ -62,6 +63,33 @@ def public(monkeypatch):
     return asked
 
 
+@pytest.fixture(autouse=True)
+def quick(monkeypatch):
+    """Check /status every 10 ms and call it down after 50 ms, instead of 30 s and 2 minutes."""
+    monkeypatch.setattr(hub, "DOWN_PROBE_SECONDS", 0.01)
+    monkeypatch.setattr(hub, "DOWN_CONFIRM_SECONDS", 0.05)
+
+
+def answering(monkeypatch, fl, up=False):
+    """Stand in for the /status check. Flip state["up"] to bring the server back."""
+    state = {"up": up, "probes": 0}
+
+    async def answers(_what):
+        state["probes"] += 1
+        return state["up"]
+
+    monkeypatch.setattr(fl, "_answers", answers)
+    return state
+
+
+async def until(cond, secs=3.0):
+    for _ in range(int(secs / 0.01)):
+        if cond():
+            return
+        await asyncio.sleep(0.01)
+    raise AssertionError("timed out")
+
+
 async def _setup(hass, options):
     hass.config.external_url = "https://ha.example.com"
     assert await async_setup_component(hass, "http", {})
@@ -74,25 +102,73 @@ async def _setup(hass, options):
 
 @pytest.mark.parametrize("private", [False, True])
 @pytest.mark.parametrize("mode", ["off", "no road", "ok"])
-async def test_down_is_noted_and_nothing_goes_public(hass, own, public, mode, private):
+async def test_down_is_noted_and_nothing_goes_public(hass, own, public, mode, private, monkeypatch):
     own.mode = mode
     fl = await _setup(hass, {CONF_VALHALLA_URLS: OFF if mode == "off" else own.url, CONF_PRIVATE_MODE: private})
+    answering(monkeypatch, fl, up=True)
     m = await fl.async_add_member("Sam")
     await fl._drive_home(m["id"], {"lat": 41.5, "lon": -82.5}, 41.0, -82.0)
     assert public == []
-    assert fl.down_now() == (["roads"] if mode == "off" else [])  # "no road there" is an answer, not down
+    assert ("roads" in fl._failing) is (mode == "off")  # "no road there" is an answer, not a miss
+    assert fl.down_now() == []  # one miss isn't an outage yet
 
 
-async def test_warned_once_per_outage(hass, caplog):
+async def _admin_phone(hass, fl, monkeypatch):
+    sent = []
+
+    async def capture(call):
+        sent.append(dict(call.data))
+
+    hass.services.async_register("notify", "mobile_app_admin", capture)
+    monkeypatch.setattr(fl, "notify_services_for", lambda uid: [{"svc": "mobile_app_admin", "name": "Admin phone"}])
+    return sent
+
+
+async def test_a_blip_is_not_an_outage(hass, hass_admin_user, monkeypatch, caplog):
+    """A request failed, but /status answers: nobody hears about it."""
     fl = await _setup(hass, {CONF_VALHALLA_URLS: OFF})
+    sent = await _admin_phone(hass, fl, monkeypatch)
+    state = answering(monkeypatch, fl, up=True)
+    fl.note_down("roads")
+    await until(lambda: not fl._failing)
+    await hass.async_block_till_done()
+    assert state["probes"] == 1 and sent == [] and fl.down_now() == []
+    assert "isn't answering" not in caplog.text
+
+
+async def test_flapping_requests_dont_flap_the_phone(hass, hass_admin_user, monkeypatch):
+    """Misses with answers in between never last long enough to count."""
+    fl = await _setup(hass, {CONF_VALHALLA_URLS: OFF})
+    sent = await _admin_phone(hass, fl, monkeypatch)
+    answering(monkeypatch, fl, up=False)
+    for _ in range(5):
+        fl.note_down("roads")
+        await asyncio.sleep(0.02)
+        fl.note_up("roads")  # the next request got through
+    await asyncio.sleep(0.1)
+    await hass.async_block_till_done()
+    assert sent == [] and fl.down_now() == [] and not fl._failing
+
+
+async def test_warned_once_per_outage(hass, monkeypatch, caplog):
+    fl = await _setup(hass, {CONF_VALHALLA_URLS: OFF})
+    monkeypatch.setattr(fl, "notify_services_for", lambda uid: [])
+    state = answering(monkeypatch, fl)
     fl.note_down("roads")
     fl.note_down("roads")
+    assert fl.down_now() == []
+    await until(lambda: fl.down_now() == ["roads"])
+    fl.note_down("roads")
+    await asyncio.sleep(0.05)
     assert caplog.text.count("road server isn't answering") == 1
     assert "Nothing is sent to a public service instead" in caplog.text
-    fl.note_up("roads")
-    assert fl.down_now() == []
+    state["up"] = True
+    await until(lambda: fl.down_now() == [])
+    state["up"] = False
     fl.note_down("roads")
+    await until(lambda: fl.down_now() == ["roads"])
     assert caplog.text.count("road server isn't answering") == 2
+    fl.note_up("roads")
 
 
 async def test_admins_get_one_push_per_outage(hass, hass_admin_user, hass_read_only_user, monkeypatch):
@@ -108,14 +184,17 @@ async def test_admins_get_one_push_per_outage(hass, hass_admin_user, hass_read_o
 
     hass.services.async_register("notify", "mobile_app_admin", capture)
     monkeypatch.setattr(fl, "notify_services_for", phones)
+    state = answering(monkeypatch, fl)
     fl.note_down("roads")
     fl.note_down("roads")
+    await until(lambda: sent)
+    await asyncio.sleep(0.1)  # still down: no second push
     await hass.async_block_till_done()
     assert len(sent) == 1 and sent[0]["title"] == "Your road server isn't answering" and sent[0]["data"]["tag"] == "fl_down_roads"
     assert hass_admin_user.id in asked and hass_read_only_user.id not in asked
-    fl.note_up("roads")
-    await hass.async_block_till_done()
-    assert len(sent) == 2 and sent[1]["title"] == "Your road server is answering again" and sent[1]["data"]["tag"] == "fl_down_roads"
+    state["up"] = True
+    await until(lambda: len(sent) == 2)
+    assert sent[1]["title"] == "Your road server is answering again" and sent[1]["data"]["tag"] == "fl_down_roads"
     fl.note_up("roads")  # already back: nothing more
     await hass.async_block_till_done()
     assert len(sent) == 2
@@ -131,26 +210,30 @@ async def test_told_once_a_phone_is_there(hass, hass_admin_user, monkeypatch):
 
     hass.services.async_register("notify", "mobile_app_admin", capture)
     monkeypatch.setattr(fl, "notify_services_for", lambda uid: list(phones) if uid == hass_admin_user.id else [])
+    answering(monkeypatch, fl)
     fl.note_down("roads")
+    await until(lambda: "roads" in fl._tell_try)
     await hass.async_block_till_done()
     assert sent == [] and "roads" not in fl._told
     phones.append({"svc": "mobile_app_admin", "name": "Admin phone"})
-    fl.note_down("roads")  # within a minute: not asked again yet
+    await asyncio.sleep(0.1)  # within a minute: not asked again yet
     await hass.async_block_till_done()
     assert sent == []
     fl._tell_try["roads"] = 0  # a minute later
-    fl.note_down("roads")
-    await hass.async_block_till_done()
+    await until(lambda: sent)
     assert len(sent) == 1 and "roads" in fl._told
+    fl.note_up("roads")
 
 
 async def test_no_back_up_push_without_a_down_one(hass, monkeypatch):
     fl = await _setup(hass, {CONF_VALHALLA_URLS: OFF})
     monkeypatch.setattr(fl, "notify_services_for", lambda uid: [])
+    answering(monkeypatch, fl)
     fl.note_down("roads")
+    await until(lambda: "roads" in fl._tell_try)
     await hass.async_block_till_done()
     tried = []
-    monkeypatch.setattr(fl, "_tell_admins_down", lambda what, down: tried.append((what, down)) or __import__("asyncio").sleep(0))
+    monkeypatch.setattr(fl, "_tell_admins_down", lambda what, down: tried.append((what, down)) or asyncio.sleep(0))
     fl.note_up("roads")
     await hass.async_block_till_done()
     assert tried == [] and fl.down_now() == []
@@ -163,9 +246,24 @@ async def test_a_kid_admin_gets_no_push(hass, hass_admin_user, monkeypatch):
     fl.members[m["id"]]["person"] = "person.sam"
     asked = []
     monkeypatch.setattr(fl, "notify_services_for", lambda uid: asked.append(uid) or [])
+    answering(monkeypatch, fl)
     fl.note_down("geocoder")
+    await until(lambda: "geocoder" in fl._tell_try)
     await hass.async_block_till_done()
     assert hass_admin_user.id not in asked
+    fl.note_up("geocoder")
+
+
+async def test_status_check(hass, own):
+    """Any answer from /status counts (even a 404), and the address server's ?key= stays on."""
+    fl = await _setup(hass, {CONF_VALHALLA_URLS: own.url, CONF_GEOCODER_URL: own.url + "/?key=abc"})
+    assert await fl._answers("roads") and await fl._answers("geocoder")
+    assert str(hub.status_url(own.url + "/?key=abc")).endswith("/status?key=abc")
+
+
+async def test_status_check_off(hass, socket_enabled):
+    fl = await _setup(hass, {CONF_VALHALLA_URLS: OFF, CONF_GEOCODER_URL: OFF})
+    assert not await fl._answers("roads") and not await fl._answers("geocoder")
 
 
 async def test_the_card_is_told(hass, hass_ws_client, own):
@@ -184,7 +282,12 @@ async def test_the_card_is_told(hass, hass_ws_client, own):
     assert (await ask(type="family_locator/roads/match", points=[[42, -82], [42.1, -82]]))["error"]["code"] == "roads"
     assert (await ask(type="family_locator/roads/home", lat=41.5, lon=-82.5))["error"]["code"] == "roads"
     assert (await ask(type="family_locator/geocode", lat=41.0, lon=-82.0))["error"]["code"] == "geocoder_down"
-    assert (await ask(type="family_locator/members"))["result"]["down"] == ["geocoder", "roads"]
+    assert (await ask(type="family_locator/members"))["result"]["down"] == []  # not yet: /status gets a chance first
+    for _ in range(300):
+        if (down := (await ask(type="family_locator/members"))["result"]["down"]) == ["geocoder", "roads"]:
+            break
+        await asyncio.sleep(0.01)
+    assert down == ["geocoder", "roads"]
 
 
 async def test_back_up_and_no_address_isnt_down(hass, hass_ws_client, own):
@@ -201,6 +304,7 @@ async def test_back_up_and_no_address_isnt_down(hass, hass_ws_client, own):
     assert (await ask(type="family_locator/roads/home", lat=41.5, lon=-82.5))["result"] == pytest.approx({"miles": 10, "minutes": 15})
     assert (await ask(type="family_locator/geocode", lat=41.0, lon=-82.0))["error"]["code"] == "geocoder"
     assert (await ask(type="family_locator/members"))["result"]["down"] == []
+    assert fl._failing == {}
 
 
 def _run_card(js_tail: str) -> dict:
@@ -218,31 +322,37 @@ const fail = (code) => { const e = new Error('x'); e.code = code; throw e; };
 @needs_node
 @pytest.mark.parametrize("private", [False, True])
 @pytest.mark.parametrize("err", ["roads", None])
-def test_the_card_notices_the_road_server_and_stays_home(private, err):
+@pytest.mark.parametrize("said", [[], ["roads"]])
+def test_the_card_takes_clan_radars_word_and_stays_home(private, err, said):
+    """Only Clan Radar says a server is down (one miss is often a blip); an answer clears it at once."""
     out = _run_card("""
 setGeo(true, true, PRIVATE, async (m) => { ws.push(m.type); if (ERR) fail(ERR); return null; });
+setDown(SAID);
 const pts = [{ t: 1e6, lat: 41, lon: -82 }, { t: 2e6, lat: 41.1, lon: -82.1 }];
 (async () => {
   await snapTrip({ t0: 1e6, t1: 2e6, pts, to: pts[1], maxMph: 40 }).catch(() => null);
   await driveHome(41.1, -82.1, 41, -82).catch(() => null);
   console.log(JSON.stringify({ asked, down: isDown('roads') }));
 })();
-""".replace("PRIVATE", json.dumps(private)).replace("ERR", json.dumps(err)))
+""".replace("PRIVATE", json.dumps(private)).replace("ERR", json.dumps(err)).replace("SAID", json.dumps(said)))
     assert out["asked"] == []
-    assert out["down"] is (err == "roads")
+    assert out["down"] is (bool(said) and err == "roads")
 
 
 @needs_node
-@pytest.mark.parametrize(("err", "down"), [("geocoder_down", True), ("geocoder", False)])
-def test_the_card_notices_the_address_server(err, down):
+@pytest.mark.parametrize("err", ["geocoder_down", "geocoder"])
+@pytest.mark.parametrize("said", [[], ["geocoder"]])
+def test_the_card_and_the_address_server(err, said):
     out = _run_card("""
 setGeo(true, false, false, async (m) => { ws.push(m.type); fail(ERR); });
+setDown(SAID);
 (async () => {
   await reverseGeo(41, -82);
   console.log(JSON.stringify({ asked, ws, down: isDown('geocoder') }));
 })();
-""".replace("ERR", json.dumps(err)))
-    assert out["asked"] == [] and out["ws"] == ["family_locator/geocode"] and out["down"] is down
+""".replace("ERR", json.dumps(err)).replace("SAID", json.dumps(said)))
+    assert out["asked"] == [] and out["ws"] == ["family_locator/geocode"]
+    assert out["down"] is (bool(said) and err == "geocoder_down")
 
 
 def test_the_map_says_so():

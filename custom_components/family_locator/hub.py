@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import base64
 import html
 import json
@@ -58,7 +59,8 @@ from .const import (
     DEFAULT_RETENTION_DAYS,
     DEFAULT_SPEEDING_MPH,
     DOMAIN,
-    DOWN_WARN_SECONDS,
+    DOWN_CONFIRM_SECONDS,
+    DOWN_PROBE_SECONDS,
     DRIVING_MPH,
     EVENT_DRIVING,
     STATS_EVERY_SECONDS,
@@ -89,7 +91,7 @@ from .const import (
 from .crypto import decrypt_payload, encrypt_payload, new_key
 from .db import PointDB
 from .findmy_service import FindMyService
-from .geocoder import clean_geocoder_backend
+from .geocoder import clean_geocoder_backend, status_url
 from .i18n import from_accept_language, tr
 from .page import render_page
 from .stay import StayTracker, Zone, replay
@@ -147,7 +149,8 @@ class FamilyLocator:
         self._unreachable: dict[str, float] = {}  # phone didn't answer a check since this time
         self.drive: dict[str, dict[str, Any]] = {}  # drive home by road, per member
         self._driving_q: set[str] = set()
-        self._down: dict[str, float] = {}  # "roads" / "geocoder": when the family's own server last didn't answer
+        self._down: dict[str, float] = {}  # "roads" / "geocoder": the family's own server is down (since when)
+        self._failing: dict[str, float] = {}  # a request to it failed at this time; its /status is being checked
         self._told: set[str] = set()  # ...and admins' phones were told about it
         self._tell_try: dict[str, float] = {}  # last try at telling them
         self._removing: set[str] = set()  # members whose removal is still running (their ids aren't free yet)
@@ -203,27 +206,55 @@ class FamilyLocator:
         return valhalla.split_urls(self.entry.options.get(CONF_VALHALLA_URLS))
 
     def note_down(self, what: str) -> None:
-        """The family's own road ("roads") or address ("geocoder") server didn't answer. Logged and sent to admins
-        once per outage."""
-        now = time.time()
-        if what not in self._down:
-            _LOGGER.warning(
-                "Clan Radar: your own %s server isn't answering. Nothing is sent to a public service instead.",
-                "road" if what == "roads" else "address",
-            )
-        self._down[what] = now
-        # Told only once a phone got it: right after a restart the app's notify service may not be there yet.
-        if what not in self._told and now - self._tell_try.get(what, 0) > 60:
-            self._tell_try[what] = now
-            self.hass.async_create_task(self._tell_admins_down(what, True))
+        """A request to the family's own road ("roads") or address ("geocoder") server failed. One miss isn't an
+        outage (a slow answer, a network blip, an odd query): its /status is checked until it answers, and only after
+        DOWN_CONFIRM_SECONDS without an answer is it down, logged and sent to admins."""
+        if what in self._failing or what in self._down:
+            return  # already being checked
+        self._failing[what] = time.time()
+        self.entry.async_create_background_task(self.hass, self._check_down(what), f"family_locator check {what}")
 
     def note_up(self, what: str) -> None:
+        self._failing.pop(what, None)
+        self._back(what)
+
+    def _back(self, what: str) -> None:
         if self._down.pop(what, None) is not None:
             _LOGGER.info("Clan Radar: your own %s server is answering again", "road" if what == "roads" else "address")
         self._tell_try.pop(what, None)
         if what in self._told:
             self._told.discard(what)
             self.hass.async_create_task(self._tell_admins_down(what, False))
+
+    async def _check_down(self, what: str) -> None:
+        while what in self._failing or what in self._down:
+            await asyncio.sleep(DOWN_PROBE_SECONDS)
+            if await self._answers(what):
+                self._failing.pop(what, None)
+                self._back(what)
+                return
+            now = time.time()
+            if what not in self._down:
+                if now - self._failing.get(what, now) < DOWN_CONFIRM_SECONDS:
+                    continue
+                self._failing.pop(what, None)
+                self._down[what] = now
+                _LOGGER.warning(
+                    "Clan Radar: your own %s server isn't answering. Nothing is sent to a public service instead.",
+                    "road" if what == "roads" else "address",
+                )
+            # Told only once a phone got it: right after a restart the app's notify service may not be there yet.
+            if what not in self._told and now - self._tell_try.get(what, 0) > 60:
+                self._tell_try[what] = now
+                await self._tell_admins_down(what, True)
+
+    async def _answers(self, what: str) -> bool:
+        """Whether the server answers /status at all. No server set: nothing to wait for."""
+        if what == "roads":
+            urls = [f"{base}/status" for base in self.valhalla_urls]
+        else:
+            urls = [status_url(self.geocoder_url)] if self.geocoder_url else []
+        return not urls or await valhalla.answers(self.hass, urls)
 
     async def _tell_admins_down(self, what: str, down: bool) -> None:
         """A push to every Home Assistant administrator's phone (kids left out). The back-up one replaces it."""
@@ -257,9 +288,8 @@ class FamilyLocator:
             _LOGGER.warning("Clan Radar: no administrator has the Home Assistant app to be told the %s server %s", what, "is down" if down else "is back")
 
     def down_now(self) -> list[str]:
-        """Which of the family's own servers didn't answer in the last few minutes, for the card's warning."""
-        now = time.time()
-        return sorted(k for k, t in self._down.items() if now - t <= DOWN_WARN_SECONDS)
+        """Which of the family's own servers are down, for the card's warning."""
+        return sorted(self._down)
 
     @property
     def private_mode(self) -> bool:

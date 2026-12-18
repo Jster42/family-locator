@@ -68,6 +68,11 @@ def _endpoint(base: str, what: str, params: dict[str, str]) -> URL:
     return u.with_path(u.path.rstrip("/") + "/" + what).with_query({**u.query, **params})
 
 
+def status_url(base: str) -> URL:
+    """Where Photon and Nominatim say they're up."""
+    return _endpoint(base, "status", {})
+
+
 async def _ask(hass: HomeAssistant, url: URL) -> Any:
     try:
         async with _BUSY, async_get_clientsession(hass).get(

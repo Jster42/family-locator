@@ -625,7 +625,6 @@
         if (!t.live) snapSave(key, val);
         return val;
       } catch (e) {
-        if (e && e.code === 'roads') noteDown('roads');
         snapMem.set(key, { fail: Date.now() });
         return null;
       }
@@ -684,15 +683,10 @@
   async function driveHome(lat, lon, hLat, hLon) {
     await geoReady;
     if (ownRoads) {
-      try {
-        const r = await geoWS({ type: 'family_locator/roads/home', lat: +lat, lon: +lon });
-        noteUp('roads');
-        if (!r) throw new Error('no route');
-        return { mi: r.miles, min: r.minutes };
-      } catch (e) {
-        if (e && e.code === 'roads') noteDown('roads');
-        throw e;
-      }
+      const r = await geoWS({ type: 'family_locator/roads/home', lat: +lat, lon: +lon });
+      noteUp('roads');
+      if (!r) throw new Error('no route');
+      return { mi: r.miles, min: r.minutes };
     }
     if (privateMode) throw new Error('private mode');
     const url = SNAP_URL.car.replace('/match/', '/route/') + lon.toFixed(5) + ',' + lat.toFixed(5) + ';' + hLon.toFixed(5) + ',' + hLat.toFixed(5) + '?overview=false';
@@ -707,21 +701,19 @@
   let geoOwn = null, ownRoads = null, privateMode = null, geoWS = null, geoKnown;
   const geoReady = new Promise((r) => { geoKnown = r; });
   const setGeo = (own, roads, priv, callWS) => { geoOwn = !!own; ownRoads = !!roads; privateMode = !!priv; geoWS = callWS; geoKnown(); };
-  // The family's own road / address server didn't answer lately: the map says so (see _downBanner).
-  const DOWN_MS = 10 * 60e3;
-  const svcDown = { roads: 0, geocoder: 0 };
-  const noteDown = (what) => { svcDown[what] = Date.now(); };
-  const noteUp = (what) => { svcDown[what] = 0; };
-  const isDown = (what) => Date.now() - svcDown[what] < DOWN_MS;
-  const setDown = (list) => { for (const k of Object.keys(svcDown)) svcDown[k] = (list || []).includes(k) ? Date.now() : 0; };
+  // The family's own road / address server is down: the map says so (see _downBanner). Only Clan Radar decides that
+  // (one failed lookup is often just a blip); an answer here clears it straight away.
+  const svcDown = { roads: false, geocoder: false };
+  const noteUp = (what) => { svcDown[what] = false; };
+  const isDown = (what) => svcDown[what];
+  const setDown = (list) => { for (const k of Object.keys(svcDown)) svcDown[k] = (list || []).includes(k); };
   async function ownGeo(msg) {
     try {
       const r = (await geoWS(msg)).result;
       noteUp('geocoder');
       return r;
     } catch (e) {
-      if (e && e.code === 'geocoder_down') noteDown('geocoder');
-      else if (e && e.code === 'geocoder') noteUp('geocoder'); // it answered, just with no address
+      if (e && e.code === 'geocoder') noteUp('geocoder'); // it answered, just with no address
       throw e;
     }
   }

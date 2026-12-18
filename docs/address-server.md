@@ -26,7 +26,8 @@ To go back to the public one, empty the box and save.
 ## Good to know
 
 - **Nothing falls back to the public service.** If your server is off, street names are missing until it's back.
-  Home Assistant administrators get a push, **Your address server isn't answering**, and a note at the top of the map and
+  Once it hasn't answered its `/status` for about two minutes, Home Assistant administrators get a push, **Your address
+  server isn't answering**, and a note at the top of the map and
   in **⋮ → Troubleshooting** while that's happening. Another push says when it's back.
 - Your Home Assistant asks your server, so it works away from home and with plain `http` addresses.
 - Street names a phone or browser already looked up are kept there and aren't asked for again.

@@ -2,9 +2,10 @@
 
 ## 0.8.16
 - **Admins are told when your own server is off.** If your own [road server](docs/valhalla.md) or
-  [address server](docs/address-server.md) stops answering, admins get a push on their phone and a yellow note at the top
-  of the map (and in **⋮ → Troubleshooting**). Another push says when it's answering again. Before, street names or road
-  lines just went missing. Everyone else's map stays as it was, and nothing is sent to the public services instead.
+  [address server](docs/address-server.md) stops answering for about two minutes, admins get a push on their phone and a
+  yellow note at the top of the map (and in **⋮ → Troubleshooting**). Another push says when it's answering again. A
+  single slow or failed lookup is only checked again, so a blip doesn't send a push. Before, street names or road lines
+  just went missing. Everyone else's map stays as it was, and nothing is sent to the public services instead.
 
 ## 0.8.15
 - **Use your own road server.** If you run [Valhalla](docs/valhalla.md) at home, it can draw trips along the roads and
