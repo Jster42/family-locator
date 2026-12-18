@@ -11,9 +11,9 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.setup import async_setup_component
 
-from custom_components.family_locator import findmy as fm
-from custom_components.family_locator import findmy_service as fms
-from custom_components.family_locator.const import DOMAIN, SOURCE_FINDMY, SOURCE_OWNTRACKS
+from custom_components.clan_radar import findmy as fm
+from custom_components.clan_radar import findmy_service as fms
+from custom_components.clan_radar.const import DOMAIN, SOURCE_FINDMY, SOURCE_OWNTRACKS
 
 CLIENT_ID = "https://example.com/app"
 APPLE_PW = "correct horse battery staple"
@@ -80,28 +80,28 @@ async def _setup(hass: HomeAssistant):
     entry.add_to_hass(hass)
     assert await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
-    fl = hass.data[DOMAIN]
+    cr = hass.data[DOMAIN]
     for mid in ("alexa", "dad"):  # the tests share one points file
-        await hass.async_add_executor_job(fl.db.delete_member, mid)
-    return fl
+        await hass.async_add_executor_job(cr.db.delete_member, mid)
+    return cr
 
 
-async def _sign_up(fl, mid, mode="backup"):
-    link = await fl.findmy.async_create_link(mid, mode)
+async def _sign_up(cr, mid, mode="backup"):
+    link = await cr.findmy.async_create_link(mid, mode)
     hook = f"flfm_{link['token']}"
 
     async def post(**body):
-        r = await fl.findmy._handle(fl.hass, hook, Req("POST", body))
+        r = await cr.findmy._handle(cr.hass, hook, Req("POST", body))
         return json.loads(r.text)
 
-    page = await fl.findmy._handle(fl.hass, hook, Req("GET"))
+    page = await cr.findmy._handle(cr.hass, hook, Req("GET"))
     return link, post, page
 
 
 async def test_person_signs_in_themselves(hass, apple):
-    fl = await _setup(hass)
-    await fl.async_add_member("Alexa")
-    link, post, page = await _sign_up(fl, "alexa")
+    cr = await _setup(hass)
+    await cr.async_add_member("Alexa")
+    link, post, page = await _sign_up(cr, "alexa")
     assert "Hi Alexa! Connect Find My" in page.text
     assert "Keep me signed in" in page.text and "nobody else sees it" in page.text
 
@@ -117,169 +117,169 @@ async def test_person_signs_in_themselves(hass, apple):
     r = await post(step="pick", device="dev-iphone")
     assert r["state"] == "done" and "Alexa's iPhone" in r["msg"]
 
-    f = fl.members["alexa"]["findmy"]
+    f = cr.members["alexa"]["findmy"]
     assert f["device"] == "dev-iphone" and f["state"] == "ok" and f["apple_id"] == "alexa@icloud.com"
     # Backup mode: OwnTracks stays the source.
-    assert fl.source_of(fl.members["alexa"]) == SOURCE_OWNTRACKS
+    assert cr.source_of(cr.members["alexa"]) == SOURCE_OWNTRACKS
     # The password is nowhere in what Clan Radar stores.
-    assert APPLE_PW not in json.dumps(fl.data)
+    assert APPLE_PW not in json.dumps(cr.data)
     # The link is used up.
     r = await post(step="signin", apple_id="alexa@icloud.com", password=APPLE_PW)
     assert r["state"] == "error"
 
 
 async def test_too_many_wrong_passwords_kill_the_link(hass, apple):
-    fl = await _setup(hass)
-    await fl.async_add_member("Alexa")
-    link, post, _ = await _sign_up(fl, "alexa")
+    cr = await _setup(hass)
+    await cr.async_add_member("Alexa")
+    link, post, _ = await _sign_up(cr, "alexa")
     for _ in range(fms.MAX_TRIES):
         r = await post(step="signin", apple_id="x@icloud.com", password="nope")
-    assert link["token"] not in fl.findmy.links
+    assert link["token"] not in cr.findmy.links
     r = await post(step="signin", apple_id="alexa@icloud.com", password=APPLE_PW)
     assert r["state"] == "error"
 
 
 async def test_find_my_only(hass, apple, hass_ws_client, hass_admin_user):
-    fl = await _setup(hass)
+    cr = await _setup(hass)
     refresh = await hass.auth.async_create_refresh_token(hass_admin_user, CLIENT_ID)
     ws = await hass_ws_client(hass, hass.auth.async_create_access_token(refresh))
-    await ws.send_json_auto_id({"type": "family_locator/add", "name": "Alexa", "source": SOURCE_FINDMY})
+    await ws.send_json_auto_id({"type": "clan_radar/add", "name": "Alexa", "source": SOURCE_FINDMY})
     r = await ws.receive_json()
     assert r["success"], r
     assert r["result"]["invite"]["url"]  # a Find My link, not an OwnTracks one
     token = r["result"]["invite"]["token"]
-    assert token in fl.findmy.links and not fl.data["invites"]
+    assert token in cr.findmy.links and not cr.data["invites"]
 
     async def post(**body):
-        return json.loads((await fl.findmy._handle(hass, f"flfm_{token}", Req("POST", body))).text)
+        return json.loads((await cr.findmy._handle(hass, f"flfm_{token}", Req("POST", body))).text)
 
     await post(step="signin", apple_id="alexa@icloud.com", password=APPLE_PW)
     await post(step="code", code="123456")
     await post(step="pick", device="dev-iphone")
-    assert fl.source_of(fl.members["alexa"]) == SOURCE_FINDMY
-    assert fl.members["alexa"]["source_kind"] == "findmy"
+    assert cr.source_of(cr.members["alexa"]) == SOURCE_FINDMY
+    assert cr.members["alexa"]["source_kind"] == "findmy"
 
-    fl.findmy.tick(time.time())
+    cr.findmy.tick(time.time())
     await hass.async_block_till_done()
-    assert fl.last["alexa"]["lat"] == 41.40 and fl.last["alexa"]["trig"] == "findmy"
+    assert cr.last["alexa"]["lat"] == 41.40 and cr.last["alexa"]["trig"] == "findmy"
     assert apple.fresh == [True]  # asks the iPhone for a fresh fix when Find My is in charge
-    info = fl.member_info("alexa")
+    info = cr.member_info("alexa")
     assert info["findmy"]["only"] and info["findmy"]["device"] == "Alexa's iPhone"
 
 
 async def test_backup_fills_in_and_nudges(hass, apple):
-    fl = await _setup(hass)
-    await fl.async_add_member("Alexa")
-    m = fl.members["alexa"]
+    cr = await _setup(hass)
+    await cr.async_add_member("Alexa")
+    m = cr.members["alexa"]
     m["connected"] = True
-    _, post, _ = await _sign_up(fl, "alexa")
+    _, post, _ = await _sign_up(cr, "alexa")
     await post(step="signin", apple_id="alexa@icloud.com", password=APPLE_PW)
     await post(step="code", code="123456")
     await post(step="pick", device="dev-iphone")
 
     sent = []
-    fl.findmy._notify = lambda svc, title, msg, data: sent.append((svc, title, msg, data))
-    fl._companion = lambda mm: ("mobile_app_alexa" if mm.get("id") == "alexa" else None, None, None, None)
+    cr.findmy._notify = lambda svc, title, msg, data: sent.append((svc, title, msg, data))
+    cr._companion = lambda mm: ("mobile_app_alexa" if mm.get("id") == "alexa" else None, None, None, None)
 
     # OwnTracks reported a minute ago: Find My only keeps the session alive, no fresh fix, no point.
-    await fl._add_point("alexa", {"tst": int(time.time()) - 60, "lat": 41.43, "lon": -82.21, "t": "u"})
-    fl.findmy.tick(time.time())
+    await cr._add_point("alexa", {"tst": int(time.time()) - 60, "lat": 41.43, "lon": -82.21, "t": "u"})
+    cr.findmy.tick(time.time())
     await hass.async_block_till_done()
     assert apple.fresh == [False]
-    assert fl.last["alexa"]["trig"] == "u"
-    assert not fl.findmy.backup_active("alexa")
+    assert cr.last["alexa"]["trig"] == "u"
+    assert not cr.findmy.backup_active("alexa")
 
     # OwnTracks has been quiet for 20 minutes and Find My shows her a few km away.
-    fl.findmy._ot_last["alexa"] = time.time() - 20 * 60
-    assert fl.findmy.backup_active("alexa")
-    fl.findmy._next["alexa"] = 0
-    fl.findmy.tick(time.time())
+    cr.findmy._ot_last["alexa"] = time.time() - 20 * 60
+    assert cr.findmy.backup_active("alexa")
+    cr.findmy._next["alexa"] = 0
+    cr.findmy.tick(time.time())
     await hass.async_block_till_done()
     assert apple.fresh[-1] is True
-    assert fl.last["alexa"]["trig"] == "findmy" and fl.last["alexa"]["lat"] == 41.40
-    assert fl.member_info("alexa")["findmy"]["backup_active"]
+    assert cr.last["alexa"]["trig"] == "findmy" and cr.last["alexa"]["lat"] == 41.40
+    assert cr.member_info("alexa")["findmy"]["backup_active"]
     # She has the Home Assistant app, so the reminder goes to her and opens OwnTracks.
     assert len(sent) == 1 and sent[0][0] == "mobile_app_alexa"
     assert sent[0][3]["url"] == "owntracks:///"
 
     # No second reminder right away.
     apple.point = {**apple.point, "tst": int(time.time()) + 5, "lat": 41.38}
-    fl.findmy._next["alexa"] = 0
-    fl.findmy.tick(time.time())
+    cr.findmy._next["alexa"] = 0
+    cr.findmy.tick(time.time())
     await hass.async_block_till_done()
     assert len(sent) == 1
 
     # OwnTracks is back: Find My steps aside.
-    await fl._add_point("alexa", {"tst": int(time.time()) + 10, "lat": 41.37, "lon": -82.19, "t": "u"})
-    assert not fl.findmy.backup_active("alexa")
+    await cr._add_point("alexa", {"tst": int(time.time()) + 10, "lat": 41.37, "lon": -82.19, "t": "u"})
+    assert not cr.findmy.backup_active("alexa")
 
 
 async def test_reminder_goes_to_a_parent_without_her_app(hass, apple):
-    fl = await _setup(hass)
-    await fl.async_add_member("Alexa", kid=True)
-    await fl.async_add_member("Dad")
-    fl.members["alexa"]["connected"] = True
-    _, post, _ = await _sign_up(fl, "alexa")
+    cr = await _setup(hass)
+    await cr.async_add_member("Alexa", kid=True)
+    await cr.async_add_member("Dad")
+    cr.members["alexa"]["connected"] = True
+    _, post, _ = await _sign_up(cr, "alexa")
     await post(step="signin", apple_id="alexa@icloud.com", password=APPLE_PW)
     await post(step="code", code="123456")
     await post(step="pick", device="dev-iphone")
     sent = []
-    fl.findmy._notify = lambda svc, title, msg, data: sent.append((svc, title, msg))
-    fl._companion = lambda mm: ("mobile_app_dad" if mm.get("id") == "dad" else None, None, None, None)
-    await fl._add_point("alexa", {"tst": int(time.time()) - 25 * 60, "lat": 41.43, "lon": -82.21, "t": "u"})
-    fl.findmy._next["alexa"] = 0
-    fl.findmy.tick(time.time())
+    cr.findmy._notify = lambda svc, title, msg, data: sent.append((svc, title, msg))
+    cr._companion = lambda mm: ("mobile_app_dad" if mm.get("id") == "dad" else None, None, None, None)
+    await cr._add_point("alexa", {"tst": int(time.time()) - 25 * 60, "lat": 41.43, "lon": -82.21, "t": "u"})
+    cr.findmy._next["alexa"] = 0
+    cr.findmy.tick(time.time())
     await hass.async_block_till_done()
     assert [s[0] for s in sent] == ["mobile_app_dad"]
     assert "Alexa's OwnTracks stopped" in sent[0][1]
 
 
 async def test_apple_ends_the_session(hass, apple):
-    fl = await _setup(hass)
-    await fl.async_add_member("Alexa")
-    _, post, _ = await _sign_up(fl, "alexa", mode="only")
+    cr = await _setup(hass)
+    await cr.async_add_member("Alexa")
+    _, post, _ = await _sign_up(cr, "alexa", mode="only")
     await post(step="signin", apple_id="alexa@icloud.com", password=APPLE_PW)
     await post(step="code", code="123456")
     await post(step="pick", device="dev-iphone")
     apple.expired = True
-    fl.findmy._notify = lambda *a: None
-    fl.findmy.tick(time.time())
+    cr.findmy._notify = lambda *a: None
+    cr.findmy.tick(time.time())
     await hass.async_block_till_done()
-    assert fl.members["alexa"]["findmy"]["state"] == "reauth"
-    assert fl.member_info("alexa")["findmy"]["state"] == "reauth"
+    assert cr.members["alexa"]["findmy"]["state"] == "reauth"
+    assert cr.member_info("alexa")["findmy"]["state"] == "reauth"
     # No more fresh locates (they cost the iPhone battery) until it works again. The hourly retry only asks
     # Find My for the position it already has, to be sure Find My itself answers.
     apple.expired = False
-    fl.findmy._next["alexa"] = 0
-    fl.findmy.tick(time.time())
+    cr.findmy._next["alexa"] = 0
+    cr.findmy.tick(time.time())
     await hass.async_block_till_done()
     assert True not in apple.fresh
 
 
 async def test_stop_find_my(hass, apple, hass_ws_client, hass_admin_user):
-    fl = await _setup(hass)
-    await fl.async_add_member("Alexa")
-    _, post, _ = await _sign_up(fl, "alexa", mode="only")
+    cr = await _setup(hass)
+    await cr.async_add_member("Alexa")
+    _, post, _ = await _sign_up(cr, "alexa", mode="only")
     await post(step="signin", apple_id="alexa@icloud.com", password=APPLE_PW)
     await post(step="code", code="123456")
     await post(step="pick", device="dev-iphone")
     refresh = await hass.auth.async_create_refresh_token(hass_admin_user, CLIENT_ID)
     ws = await hass_ws_client(hass, hass.auth.async_create_access_token(refresh))
-    await ws.send_json_auto_id({"type": "family_locator/findmy_stop", "member": "alexa"})
+    await ws.send_json_auto_id({"type": "clan_radar/findmy_stop", "member": "alexa"})
     r = await ws.receive_json()
     assert r["success"]
-    assert "findmy" not in fl.members["alexa"]
-    assert fl.source_of(fl.members["alexa"]) == SOURCE_OWNTRACKS
+    assert "findmy" not in cr.members["alexa"]
+    assert cr.source_of(cr.members["alexa"]) == SOURCE_OWNTRACKS
 
 
 async def test_owntracks_link_offers_find_my_step(hass, apple):
-    fl = await _setup(hass)
-    await fl.async_add_member("Alexa")
-    inv = await fl.async_create_invite("alexa", findmy_backup=True)
-    page = await fl._handle_invite_hook(hass, f"fljoin_{inv['token']}",
+    cr = await _setup(hass)
+    await cr.async_add_member("Alexa")
+    inv = await cr.async_create_invite("alexa", findmy_backup=True)
+    page = await cr._handle_invite_hook(hass, f"fljoin_{inv['token']}",
                                         type("R", (), {"headers": {"User-Agent": "iPhone", "Accept-Language": "en"}})())
     assert "Set up Find My backup" in page.text
-    plain = await fl.async_create_invite("alexa")
-    page = await fl._handle_invite_hook(hass, f"fljoin_{plain['token']}",
+    plain = await cr.async_create_invite("alexa")
+    page = await cr._handle_invite_hook(hass, f"fljoin_{plain['token']}",
                                         type("R", (), {"headers": {"User-Agent": "iPhone", "Accept-Language": "en"}})())
     assert "Set up Find My backup" not in page.text

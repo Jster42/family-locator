@@ -13,19 +13,19 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.util.location import distance
 
 from .const import DOMAIN, SIGNAL_MEMBER_ADDED, SIGNAL_MEMBER_UPDATED
-from .hub import KMH_TO_MPH, FamilyLocator, member_device_info
+from .hub import KMH_TO_MPH, ClanRadar, member_device_info
 
 # How far apart (metres, on top of both accuracies) two trackers must be before they count as disagreeing.
 APART_M = 200
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, async_add_entities: AddEntitiesCallback) -> None:
-    fl: FamilyLocator = entry.runtime_data
-    async_add_entities(MemberTracker(fl, mid) for mid in fl.members)
+    cr: ClanRadar = entry.runtime_data
+    async_add_entities(MemberTracker(cr, mid) for mid in cr.members)
 
     @callback
     def _added(mid: str) -> None:
-        async_add_entities([MemberTracker(fl, mid)])
+        async_add_entities([MemberTracker(cr, mid)])
 
     entry.async_on_unload(async_dispatcher_connect(hass, SIGNAL_MEMBER_ADDED, _added))
 
@@ -35,12 +35,12 @@ class MemberTracker(TrackerEntity):
     _attr_name = None  # the entity is named after the member's device: just their name
     _attr_should_poll = False
 
-    def __init__(self, fl: FamilyLocator, mid: str) -> None:
-        self._fl = fl
+    def __init__(self, cr: ClanRadar, mid: str) -> None:
+        self._fl = cr
         self._mid = mid
         self._attr_unique_id = f"{DOMAIN}_{mid}"
         self.entity_id = f"device_tracker.{DOMAIN}_{mid}"
-        self._attr_device_info = member_device_info(fl.members[mid])
+        self._attr_device_info = member_device_info(cr.members[mid])
 
     @property
     def available(self) -> bool:

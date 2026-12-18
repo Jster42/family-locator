@@ -3,11 +3,11 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from custom_components.family_locator import driving
-from custom_components.family_locator.const import DOMAIN
+from custom_components.clan_radar import driving
+from custom_components.clan_radar.const import DOMAIN
 from tests.test_access import _call, _client, _setup
 
-CARD = Path(__file__).parent.parent / "custom_components" / "family_locator" / "frontend" / "family-locator.js"
+CARD = Path(__file__).parent.parent / "custom_components" / "clan_radar" / "frontend" / "clan-radar.js"
 
 
 async def _restart(hass):
@@ -20,28 +20,28 @@ async def _restart(hass):
 async def test_place_address_survives_a_restart(hass, hass_ws_client, hass_admin_user):
     old = await _setup(hass)
     ws = await _client(hass, hass_ws_client, hass_admin_user)
-    r = await _call(ws, type="family_locator/places/set", zone="zone.home", address="12 Maple Street")
+    r = await _call(ws, type="clan_radar/places/set", zone="zone.home", address="12 Maple Street")
     assert r["success"]
     for _ in range(2):  # the first restart also saved, which used to erase it for good
-        fl = await _restart(hass)
-        assert fl is not old
-        assert fl.data["places"] == {"zone.home": {"address": "12 Maple Street"}}
-        old = fl
-    m = await _call(ws, type="family_locator/members")
+        cr = await _restart(hass)
+        assert cr is not old
+        assert cr.data["places"] == {"zone.home": {"address": "12 Maple Street"}}
+        old = cr
+    m = await _call(ws, type="clan_radar/members")
     assert m["result"]["places"] == {"zone.home": {"address": "12 Maple Street"}}
 
 
 async def test_everything_saved_is_loaded_again(hass):
     await hass.config.async_update(external_url="https://family.example.com")
-    fl = await _setup(hass)
-    mid = next(iter(fl.members))
-    link = await fl.findmy.async_create_link(mid, "backup")
-    fl.data["something_new"] = {"a": 1}  # a setting added later must not need a second place to be remembered
-    await fl.async_save()
-    before = {k: fl.data[k] for k in ("members", "access", "hidden", "something_new")}
-    fl = await _restart(hass)
-    assert {k: fl.data[k] for k in before} == before
-    assert link["token"] in fl.findmy.links
+    cr = await _setup(hass)
+    mid = next(iter(cr.members))
+    link = await cr.findmy.async_create_link(mid, "backup")
+    cr.data["something_new"] = {"a": 1}  # a setting added later must not need a second place to be remembered
+    await cr.async_save()
+    before = {k: cr.data[k] for k in ("members", "access", "hidden", "something_new")}
+    cr = await _restart(hass)
+    assert {k: cr.data[k] for k in before} == before
+    assert link["token"] in cr.findmy.links
 
 
 def test_following_someone_shows_the_places_own_address():

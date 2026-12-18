@@ -14,7 +14,7 @@ from pathlib import Path
 
 import pytest
 
-CARD = Path(__file__).parents[1] / "custom_components/family_locator/frontend/family-locator.js"
+CARD = Path(__file__).parents[1] / "custom_components/clan_radar/frontend/clan-radar.js"
 HINT = "Home Assistant answered with error 500. Check Settings → System → Logs for the reason."
 FALLBACK = "Something went wrong."
 PAGE_500 = "500 Internal Server Error\n\nServer got itself in trouble"

@@ -19,7 +19,7 @@ from homeassistant.helpers import entity_registry as er
 from .const import DOMAIN
 
 if TYPE_CHECKING:
-    from .hub import FamilyLocator
+    from .hub import ClanRadar
 
 HISTORY_CHOICES = ("all", "own", "none")
 
@@ -49,89 +49,89 @@ def clean(perms: dict[str, Any] | None) -> dict[str, Any]:
     return p
 
 
-async def async_grandfather(fl: FamilyLocator) -> None:
+async def async_grandfather(cr: ClanRadar) -> None:
     """First start with permissions: every existing non-admin login keeps full access."""
-    access: dict[str, Any] = fl.data.setdefault("access", {})
-    for user in await fl.hass.auth.async_get_users():
+    access: dict[str, Any] = cr.data.setdefault("access", {})
+    for user in await cr.hass.auth.async_get_users():
         if user.system_generated or not user.is_active or user.is_admin:
             continue
         access.setdefault(user.id, dict(FULL))
 
 
-def has_phone(fl: FamilyLocator, user: User) -> bool:
+def has_phone(cr: ClanRadar, user: User) -> bool:
     """True if this login belongs to a person with at least one tracker (a phone)."""
-    for st in fl.hass.states.async_all("person"):
+    for st in cr.hass.states.async_all("person"):
         if st.attributes.get("user_id") == user.id and st.attributes.get("device_trackers"):
             return True
     return False
 
 
-def perms_for(fl: FamilyLocator, user: User | None) -> dict[str, Any]:
+def perms_for(cr: ClanRadar, user: User | None) -> dict[str, Any]:
     if user is None or user.is_admin:
         return dict(FULL)
-    stored = fl.data.get("access", {}).get(user.id)
+    stored = cr.data.get("access", {}).get(user.id)
     if stored is None:
-        return dict(NEW_LOGIN) if has_phone(fl, user) else dict(DISPLAY)
+        return dict(NEW_LOGIN) if has_phone(cr, user) else dict(DISPLAY)
     return clean(stored)
 
 
-def tracker_id(fl: FamilyLocator, mid: str) -> str:
-    ent = er.async_get(fl.hass).async_get_entity_id("device_tracker", DOMAIN, f"{DOMAIN}_{mid}")
+def tracker_id(cr: ClanRadar, mid: str) -> str:
+    ent = er.async_get(cr.hass).async_get_entity_id("device_tracker", DOMAIN, f"{DOMAIN}_{mid}")
     return ent or f"device_tracker.{DOMAIN}_{mid}"
 
 
-def member_keys(fl: FamilyLocator, mid: str) -> set[str]:
+def member_keys(cr: ClanRadar, mid: str) -> set[str]:
     """Every id the card might show this member under: their tracker and any person that uses it."""
-    trk = tracker_id(fl, mid)
+    trk = tracker_id(cr, mid)
     keys = {trk}
-    linked = fl.members.get(mid, {}).get("person")
+    linked = cr.members.get(mid, {}).get("person")
     if linked:
         keys.add(linked)
-    for st in fl.hass.states.async_all("person"):
+    for st in cr.hass.states.async_all("person"):
         if trk in (st.attributes.get("device_trackers") or []):
             keys.add(st.entity_id)
     return keys
 
 
-def is_own(fl: FamilyLocator, user: User | None, mid: str) -> bool:
+def is_own(cr: ClanRadar, user: User | None, mid: str) -> bool:
     if user is None:
         return False
-    for key in member_keys(fl, mid):
+    for key in member_keys(cr, mid):
         if key.startswith("person."):
-            st = fl.hass.states.get(key)
+            st = cr.hass.states.get(key)
             if st and st.attributes.get("user_id") == user.id:
                 return True
     return False
 
 
-def can_see(fl: FamilyLocator, user: User | None, mid: str) -> bool:
-    p = perms_for(fl, user)
-    if p["see"] == "all" or is_own(fl, user, mid):
+def can_see(cr: ClanRadar, user: User | None, mid: str) -> bool:
+    p = perms_for(cr, user)
+    if p["see"] == "all" or is_own(cr, user, mid):
         return True
-    return bool(member_keys(fl, mid) & set(p["see"]))
+    return bool(member_keys(cr, mid) & set(p["see"]))
 
 
-def can_history(fl: FamilyLocator, user: User | None, mid: str) -> bool:
-    p = perms_for(fl, user)
-    if is_own(fl, user, mid):
+def can_history(cr: ClanRadar, user: User | None, mid: str) -> bool:
+    p = perms_for(cr, user)
+    if is_own(cr, user, mid):
         return p["history"] != "none"
-    return p["history"] == "all" and can_see(fl, user, mid)
+    return p["history"] == "all" and can_see(cr, user, mid)
 
 
-def can_watch(fl: FamilyLocator, user: User | None, mid: str) -> bool:
-    return perms_for(fl, user)["live"] and can_see(fl, user, mid)
+def can_watch(cr: ClanRadar, user: User | None, mid: str) -> bool:
+    return perms_for(cr, user)["live"] and can_see(cr, user, mid)
 
 
-async def async_list_logins(fl: FamilyLocator) -> list[dict[str, Any]]:
+async def async_list_logins(cr: ClanRadar) -> list[dict[str, Any]]:
     """Every login a person could use, with what it's allowed to do. For the admin's Permissions screen."""
     people: dict[str, list[str]] = {}
-    for st in fl.hass.states.async_all("person"):
+    for st in cr.hass.states.async_all("person"):
         uid = st.attributes.get("user_id")
         if uid:
             people.setdefault(uid, []).append(st.entity_id)
-    stored = fl.data.get("access", {})
+    stored = cr.data.get("access", {})
     out = []
-    for user in await fl.hass.auth.async_get_users():
+    for user in await cr.hass.auth.async_get_users():
         if user.system_generated or not user.is_active:
             continue
         out.append({
@@ -139,8 +139,8 @@ async def async_list_logins(fl: FamilyLocator) -> list[dict[str, Any]]:
             "name": user.name or "",
             "admin": user.is_admin,
             "persons": sorted(people.get(user.id, [])),
-            "phone": has_phone(fl, user),
-            "perms": perms_for(fl, user),
+            "phone": has_phone(cr, user),
+            "perms": perms_for(cr, user),
             "custom": user.id in stored,
         })
     return sorted(out, key=lambda u: u["name"].lower())

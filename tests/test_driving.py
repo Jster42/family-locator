@@ -1,4 +1,4 @@
-"""Unit tests for custom_components/family_locator/driving.py (no Home Assistant needed).
+"""Unit tests for custom_components/clan_radar/driving.py (no Home Assistant needed).
 
 Run from the repo root:  python3 -m unittest discover -s tests -v
 """
@@ -7,7 +7,7 @@ import importlib.util
 import pathlib
 import unittest
 
-_P = pathlib.Path(__file__).resolve().parents[1] / "custom_components" / "family_locator" / "driving.py"
+_P = pathlib.Path(__file__).resolve().parents[1] / "custom_components" / "clan_radar" / "driving.py"
 _spec = importlib.util.spec_from_file_location("driving", _P)
 driving = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(driving)

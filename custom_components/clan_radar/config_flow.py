@@ -22,7 +22,9 @@ from .const import (
     DEFAULT_RETENTION_DAYS,
     DEFAULT_SPEEDING_MPH,
     DOMAIN,
+    NAME,
 )
+from .migrate import old_entries
 from .geocoder import clean_geocoder_url
 
 
@@ -69,12 +71,14 @@ EXAMPLE_URL = "https://ha.example.com"
 REMOTE_ACCESS_GUIDE = "https://github.com/hurrell87/clan-radar/blob/main/docs/remote-access.md"
 
 
-class FamilyLocatorConfigFlow(ConfigFlow, domain=DOMAIN):
+class ClanRadarConfigFlow(ConfigFlow, domain=DOMAIN):
     VERSION = 1
 
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         await self.async_set_unique_id(DOMAIN)
         self._abort_if_unique_id_configured()
+        if old_entries(self.hass):
+            return await self.async_step_bring_over()
         via = remote_access(self.hass)
         if via is None:
             # Home Assistant doesn't know a public address (common with a Cloudflare Tunnel or a reverse
@@ -83,6 +87,13 @@ class FamilyLocatorConfigFlow(ConfigFlow, domain=DOMAIN):
         if user_input is not None:
             return self.async_create_entry(title="Clan Radar", data={})
         return self.async_show_form(step_id="user", description_placeholders={"via": via})
+
+    async def async_step_bring_over(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Set up before the internal rename: keep everything (see migrate.py)."""
+        if user_input is not None:
+            old = old_entries(self.hass)[0]
+            return self.async_create_entry(title=old.title or NAME, data=dict(old.data), options=dict(old.options))
+        return self.async_show_form(step_id="bring_over")
 
     async def async_step_public_url(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         errors: dict[str, str] = {}
@@ -102,10 +113,10 @@ class FamilyLocatorConfigFlow(ConfigFlow, domain=DOMAIN):
     @staticmethod
     @callback
     def async_get_options_flow(entry: ConfigEntry) -> OptionsFlow:
-        return FamilyLocatorOptions()
+        return ClanRadarOptions()
 
 
-class FamilyLocatorOptions(OptionsFlow):
+class ClanRadarOptions(OptionsFlow):
     async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         errors: dict[str, str] = {}
         if user_input is not None:

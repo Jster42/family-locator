@@ -55,7 +55,7 @@ async def _ask(hass: HomeAssistant, url: URL) -> Any:
         async with _BUSY, async_get_clientsession(hass).get(
             # No redirects: they could send coordinates to a different server.
             url, timeout=aiohttp.ClientTimeout(total=TIMEOUT), allow_redirects=False,
-            headers={"Accept": "application/json", "User-Agent": "FamilyLocator (Home Assistant)"},
+            headers={"Accept": "application/json", "User-Agent": "ClanRadar (Home Assistant)"},
         ) as resp:
             if resp.status != 200:
                 raise GeocoderError(f"the address server answered {resp.status}")

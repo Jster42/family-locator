@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from custom_components.family_locator import findmy as fm
+from custom_components.clan_radar import findmy as fm
 from tests.test_findmy import APPLE_PW, _setup, _sign_up, apple  # noqa: F401
 from tests.test_findmy_renew import Exc, fake_service
 
@@ -94,24 +94,24 @@ def test_trust_ran_out_keeps_password_but_asks_for_code(monkeypatch, tmp_path):
 
 @pytest.mark.parametrize("keep", [True, False])
 async def test_setup_page_keeps_only_when_ticked(hass, apple, keep):  # noqa: F811
-    fl = await _setup(hass)
-    await fl.async_add_member("Alexa")
-    _link, post, _page = await _sign_up(fl, "alexa")
+    cr = await _setup(hass)
+    await cr.async_add_member("Alexa")
+    _link, post, _page = await _sign_up(cr, "alexa")
     await post(step="signin", apple_id="alexa@icloud.com", password=APPLE_PW, keep=keep)
     await post(step="code", code="123456")
     await post(step="pick", device="dev-iphone")
-    f = fl.members["alexa"]["findmy"]
+    f = cr.members["alexa"]["findmy"]
     assert f["state"] == "ok" and f["kept"] is keep
-    folder = Path(fl.findmy.base) / "alexa"
+    folder = Path(cr.findmy.base) / "alexa"
     assert fm.keeps_password(str(folder)) is keep
     # The password never lands in Clan Radar's own saved data.
-    assert APPLE_PW not in json.dumps(fl.data, default=str)
-    assert not list(Path(fl.findmy.base).glob("pending_*"))
+    assert APPLE_PW not in json.dumps(cr.data, default=str)
+    assert not list(Path(cr.findmy.base).glob("pending_*"))
 
 
 async def test_wrong_password_is_never_kept(hass, apple):  # noqa: F811
-    fl = await _setup(hass)
-    await fl.async_add_member("Alexa")
-    _link, post, _page = await _sign_up(fl, "alexa")
+    cr = await _setup(hass)
+    await cr.async_add_member("Alexa")
+    _link, post, _page = await _sign_up(cr, "alexa")
     await post(step="signin", apple_id="alexa@icloud.com", password="typo", keep=True)
-    assert not list(Path(fl.findmy.base).rglob(fm.KEEP_FILE))
+    assert not list(Path(cr.findmy.base).rglob(fm.KEEP_FILE))

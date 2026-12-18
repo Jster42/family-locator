@@ -8,8 +8,8 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.setup import async_setup_component
 
-from custom_components.family_locator.const import DOMAIN
-from custom_components.family_locator.hub import valid_card_page
+from custom_components.clan_radar.const import DOMAIN
+from custom_components.clan_radar.hub import valid_card_page
 
 
 async def _setup(hass: HomeAssistant):
@@ -25,7 +25,7 @@ async def _setup(hass: HomeAssistant):
 @pytest.mark.parametrize(
     ("path", "ok"),
     [
-        ("/family-locator/0", True),
+        ("/clan-radar/0", True),
         ("/lovelace/map", True),
         ("/dashboard-family/people%20map", True),
         ("/", False),                       # the default page: nothing to gain, keep the app's own default
@@ -44,54 +44,54 @@ def test_only_pages_on_this_home_assistant(path, ok):
 
 
 async def test_open_card_data(hass):
-    fl = await _setup(hass)
-    fl.data.pop("card_page", None)
-    assert fl.open_card() == {}  # unknown yet: the app opens its default page
-    await fl.async_set_card_page("/family-locator/0")
-    assert fl.open_card() == {"clickAction": "/family-locator/0", "url": "/family-locator/0"}
-    await fl.async_set_card_page("https://evil.example/")  # ignored
-    assert fl.card_page == "/family-locator/0"
+    cr = await _setup(hass)
+    cr.data.pop("card_page", None)
+    assert cr.open_card() == {}  # unknown yet: the app opens its default page
+    await cr.async_set_card_page("/clan-radar/0")
+    assert cr.open_card() == {"clickAction": "/clan-radar/0", "url": "/clan-radar/0"}
+    await cr.async_set_card_page("https://evil.example/")  # ignored
+    assert cr.card_page == "/clan-radar/0"
 
 
 async def test_admin_card_reports_its_page(hass, hass_ws_client, hass_admin_user):
-    fl = await _setup(hass)
-    fl.data.pop("card_page", None)
+    cr = await _setup(hass)
+    cr.data.pop("card_page", None)
     ws = await hass_ws_client(hass)
-    await ws.send_json({"id": 1, "type": "family_locator/members", "page": "/family-locator/0"})
+    await ws.send_json({"id": 1, "type": "clan_radar/members", "page": "/clan-radar/0"})
     assert (await ws.receive_json())["success"]
     await hass.async_block_till_done()
-    assert fl.card_page == "/family-locator/0"
+    assert cr.card_page == "/clan-radar/0"
 
 
 async def test_crash_alert_opens_the_card_not_a_fixed_dashboard(hass):
-    fl = await _setup(hass)
-    await fl.async_set_card_page("/family-locator/0")
+    cr = await _setup(hass)
+    await cr.async_set_card_page("/clan-radar/0")
     sent = []
     hass.services.async_register("notify", "mobile_app_phone", lambda call: sent.append(call.data.get("data") or {}))
-    m = await fl.async_add_member("Crash Kim")
-    other = await fl.async_add_member("Crash Lee")
-    fl._companion = lambda mm: ("mobile_app_phone", None, None, None)
+    m = await cr.async_add_member("Crash Kim")
+    other = await cr.async_add_member("Crash Lee")
+    cr._companion = lambda mm: ("mobile_app_phone", None, None, None)
     case = {"t": 0, "lat": 45.5, "lon": -122.6, "from_mph": 40, "test": False, "stage": "asking"}
-    fl.safety._alert(m["id"], case, "didn't answer")
+    cr.safety._alert(m["id"], case, "didn't answer")
     await hass.async_block_till_done()
     sent = [d for d in sent if "actions" in d]  # the alert itself, not the alarm sound around it
     assert sent, "someone gets the crash alert"
-    assert all(d["clickAction"] == "/family-locator/0" for d in sent)
+    assert all(d["clickAction"] == "/clan-radar/0" for d in sent)
     for mid in (m["id"], other["id"]):
-        await fl.async_remove_member(mid)
+        await cr.async_remove_member(mid)
 
 
 async def test_crash_alert_without_a_known_page_opens_maps(hass):
-    fl = await _setup(hass)
-    fl.data.pop("card_page", None)
+    cr = await _setup(hass)
+    cr.data.pop("card_page", None)
     sent = []
     hass.services.async_register("notify", "mobile_app_phone", lambda call: sent.append(call.data.get("data") or {}))
-    m = await fl.async_add_member("Crash Max")
-    other = await fl.async_add_member("Crash Ned")
-    fl._companion = lambda mm: ("mobile_app_phone", None, None, None)
-    fl.safety._alert(m["id"], {"t": 0, "lat": 45.5, "lon": -122.6, "from_mph": 40, "test": False, "stage": "asking"}, "didn't answer")
+    m = await cr.async_add_member("Crash Max")
+    other = await cr.async_add_member("Crash Ned")
+    cr._companion = lambda mm: ("mobile_app_phone", None, None, None)
+    cr.safety._alert(m["id"], {"t": 0, "lat": 45.5, "lon": -122.6, "from_mph": 40, "test": False, "stage": "asking"}, "didn't answer")
     await hass.async_block_till_done()
     sent = [d for d in sent if "actions" in d]
     assert sent and all(d["clickAction"].startswith("https://maps.google.com/?q=45.5") for d in sent)
     for mid in (m["id"], other["id"]):
-        await fl.async_remove_member(mid)
+        await cr.async_remove_member(mid)

@@ -2,12 +2,12 @@
 import json
 from pathlib import Path
 
-FRONTEND = Path(__file__).parent.parent / "custom_components" / "family_locator" / "frontend"
+FRONTEND = Path(__file__).parent.parent / "custom_components" / "clan_radar" / "frontend"
 HINT = "To show them again: edit your dashboard, tap Edit on this card, delete their names under exclude, then save."
 
 
 def test_hint_is_in_the_card_and_every_language():
-    assert f"tr('{HINT}')" in (FRONTEND / "family-locator.js").read_text(encoding="utf-8")
+    assert f"tr('{HINT}')" in (FRONTEND / "clan-radar.js").read_text(encoding="utf-8")
     files = list((FRONTEND / "i18n").glob("*.json"))
     assert files
     for f in files:

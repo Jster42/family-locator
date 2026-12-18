@@ -6,18 +6,18 @@ import time
 
 import pytest
 
-from custom_components.family_locator import findmy as fm
-from custom_components.family_locator import findmy_service as fms
+from custom_components.clan_radar import findmy as fm
+from custom_components.clan_radar import findmy_service as fms
 from tests.test_findmy import APPLE_PW, _setup, _sign_up, apple  # noqa: F401
 
 
-async def _connected(fl):
-    await fl.async_add_member("Alexa")
-    _link, post, _page = await _sign_up(fl, "alexa")
+async def _connected(cr):
+    await cr.async_add_member("Alexa")
+    _link, post, _page = await _sign_up(cr, "alexa")
     await post(step="signin", apple_id="alexa@icloud.com", password=APPLE_PW)
     await post(step="code", code="123456")
     await post(step="pick", device="dev-iphone")
-    return fl.members["alexa"]["findmy"]
+    return cr.members["alexa"]["findmy"]
 
 
 class Exc:
@@ -89,8 +89,8 @@ def test_resume_keeps_session_on_apple_outage(monkeypatch, tmp_path):
 
 
 async def test_stale_session_is_renewed_not_reauth(hass, apple):  # noqa: F811
-    fl = await _setup(hass)
-    f = await _connected(fl)
+    cr = await _setup(hass)
+    f = await _connected(cr)
     assert f["state"] == "ok"
     state = {"stale_once": True, "resumed": 0}
 
@@ -104,9 +104,9 @@ async def test_stale_session_is_renewed_not_reauth(hass, apple):  # noqa: F811
         state["resumed"] += 1
         return object()
 
-    hass_fm = fl.findmy
+    hass_fm = cr.findmy
     hass_fm._api["alexa"] = object()
-    import custom_components.family_locator.findmy as fmod
+    import custom_components.clan_radar.findmy as fmod
     fmod_locate, fmod_resume = fmod.locate, fmod.resume
     fmod.locate, fmod.resume = locate, resume
     try:
@@ -118,17 +118,17 @@ async def test_stale_session_is_renewed_not_reauth(hass, apple):  # noqa: F811
 
 
 async def test_reauth_recovers_when_token_still_good(hass, apple):  # noqa: F811
-    fl = await _setup(hass)
-    f = await _connected(fl)
+    cr = await _setup(hass)
+    f = await _connected(cr)
     f["state"] = "reauth"
-    fl.findmy._api.pop("alexa", None)
+    cr.findmy._api.pop("alexa", None)
     apple.expired = True
-    fl.findmy.tick(time.time())
+    cr.findmy.tick(time.time())
     await hass.async_block_till_done()
     assert f["state"] == "reauth"  # Apple still says no: keep waiting
     apple.expired = False
-    fl.findmy._next["alexa"] = 0
-    fl.findmy.tick(time.time())
+    cr.findmy._next["alexa"] = 0
+    cr.findmy.tick(time.time())
     await hass.async_block_till_done()
     assert f["state"] == "ok"
-    assert fl.findmy._next["alexa"] <= time.time() + fms.REAUTH_RETRY
+    assert cr.findmy._next["alexa"] <= time.time() + fms.REAUTH_RETRY

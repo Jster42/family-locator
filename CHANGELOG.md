@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.8.14
+**Clan Radar now uses its own name everywhere, inside Home Assistant too.** Entities, actions and files used the old
+name until now. Everything now starts with `clan_radar`.
+
+**After updating, bring your family over once (it takes a minute):**
+1. Update Clan Radar in HACS and restart Home Assistant.
+2. Go to **Settings → Devices & services → Add integration**, search for **Clan Radar** and pick it.
+3. On **Bring your family over**, tap **Submit**.
+
+Everything comes along: people and their phone links, location history, Find My sign-ins, places, settings,
+permissions, and the alerts made on the map. Nobody has to set up their phone again, and the map on your dashboard
+keeps working. Until you do this, the map shows nobody.
+- **Entity names now start with `clan_radar_`**, for example `device_tracker.clan_radar_sam`. Their history comes
+  with them. Alerts made on the Clan Radar map are updated for you. If you built your own automations, scripts or
+  dashboards with the old names, update them.
+- **Actions now start with `clan_radar.`**, for example `clan_radar.watch`.
+- If the old folder is still in `custom_components` after updating, you can delete it once your family is brought over.
+
 ## 0.8.13
 Clan Radar now leaves your own Home Assistant setup alone unless you ask it to change something. Thanks to Frenck from
 HACS for the review.
@@ -19,11 +37,9 @@ HACS for the review.
 - **The name fits at the top of the map.** With the buttons gone from the top, phones have room for the whole name.
 
 ## 0.8.11
-- **Family Locator is now called Clan Radar.** It's the same project with a new name. Update as usual, then restart Home
-  Assistant.
+- **New name: Clan Radar.** It's the same project with a new name. Update as usual, then restart Home Assistant.
 - **Nothing to set up again.** Your people, phones, setup links, history, places, alerts and permissions stay as they are.
-- **Your automations keep working.** Behind the scenes, entities and actions still start with `family_locator`, for
-  example `device_tracker.family_locator_sam`, so nothing you built breaks.
+- Behind the scenes, entities and actions kept their old names until 0.8.14.
 - Alerts you made earlier may still have the old name as their notification title. To change it, edit the title under
   **Settings → Automations & scenes**.
 
@@ -41,7 +57,7 @@ HACS for the review.
 
 ## 0.8.9
 - **Find My stays signed in better.** Someone who ticked **Keep me signed in** could still be asked to sign in again
-  within hours: Apple accepted their saved sign-in, but Find My didn't. Family Locator now signs them back in with
+  within hours: Apple accepted their saved sign-in, but Find My didn't. Clan Radar now signs them back in with
   their saved password before asking. Thanks to @lewisfab for finding this and fixing it (#89).
 - **"Working again" now means it.** A person's Find My only shows as working again once Find My really answers.
 - Nothing to change after updating. Anyone who didn't tick **Keep me signed in** will still be asked to sign in again:
@@ -69,19 +85,19 @@ HACS for the review.
 
 ## 0.8.6
 - **Less scrolling.** Alerts and Saved places are now one line each under the People list, like Phones. Tap one to
-  open it. Family Locator remembers what you leave open.
+  open it. Clan Radar remembers what you leave open.
 - **No more "Home" after leaving.** If someone had both OwnTracks and the Home Assistant app on their person, and
   OwnTracks missed a trip or sent it late, Home Assistant could keep them at home although the app had already
   reported them away. The newer position now wins. Thanks to @lewisfab for finding this and how to fix it (#85, #86).
 - Nothing to change after updating: your alerts, places, automations and entities stay as they are. Only while the
-  Home Assistant app has someone's newer position does their Family Locator tracker wait, with its details standing
-  still. Their status sensor (`sensor.family_locator_<name>_status`) stays up to date the whole time.
+  Home Assistant app has someone's newer position does their Clan Radar tracker wait, with its details standing
+  still. Their status sensor (`sensor.clan_radar_<name>_status`) stays up to date the whole time.
 
 ## 0.8.5
 - **The Home Assistant app as OwnTracks' backup.** If someone also has the Home Assistant app on their phone, it can
   fill in when OwnTracks goes quiet, so you don't lose them. OwnTracks stays the main source. After 15 minutes of
   silence the app's location shows on the map, and once it shows them on the move (or OwnTracks doesn't answer),
-  Family Locator switches the app's GPS on: high accuracy mode on Android, and a fresh location every 5 minutes on
+  Clan Radar switches the app's GPS on: high accuracy mode on Android, and a fresh location every 5 minutes on
   both. When OwnTracks is back, everything goes back to normal.
 - Turn it on in **⋮ → Phones → the person → Change source → Backup when OwnTracks goes quiet**. Phones shows
   "Backup: Home Assistant app", or "filling in" while it's working.
@@ -143,7 +159,7 @@ HACS for the review.
   again after an update.
 
 ## 0.7.10
-- **New versions show up on the map.** When a Family Locator update is out, admins see a banner at the top of the
+- **New versions show up on the map.** When a Clan Radar update is out, admins see a banner at the top of the
   People list: the new version, the one you have, **What's new** (the release notes) and **Update**, which opens Home
   Assistant's update window with the Install button. **Later** hides it until the next version. People who can't
   install updates (not admins) don't see it.
@@ -165,7 +181,7 @@ HACS for the review.
 
 ## 0.7.8
 - **Your own public address wins over Home Assistant Cloud.** With a Nabu Casa subscription, setup links always
-  went through Nabu Casa, even when you'd set your own address under Family Locator → Configure. Now your address
+  went through Nabu Casa, even when you'd set your own address under Clan Radar → Configure. Now your address
   is used when it's set; Nabu Casa only when it isn't. Phones already set up keep working; tap **New phone** to move
   one to your own address. (#59, thanks @daschmidt1994)
 - **Alerts for several people can include people without a Home Assistant login** (phone-only family members).
@@ -176,15 +192,15 @@ HACS for the review.
 - **Compact layout:** `hide_header: true` hides the title and back button and puts 24h / 3d / 7d beside People.
   (#61, thanks @Xento)
 - **Notifications open the map.** Tapping a crash alert, a Find My "sign in again" notice or "OwnTracks stopped"
-  opens the Family Locator page you use (it used to open a page that doesn't exist on most installs). The Find My
+  opens the Clan Radar page you use (it used to open a page that doesn't exist on most installs). The Find My
   notice is sent once per problem instead of repeating, and Find My and OwnTracks notices have their own Android
-  channel, **Family Locator notices**, which can be silenced without silencing crash alarms or alerts. (#66, thanks
+  channel, **Clan Radar notices**, which can be silenced without silencing crash alarms or alerts. (#66, thanks
   @lewisfab)
 
 ## 0.7.7
 - **Stop-and-go traffic stays "Driving".** In a traffic jam the status, the pins and the live view kept switching
   between Driving, Walking and Stopped, because creeping forward looks like walking speed. Now, once someone is
-  driving, Family Locator watches for what a jam has and a walk doesn't: the queue moving at car speed every few
+  driving, Clan Radar watches for what a jam has and a walk doesn't: the queue moving at car speed every few
   minutes, and staying on the road the car was on. They stay **Driving** (or **Driving (stopped)**) until they
   walk away from the road after parking, walk at a steady pace for 4 minutes with nothing faster, arrive at a saved
   place, or don't move on for 15 minutes. Walks after parking are still walks, and "Show all movement" colours
@@ -200,12 +216,12 @@ HACS for the review.
   **Internet** URL was never filled in, which a working Cloudflare Tunnel doesn't need), setup stopped with "needs to
   be reachable from outside your home". Now it asks for the address instead (like `https://ha.example.com`), checks
   it's https and not an IP or `.local` name, and uses it for every setup and Find My link. It can be changed later
-  under Family Locator → **Configure**. The remote access guide also explains the Cloudflare Access bypass for
+  under Clan Radar → **Configure**. The remote access guide also explains the Cloudflare Access bypass for
   `/api/webhook/*`. (#43, thanks @mammothguns, @StevieMac70, and @richsimpson for the tips)
 - **iPhones can get alerts.** Making an alert said there was no phone when the Home Assistant app's tracker wasn't on
-  the person (common when Family Locator's tracker is used instead). Phones are now also found from the Home Assistant
+  the person (common when Clan Radar's tracker is used instead). Phones are now also found from the Home Assistant
   app signed in with that login. The quiet-phone recheck uses this too. (#44, thanks @Pocketsizedhulk)
-- **Other trackers show their real speed.** With a tracker other than Family Locator or the Home Assistant app
+- **Other trackers show their real speed.** With a tracker other than Clan Radar or the Home Assistant app
   (Traccar, GPS Logger, a car...), the live view showed 0 and Stopped while driving. Speed is now worked out from
   the last two positions when the tracker's own speed can't be trusted. (#47, thanks @whistleon)
 - **Driving reports use your units:** km and km/h for metric users, like the rest of the card. (#47)
@@ -225,7 +241,7 @@ HACS for the review.
 
 ## 0.7.4
 - **iPhones on Find My stay signed in.** Apple's sign-in has a short web session (runs out within about a day) and
-  a long-lived "keep me signed in" token. Family Locator only reused the short session, so once it ran out it asked
+  a long-lived "keep me signed in" token. Clan Radar only reused the short session, so once it ran out it asked
   the person to sign in again, often every day or two. Now it renews the session from the saved token, the way
   icloud.com does, with no password or code. A new link is only needed when Apple really ended the sign-in
   (password changed, signed out everywhere, trusted browser removed, or Apple's trust ran out after about two months).
@@ -346,15 +362,15 @@ What's new.
 ## 0.5.1
 - **"Got it" on crash alerts.** When a crash alert goes out, whoever taps **Got it** clears it from every phone,
   and the rest of the family is told who has it, so nobody else calls around. The first tap wins. (Thanks @Jster42, #12)
-- **Crash check can be turned off.** Settings → Devices & services → Family Locator → Configure → untick
+- **Crash check can be turned off.** Settings → Devices & services → Clan Radar → Configure → untick
   **Crash check**. It stays on by default, and the test action still works. (Thanks @rickyrickuk, #14)
 - **Fixed: people showing up twice** on the map and in the People list. If someone already had a Home Assistant
-  person (for example with the Home Assistant app), adding their phone to Family Locator could list the person and
-  the phone separately. Family Locator now treats the phone as part of that person: it uses the profile chosen when
+  person (for example with the Home Assistant app), adding their phone to Clan Radar could list the person and
+  the phone separately. Clan Radar now treats the phone as part of that person: it uses the profile chosen when
   they were added, or a person with the same first name if exactly one matches, and attaches the phone to that
   person in Home Assistant when an admin opens the map. If you hid one of the doubles, show them again from
   "Hidden from the map" at the bottom of the People list. (Thanks @Vidania80, #13)
-- Family Locator now finds each phone's tracker even when Home Assistant gave it a different name (like `_2`).
+- Clan Radar now finds each phone's tracker even when Home Assistant gave it a different name (like `_2`).
 
 ## 0.5.0
 - **People in the same spot no longer pile up on the map.** Their pins fan out around the spot, each with a
@@ -365,7 +381,7 @@ What's new.
   and Czech. The card follows each user's Home Assistant language (or set `language:` on the card); the setup page
   follows the phone's language. (Thanks @HQOFIQ, #7)
 - **Fixed: impossible top speeds** like "top 99 mph" on a short city trip. Speeds from trackers other than
-  OwnTracks and the Home Assistant app (Traccar, car integrations…) come in their own units, so Family Locator now
+  OwnTracks and the Home Assistant app (Traccar, car integrations…) come in their own units, so Clan Radar now
   works their speed out from how far they moved. Single bad GPS fixes that jump out and back are ignored, and top
   speed is checked against how far the trip actually went. (Thanks @HQOFIQ, #7)
 - Trips now show **average and top speed** side by side, in the list and in the trip details.
@@ -386,7 +402,7 @@ What's new.
 
 ## 0.3.0
 - **Permissions per login.** Admins can choose who each Home Assistant login sees on the map, whether it sees trip
-  history (everyone's, only its own, or none) and whether it can follow someone live. Family Locator checks this
+  history (everyone's, only its own, or none) and whether it can follow someone live. Clan Radar checks this
   inside Home Assistant for every request. Logins that existed before this update keep full access; new logins start
   with "only their own trips, no live". (Thanks @iacsha, #3)
 - **Tap a person to follow them live.** Tapping someone zooms to where they are and follows them. Trips stay in the
@@ -395,7 +411,7 @@ What's new.
 - **Status above every pin** on the map, like "Driving · 45 mph" or "School · 20 min". (Thanks @HQOFIQ, #7)
 - **km/h and km** when Home Assistant uses the metric system, including crash alerts (or set `units:` on the card). (Thanks @HQOFIQ and @whistleon, #7, #8)
 - **Map-only mode** (`map_only: true`) for a full-screen map on phones. (#7)
-- **Status sensor** per person (`sensor.family_locator_<name>_status`: "At School since 3:15 PM", "Driving", "No signal") for phone home-screen widgets. (#7)
+- **Status sensor** per person (`sensor.clan_radar_<name>_status`: "At School since 3:15 PM", "Driving", "No signal") for phone home-screen widgets. (#7)
 - **Fixed:** with more than one person on the map, every pin after the first was drawn too low.
 - Tapping someone with no phone no longer shows "Loading trips…" forever.
 - **People without a phone are left off the map and People list automatically** (wall displays, MQTT logins).
@@ -405,7 +421,7 @@ What's new.
   the card's new `exclude:` option.
 - **The map library now ships with the integration** instead of loading from unpkg.com, so the map works without
   that CDN and no outside code runs inside Home Assistant. (Thanks @iacsha, #4)
-- The `family_locator.watch` and `family_locator.test_crash_alert` actions are admin-only when a person runs them.
+- The `clan_radar.watch` and `clan_radar.test_crash_alert` actions are admin-only when a person runs them.
   Automations and scripts are unaffected.
 - **Other trackers on the map:** new card option `trackers:` shows trackers that aren't a person, such as Traccar or a car tracker. (Thanks @whistleon, #8)
 - **iPhone setup fixed:** the setup page now shows the iPhone step to turn on **Allow external configuration** in OwnTracks (Settings → Remote Control). Newer OwnTracks for iPhone has it off by default, which caused "URI or file configuration not allowed". (Thanks @richsimpson, #9)
@@ -413,7 +429,7 @@ What's new.
 - First automated tests.
 
 ## 0.2.1
-- Family Locator icon on the Integrations page and in HACS (Home Assistant 2026.3 and newer).
+- Clan Radar icon on the Integrations page and in HACS (Home Assistant 2026.3 and newer).
 - The setup message now mentions Tailscale and links to the remote-access guide properly.
 - Automatic checks (HACS and Home Assistant hassfest) run on every change.
 

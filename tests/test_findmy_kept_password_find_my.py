@@ -11,7 +11,7 @@ import time
 
 import pytest
 
-from custom_components.family_locator import findmy as fm
+from custom_components.clan_radar import findmy as fm
 from tests.test_findmy import APPLE_PW, _setup, apple  # noqa: F401
 from tests.test_findmy_renew import Exc, Session, _connected
 
@@ -85,33 +85,33 @@ class FindMyRefusesToken:
 
 @pytest.mark.parametrize(("kept", "state"), [(True, "ok"), (False, "reauth")])
 async def test_find_my_refusing_the_token_uses_the_kept_password(hass, apple, monkeypatch, kept, state):  # noqa: F811
-    fl = await _setup(hass)
-    f = await _connected(fl)
-    fl.findmy._api["alexa"] = "token-session"
+    cr = await _setup(hass)
+    f = await _connected(cr)
+    cr.findmy._api["alexa"] = "token-session"
     side = FindMyRefusesToken(kept)
     monkeypatch.setattr(fm, "resume", side.resume)
     monkeypatch.setattr(fm, "sign_in_with_kept_password", side.sign_in_with_kept_password)
     monkeypatch.setattr(fm, "locate", side.locate(apple.point))
-    await fl.findmy._check("alexa", True)
+    await cr.findmy._check("alexa", True)
     assert f["state"] == state
     assert side.signed_in_with_password == (1 if kept else 0)
 
 
 async def test_retry_only_says_working_again_when_find_my_answers(hass, apple, monkeypatch):  # noqa: F811
-    fl = await _setup(hass)
-    f = await _connected(fl)
+    cr = await _setup(hass)
+    f = await _connected(cr)
     f["state"] = "reauth"
-    fl.findmy._api.pop("alexa", None)
+    cr.findmy._api.pop("alexa", None)
     side = FindMyRefusesToken(kept=False)
     monkeypatch.setattr(fm, "resume", side.resume)
     monkeypatch.setattr(fm, "sign_in_with_kept_password", side.sign_in_with_kept_password)
     monkeypatch.setattr(fm, "locate", side.locate(apple.point))
-    fl.findmy._next["alexa"] = 0
-    fl.findmy.tick(time.time())
+    cr.findmy._next["alexa"] = 0
+    cr.findmy.tick(time.time())
     await hass.async_block_till_done()
     assert f["state"] == "reauth"   # the token validated, but Find My still refuses it: not working again
     side.kept = True
-    fl.findmy._next["alexa"] = 0
-    fl.findmy.tick(time.time())
+    cr.findmy._next["alexa"] = 0
+    cr.findmy.tick(time.time())
     await hass.async_block_till_done()
     assert f["state"] == "ok"

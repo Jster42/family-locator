@@ -9,8 +9,8 @@ from homeassistant import config_entries, data_entry_flow
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import device_registry as dr, entity_registry as er
 
-from custom_components.family_locator.config_flow import clean_public_url
-from custom_components.family_locator.const import CONF_PUBLIC_URL, DOMAIN
+from custom_components.clan_radar.config_flow import clean_public_url
+from custom_components.clan_radar.const import CONF_PUBLIC_URL, DOMAIN
 
 
 @pytest.mark.parametrize(("raw", "want"), [
@@ -37,9 +37,9 @@ async def test_setup_asks_for_public_address(hass: HomeAssistant):
     assert r["type"] == data_entry_flow.FlowResultType.CREATE_ENTRY
     assert r["data"] == {CONF_PUBLIC_URL: "https://ha.example.com"}
     await hass.async_block_till_done()
-    fl = hass.data[DOMAIN]
-    assert fl.public_url == "https://ha.example.com"
-    assert (await fl.async_public_url("abc")).startswith("https://ha.example.com/api/webhook/")
+    cr = hass.data[DOMAIN]
+    assert cr.public_url == "https://ha.example.com"
+    assert (await cr.async_public_url("abc")).startswith("https://ha.example.com/api/webhook/")
 
 
 async def test_phones_from_app_sign_in(hass: HomeAssistant):
@@ -47,7 +47,7 @@ async def test_phones_from_app_sign_in(hass: HomeAssistant):
     from tests.test_findmy import _setup  # noqa: PLC0415
 
     await hass.config.async_update(external_url="https://family.example.com")
-    fl = await _setup(hass)
+    cr = await _setup(hass)
     user = await hass.auth.async_create_user("Pat")
     app = MockConfigEntry(domain="mobile_app", title="Pat's iPhone",
                           data={"user_id": user.id, "device_name": "Pat's iPhone", "os_name": "iOS"})
@@ -56,12 +56,12 @@ async def test_phones_from_app_sign_in(hass: HomeAssistant):
     er.async_get(hass).async_get_or_create("device_tracker", "mobile_app", "pat_trk", config_entry=app, device_id=dev.id,
                                          suggested_object_id="pats_iphone")
     hass.services.async_register("notify", "mobile_app_pat_s_iphone", lambda call: None)
-    assert fl.notify_services_for(user.id) == [{"svc": "mobile_app_pat_s_iphone", "name": "Pat's iPhone"}]
-    assert fl.notify_services_for("someone-else") == []
-    hass.states.async_set("person.pat", "home", {"user_id": user.id, "device_trackers": ["device_tracker.family_locator_pat"]})
-    sel = fl._companion_tracker({"person": "person.pat"})
+    assert cr.notify_services_for(user.id) == [{"svc": "mobile_app_pat_s_iphone", "name": "Pat's iPhone"}]
+    assert cr.notify_services_for("someone-else") == []
+    hass.states.async_set("person.pat", "home", {"user_id": user.id, "device_trackers": ["device_tracker.clan_radar_pat"]})
+    sel = cr._companion_tracker({"person": "person.pat"})
     assert sel and sel[0] == "device_tracker.pats_iphone"
-    assert fl._companion_recheck_command({"person": "person.pat"}) == "request_location_update"
+    assert cr._companion_recheck_command({"person": "person.pat"}) == "request_location_update"
 
 
 async def test_custom_public_url_wins_over_nabu_casa(hass: HomeAssistant, monkeypatch):
@@ -77,7 +77,7 @@ async def test_custom_public_url_wins_over_nabu_casa(hass: HomeAssistant, monkey
     monkeypatch.setattr(comps, "cloud", cloud, raising=False)
 
     await hass.config.async_update(external_url="https://family.example.com")
-    fl = await _setup(hass)
+    cr = await _setup(hass)
     hass.config.components.add("cloud")
     monkeypatch.setattr(cloud, "async_active_subscription", lambda hass: True, raising=False)
 
@@ -85,6 +85,6 @@ async def test_custom_public_url_wins_over_nabu_casa(hass: HomeAssistant, monkey
         return f"https://hooks.nabu.casa/{wid}"
 
     monkeypatch.setattr(cloud, "async_get_or_create_cloudhook", hook, raising=False)
-    assert (await fl.async_public_url("abc")).startswith("https://hooks.nabu.casa/")
-    hass.config_entries.async_update_entry(fl.entry, options={**fl.entry.options, CONF_PUBLIC_URL: "https://ha.mine.org"})
-    assert (await fl.async_public_url("abc")).startswith("https://ha.mine.org/api/webhook/")
+    assert (await cr.async_public_url("abc")).startswith("https://hooks.nabu.casa/")
+    hass.config_entries.async_update_entry(cr.entry, options={**cr.entry.options, CONF_PUBLIC_URL: "https://ha.mine.org"})
+    assert (await cr.async_public_url("abc")).startswith("https://ha.mine.org/api/webhook/")

@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-CARD = (Path(__file__).parent.parent / "custom_components" / "family_locator" / "frontend" / "family-locator.js").read_text(encoding="utf-8")
+CARD = (Path(__file__).parent.parent / "custom_components" / "clan_radar" / "frontend" / "clan-radar.js").read_text(encoding="utf-8")
 
 
 def _method(name: str) -> str:

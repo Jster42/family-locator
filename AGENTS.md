@@ -25,8 +25,10 @@ ChatGPT/Codex, Grok or another), so work can pass from one to the next. The owne
 
 ## What this is
 
-Called Family Locator until 0.8.11. **Never rename the internal id `family_locator`** (folder, domain, entity ids, events,
-websocket commands, storage): it would orphan every family's settings, history and phone links.
+Clan Radar had an older name until 0.8.11, and kept it as its internal id until 0.8.14. Since 0.8.14 everything is
+`clan_radar` (folder, domain, entity ids, events, actions, websocket commands, storage). `migrate.py` brings a home set
+up under the old id across when an admin adds Clan Radar; it's the only place the old id is still written, apart from
+the card reading each person's saved choices once (`OLD_ID`). **Don't rename the internal id again.**
 
 Clan Radar is a Home Assistant custom integration: private family location sharing (a Life360
 replacement) using the OwnTracks app on each phone, with Apple Find My for iPhones as an option. It has a live
@@ -35,11 +37,11 @@ on the family's own Home Assistant.
 
 ## Layout
 
-- `custom_components/family_locator/`
+- `custom_components/clan_radar/`
   - `__init__.py`: setup; `CARD_VERSION` (bump when the card changes so browsers reload it).
   - `manifest.json`: integration version.
   - `hub.py`: core logic (members, setup links, OwnTracks webhooks, live status).
-  - `websocket_api.py`: commands the card calls (`family_locator/...`).
+  - `websocket_api.py`: commands the card calls (`clan_radar/...`).
   - `access.py`: who can see what (see / history / live per login).
   - `db.py`: point storage.
   - `movement.py`: Driving / Walking / Stopped, with stop-and-go traffic staying Driving. Has a JavaScript twin
@@ -54,7 +56,7 @@ on the family's own Home Assistant.
   - `geocoder.py`: address lookups through the family's own server, when one is set.
   - `crypto.py`: OwnTracks end-to-end encryption.
   - `i18n.py`: server-side translations.
-  - `frontend/family-locator.js`: the whole map card, in one file. MapLibre is bundled next to it. At the top are
+  - `frontend/clan-radar.js`: the whole map card, in one file. MapLibre is bundled next to it. At the top are
     `NEW_VERSION`, `NEW_IN` (the "What's new" list) and `FIXED` (fixes per version).
   - `frontend/i18n/<lang>.json`: translations. The English text is the key, so changing an English string drops
     its translations (it falls back to English).
@@ -69,7 +71,7 @@ on the family's own Home Assistant.
 python -m venv venv && . venv/bin/activate
 pip install -r requirements_test.txt
 pytest -q                     # everything must pass
-node --check custom_components/family_locator/frontend/family-locator.js
+node --check custom_components/clan_radar/frontend/clan-radar.js
 ```
 
 For card changes, also open the card in a browser with demo data, click through what you changed, and check that
@@ -79,8 +81,8 @@ the console has no errors.
 
 For version X.Y.Z, in the same pull request:
 1. `manifest.json` "version", and `CARD_VERSION` in `__init__.py` if the card changed (also the comment on line 1
-   of `family-locator.js`).
-2. In `family-locator.js`: `NEW_VERSION`, add new features to the top of `NEW_IN`, and add an `[X.Y.Z, [...fixes]]`
+   of `clan-radar.js`).
+2. In `clan-radar.js`: `NEW_VERSION`, add new features to the top of `NEW_IN`, and add an `[X.Y.Z, [...fixes]]`
    entry at the top of `FIXED`.
 3. A `## X.Y.Z` section at the top of `CHANGELOG.md`, in plain language for families (not developers).
 4. README and `docs/` sections for anything users see.
@@ -92,7 +94,7 @@ of the buttons as they appear in the card.
 
 ## Current state
 
-- Latest release: **v0.8.12** (Dec 17, 2026). v0.8.5: Home Assistant app backup, own address server. v0.8.4 fixed iPhone "Location off". v0.8.1 added Find My "Keep me signed in". v0.8.0 added trip playback (#64),
+- Latest release: **v0.8.13** (Dec 17, 2026). v0.8.5: Home Assistant app backup, own address server. v0.8.4 fixed iPhone "Location off". v0.8.1 added Find My "Keep me signed in". v0.8.0 added trip playback (#64),
   editing places and alerts (#71), and each place's own address (#65).
 - **Version numbers:** stay on 0.8.x until Jonathan says otherwise.
 - **The Clan Radar web app is cancelled** (Dec 16, 2026). Don't start it unless Jonathan asks.
@@ -102,6 +104,12 @@ of the buttons as they appear in the card.
 When you stop, add a short entry at the top of this list. Say what you did, which branch or pull request it's
 on, what's unfinished, and anything the next agent must know.
 
+- 2026-12-18 (Claude): 0.8.14 on branch rename-clan-radar: the internal id is now `clan_radar` everywhere (folder,
+  domain, entity ids, events, actions, websocket commands, storage, `cr_` alert ids and notification tags, `cr` in code).
+  After updating, an admin adds Clan Radar and taps Submit on **Bring your family over** (`config_flow.async_step_bring_over`);
+  `migrate.async_bring_over` moves files, entities (renamed, history kept), devices, people's tracker links and the map's
+  alerts, then removes the old setup (`tests/test_rename.py`). The HACS default submission (hacs/default#16159) was made
+  under the old id, so it may need updating. Not tried on a real Home Assistant yet.
 - 2026-12-17 (Claude): 0.8.13 on branch v0.8.13, for the HACS review (hacs/default#16159): `_flOwners` no longer calls
   `person/update` (it only merges the view), `_flAttach` links once when someone is added and waits for the new tracker,
   `kid-toggle` no longer touches `config/auth` (`_loadAdmins` reads who is an administrator, for a notice), and zones are
@@ -109,9 +117,9 @@ on, what's unfinished, and anything the next agent must know.
 - 2026-12-17 (Claude): 0.8.12 on branch v0.8.12: the 24h / 3d / 7d buttons moved from the header to the person's page
   (`_tripsHtml`, action `hours`). `_hours` only counts for the open person (`_hoursOf`) and goes back to `_baseHours()` in
   `_openPerson`. `_placeHours` is gone, `hide_header` included. Nothing unfinished.
-- 2026-12-17 (Claude): 0.8.11 on branch v0.8.11: renamed Family Locator to Clan Radar everywhere people see it: card, setup
-  pages, notifications, translations, guides, pictures, videos and links. The internal id `family_locator` stays on purpose.
-  `async_setup_entry` renames an existing entry still titled "Family Locator", and the card treats that old title as unset.
+- 2026-12-17 (Claude): 0.8.11 on branch v0.8.11: the new name Clan Radar everywhere people see it: card, setup
+  pages, notifications, translations, guides, pictures, videos and links. The internal id stayed until 0.8.14.
+  The card treats the old title as unset (`OLD_TITLE`).
   The links use `hurrell87/clan-radar`, so the GitHub repository must be renamed before this is merged. Open pull
   requests #80 and #96 will need a rebase.
 - 2026-12-17 (Claude): 0.8.10 on branch v0.8.10: `hub.async_load` keeps every saved key (it dropped `places` and

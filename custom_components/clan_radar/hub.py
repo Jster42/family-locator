@@ -116,7 +116,7 @@ MOVE_CFG = {
 RECENT_MAX = 400  # about 20 minutes of live-mode points: enough to tell a traffic jam from a walk
 
 
-class FamilyLocator:
+class ClanRadar:
     """The running Clan Radar service."""
 
     def __init__(self, hass: HomeAssistant, entry: ConfigEntry) -> None:
@@ -243,7 +243,7 @@ class FamilyLocator:
     # ---------- where a tapped notification opens ----------
     @property
     def card_page(self) -> str | None:
-        """The dashboard page an admin last opened the card on, like /family-locator/0."""
+        """The dashboard page an admin last opened the card on, like /clan-radar/0."""
         return self.data.get("card_page")
 
     async def async_set_card_page(self, path: str) -> None:
@@ -495,7 +495,7 @@ class FamilyLocator:
                 try:
                     async with session.get(
                         url, timeout=aiohttp.ClientTimeout(total=12),
-                        headers={"User-Agent": "FamilyLocator (Home Assistant custom integration)"},
+                        headers={"User-Agent": "ClanRadar (Home Assistant custom integration)"},
                     ) as r:
                         if r.status != 200:
                             continue
@@ -1096,7 +1096,7 @@ class FamilyLocator:
 
     # ---------- driving: live events, sensors, weekly report ----------
     def _check_driving(self, mid: str, p: dict[str, Any]) -> None:
-        """Fire family_locator_driving_event for new speeding / hard braking / rapid acceleration.
+        """Fire clan_radar_driving_event for new speeding / hard braking / rapid acceleration.
 
         Runs the same detection the weekly report uses (driving.py) over the last ten minutes, so an
         alert and the report always agree. Only live points that just arrived can fire: a batch the

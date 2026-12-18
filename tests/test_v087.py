@@ -9,8 +9,8 @@ from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.setup import async_setup_component
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
-from custom_components.family_locator import stay
-from custom_components.family_locator.const import (
+from custom_components.clan_radar import stay
+from custom_components.clan_radar.const import (
     DOMAIN, SIGNAL_MEMBER_UPDATED, STATUS_LOCATION_OFF, STATUS_NO_SIGNAL, STATUS_STATIONARY,
 )
 
@@ -64,17 +64,17 @@ async def kid(hass):
     entry = MockConfigEntry(domain=DOMAIN, data={})
     entry.add_to_hass(hass)
     assert await hass.config_entries.async_setup(entry.entry_id)
-    fl = hass.data[DOMAIN]
-    fl._maybe_drive_home = lambda mid, now: None  # no road lookups over the internet
-    mid = (await fl.async_add_member("Stay Kid"))["id"]
-    await hass.async_add_executor_job(fl.db.delete_member, mid)
+    cr = hass.data[DOMAIN]
+    cr._maybe_drive_home = lambda mid, now: None  # no road lookups over the internet
+    mid = (await cr.async_add_member("Stay Kid"))["id"]
+    await hass.async_add_executor_job(cr.db.delete_member, mid)
     await hass.async_block_till_done()
-    return fl, mid, entry
+    return cr, mid, entry
 
 
-async def _point(hass, fl, mid, where, ago, mph=0.0, **kw):
+async def _point(hass, cr, mid, where, ago, mph=0.0, **kw):
     tst = int(time.time() - ago)
-    assert await fl._add_point(mid, {"lat": where[0], "lon": where[1], "acc": 10, "tst": tst, "batt": 60,
+    assert await cr._add_point(mid, {"lat": where[0], "lon": where[1], "acc": 10, "tst": tst, "batt": 60,
                                      "vel": mph / stay.KMH_TO_MPH, "conn": "o", **kw})
     await _refresh(hass, mid)
     return tst
@@ -91,74 +91,74 @@ def _sensor(hass, mid):
 
 async def test_hours_of_silence_at_school(hass, kid):
     """The phone reported at 8:00, 8:20 and then nothing: still "At School since 8:00"."""
-    fl, mid, _ = kid
-    await _point(hass, fl, mid, HOME, 6 * 3600, mph=30)
-    at = await _point(hass, fl, mid, SCHOOL, 5 * 3600)
-    await _point(hass, fl, mid, (SCHOOL[0] + 100 * M, SCHOOL[1]), 4.6 * 3600)
+    cr, mid, _ = kid
+    await _point(hass, cr, mid, HOME, 6 * 3600, mph=30)
+    at = await _point(hass, cr, mid, SCHOOL, 5 * 3600)
+    await _point(hass, cr, mid, (SCHOOL[0] + 100 * M, SCHOOL[1]), 4.6 * 3600)
     for unreachable in (False, True):
         if unreachable:
-            fl._unreachable[mid] = time.time()  # asked the phone, no answer
+            cr._unreachable[mid] = time.time()  # asked the phone, no answer
         await _refresh(hass, mid)
-        info = fl.status(mid)
+        info = cr.status(mid)
         assert (info["status"], info["quiet"], info["since"]) == (STATUS_STATIONARY, STATUS_NO_SIGNAL, at)
         s = _sensor(hass, mid)
-        assert s.state.startswith("At School since ") and fl.clock(at) in s.state
+        assert s.state.startswith("At School since ") and cr.clock(at) in s.state
         trk = hass.states.get(f"device_tracker.{DOMAIN}_{mid}")
         assert trk.attributes["status"] == STATUS_STATIONARY and trk.attributes["quiet"] == STATUS_NO_SIGNAL
-    await _point(hass, fl, mid, SCHOOL, 5)  # heard again, still there
-    assert fl.status(mid)["since"] == at and fl.clock(at) in _sensor(hass, mid).state
+    await _point(hass, cr, mid, SCHOOL, 5)  # heard again, still there
+    assert cr.status(mid)["since"] == at and cr.clock(at) in _sensor(hass, mid).state
 
 
 async def test_a_place_that_isnt_saved(hass, kid):
-    fl, mid, _ = kid
-    await _point(hass, fl, mid, HOME, 6 * 3600, mph=30)
-    at = await _point(hass, fl, mid, FRIEND, 5 * 3600)
-    assert fl.status(mid)["status"] == STATUS_STATIONARY
-    assert _sensor(hass, mid).state.startswith("Away since ") and fl.clock(at) in _sensor(hass, mid).state
-    await _point(hass, fl, mid, HOME, 1)
+    cr, mid, _ = kid
+    await _point(hass, cr, mid, HOME, 6 * 3600, mph=30)
+    at = await _point(hass, cr, mid, FRIEND, 5 * 3600)
+    assert cr.status(mid)["status"] == STATUS_STATIONARY
+    assert _sensor(hass, mid).state.startswith("Away since ") and cr.clock(at) in _sensor(hass, mid).state
+    await _point(hass, cr, mid, HOME, 1)
     assert _sensor(hass, mid).state.startswith("Home since ")
 
 
 async def test_lost_on_the_road_is_still_no_signal(hass, kid):
-    fl, mid, _ = kid
-    await _point(hass, fl, mid, FRIEND, 3600, mph=45)
-    assert fl.status(mid)["status"] == STATUS_NO_SIGNAL and _sensor(hass, mid).state == "No signal"
-    await _point(hass, fl, mid, SCHOOL, 3000, mph=45)  # driving past the school, not arriving
-    assert fl.status(mid)["status"] == STATUS_NO_SIGNAL
+    cr, mid, _ = kid
+    await _point(hass, cr, mid, FRIEND, 3600, mph=45)
+    assert cr.status(mid)["status"] == STATUS_NO_SIGNAL and _sensor(hass, mid).state == "No signal"
+    await _point(hass, cr, mid, SCHOOL, 3000, mph=45)  # driving past the school, not arriving
+    assert cr.status(mid)["status"] == STATUS_NO_SIGNAL
 
 
 async def test_location_turned_off_still_shows(hass, kid):
-    fl, mid, _ = kid
-    await _point(hass, fl, mid, SCHOOL, 3600)
-    fl.members[mid].update(device_status={"iOS": {"locationManagerAuthorizationStatus": 2}}, device_status_at=time.time())
-    assert fl.status(mid)["status"] == STATUS_LOCATION_OFF
+    cr, mid, _ = kid
+    await _point(hass, cr, mid, SCHOOL, 3600)
+    cr.members[mid].update(device_status={"iOS": {"locationManagerAuthorizationStatus": 2}}, device_status_at=time.time())
+    assert cr.status(mid)["status"] == STATUS_LOCATION_OFF
 
 
 async def test_late_points_correct_the_arrival_time(hass, kid):
-    fl, mid, _ = kid
-    await _point(hass, fl, mid, HOME, 6 * 3600)
-    late = await _point(hass, fl, mid, SCHOOL, 3600)
-    assert fl.status(mid)["since"] == late
-    at = await _point(hass, fl, mid, SCHOOL, 5 * 3600)  # held back until there was signal
-    await fl.async_housekeeping()
-    assert fl.status(mid)["since"] == at
+    cr, mid, _ = kid
+    await _point(hass, cr, mid, HOME, 6 * 3600)
+    late = await _point(hass, cr, mid, SCHOOL, 3600)
+    assert cr.status(mid)["since"] == late
+    at = await _point(hass, cr, mid, SCHOOL, 5 * 3600)  # held back until there was signal
+    await cr.async_housekeeping()
+    assert cr.status(mid)["since"] == at
 
 
 async def test_a_restart_keeps_it(hass, kid):
-    fl, mid, entry = kid
-    at = await _point(hass, fl, mid, SCHOOL, 5 * 3600)
-    await _point(hass, fl, mid, SCHOOL, 60)
+    cr, mid, entry = kid
+    at = await _point(hass, cr, mid, SCHOOL, 5 * 3600)
+    await _point(hass, cr, mid, SCHOOL, 60)
     assert await hass.config_entries.async_reload(entry.entry_id)
     await hass.async_block_till_done()
-    assert hass.data[DOMAIN].status(mid)["since"] == at and fl.clock(at) in _sensor(hass, mid).state
+    assert hass.data[DOMAIN].status(mid)["since"] == at and cr.clock(at) in _sensor(hass, mid).state
 
 
 async def test_a_new_saved_place_counts_from_when_they_arrived(hass, kid):
-    fl, mid, _ = kid
-    at = await _point(hass, fl, mid, FRIEND, 5 * 3600)
-    await _point(hass, fl, mid, (FRIEND[0] + 100 * M, FRIEND[1]), 60)
+    cr, mid, _ = kid
+    at = await _point(hass, cr, mid, FRIEND, 5 * 3600)
+    await _point(hass, cr, mid, (FRIEND[0] + 100 * M, FRIEND[1]), 60)
     hass.states.async_set("zone.friend", "0", {"latitude": FRIEND[0], "longitude": FRIEND[1], "radius": 200, "friendly_name": "Leo's"})
     hass.data["zone_entity_ids"].append("zone.friend")
-    await fl.async_housekeeping()
+    await cr.async_housekeeping()
     await hass.async_block_till_done()
-    assert _sensor(hass, mid).state.startswith("At Leo's since ") and fl.status(mid)["since"] == at
+    assert _sensor(hass, mid).state.startswith("At Leo's since ") and cr.status(mid)["since"] == at

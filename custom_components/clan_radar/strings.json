@@ -11,6 +11,10 @@
         "data": {
           "public_url": "Public address (starts with https)"
         }
+      },
+      "bring_over": {
+        "title": "Bring your family over",
+        "description": "Clan Radar found your family from before the update.\n\nSubmit to move everything into Clan Radar: people and their phones and phone links, location history, Find My sign-ins, places, settings and the alerts made on the map. Nobody has to set up their phone again.\n\nEntities are renamed from the old names to clan_radar_… and keep their history. If you made your own automations or dashboards with the old entity names, update them afterwards."
       }
     },
     "abort": {
@@ -47,7 +51,7 @@
       "fields": {
         "member": {
           "name": "Member",
-          "description": "The person's Clan Radar tracker (device_tracker.family_locator_…). Their member id on its own also works."
+          "description": "The person's Clan Radar tracker (device_tracker.clan_radar_…). Their member id on its own also works."
         },
         "minutes": {
           "name": "Minutes",
@@ -61,7 +65,7 @@
       "fields": {
         "member": {
           "name": "Member",
-          "description": "The person's Clan Radar tracker (device_tracker.family_locator_…). Their member id on its own also works."
+          "description": "The person's Clan Radar tracker (device_tracker.clan_radar_…). Their member id on its own also works."
         }
       }
     }

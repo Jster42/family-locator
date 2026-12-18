@@ -36,45 +36,45 @@ def _not_allowed(connection, msg) -> None:
     connection.send_error(msg["id"], websocket_api.ERR_UNAUTHORIZED, "Your login isn't allowed to do that")
 
 
-@websocket_api.websocket_command({vol.Required("type"): "family_locator/members", vol.Optional("page"): str})
+@websocket_api.websocket_command({vol.Required("type"): "clan_radar/members", vol.Optional("page"): str})
 @callback
 def ws_members(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
-    fl = _fl(hass)
-    if fl is None:
+    cr = _fl(hass)
+    if cr is None:
         return _not_ready(connection, msg)
     user = connection.user
     if msg.get("page") and user and user.is_admin:
         # Where the card is, so a tapped notification (crash alert, Find My, OwnTracks stopped) opens it.
-        hass.async_create_task(fl.async_set_card_page(msg["page"]))
+        hass.async_create_task(cr.async_set_card_page(msg["page"]))
     connection.send_result(msg["id"], {
-        "members": [fl.member_info(mid) for mid in fl.members if access.can_see(fl, user, mid)],
+        "members": [cr.member_info(mid) for mid in cr.members if access.can_see(cr, user, mid)],
         "now": int(time.time()),
         "admin": bool(user and user.is_admin),
-        "me": access.perms_for(fl, user),
-        "hidden": sorted(fl.data.get("hidden", [])),
-        "things": fl.data.get("things", []),
-        "places": fl.data.get("places", {}),
-        "settings": {"speeding_mph": round(fl.speeding_mph)},
-        "own_geocoder": bool(fl.geocoder_url),  # the address itself stays here: it can hold a key
-        "my_phones": fl.notify_services_for(connection.user.id if connection.user else None),
+        "me": access.perms_for(cr, user),
+        "hidden": sorted(cr.data.get("hidden", [])),
+        "things": cr.data.get("things", []),
+        "places": cr.data.get("places", {}),
+        "settings": {"speeding_mph": round(cr.speeding_mph)},
+        "own_geocoder": bool(cr.geocoder_url),  # the address itself stays here: it can hold a key
+        "my_phones": cr.notify_services_for(connection.user.id if connection.user else None),
     })
 
 
 @websocket_api.websocket_command({
-    vol.Required("type"): "family_locator/track",
+    vol.Required("type"): "clan_radar/track",
     vol.Required("member"): str,
     vol.Required("start"): vol.Coerce(int),
     vol.Optional("end"): vol.Coerce(int),
 })
 @websocket_api.async_response
 async def ws_track(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
-    fl = _fl(hass)
-    if fl is None or msg["member"] not in fl.members:
+    cr = _fl(hass)
+    if cr is None or msg["member"] not in cr.members:
         return connection.send_error(msg["id"], "not_found", "Unknown member")
-    if not access.can_history(fl, connection.user, msg["member"]):
+    if not access.can_history(cr, connection.user, msg["member"]):
         return _not_allowed(connection, msg)
     end = msg.get("end") or int(time.time()) + 60
-    rows = await hass.async_add_executor_job(fl.db.track, msg["member"], msg["start"], end, TRACK_PAGE + 1)
+    rows = await hass.async_add_executor_job(cr.db.track, msg["member"], msg["start"], end, TRACK_PAGE + 1)
     more = len(rows) > TRACK_PAGE
     rows = rows[:TRACK_PAGE]
     connection.send_result(msg["id"], {
@@ -87,7 +87,7 @@ async def ws_track(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None
 
 
 @websocket_api.websocket_command({
-    vol.Required("type"): "family_locator/geocode",
+    vol.Required("type"): "clan_radar/geocode",
     vol.Optional("lat"): vol.All(vol.Coerce(float), vol.Range(-90, 90)),
     vol.Optional("lon"): vol.All(vol.Coerce(float), vol.Range(-180, 180)),
     vol.Optional("q"): vol.All(str, vol.Length(min=1, max=200)),
@@ -95,10 +95,10 @@ async def ws_track(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None
 @websocket_api.async_response
 async def ws_geocode(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
     """An address lookup through the family's own server, when an admin set one (geocoder.py)."""
-    fl = _fl(hass)
-    if fl is None:
+    cr = _fl(hass)
+    if cr is None:
         return _not_ready(connection, msg)
-    if not (base := fl.geocoder_url):
+    if not (base := cr.geocoder_url):
         return connection.send_error(msg["id"], "not_set", "No address server is set")
     if "q" not in msg and not ("lat" in msg and "lon" in msg):
         return connection.send_error(msg["id"], websocket_api.ERR_INVALID_FORMAT, "Send lat and lon, or q")
@@ -112,11 +112,11 @@ async def ws_geocode(hass: HomeAssistant, connection, msg: dict[str, Any]) -> No
     connection.send_result(msg["id"], {"result": result})
 
 
-TRACK_PAGE = 20000  # points per page of family_locator/track
+TRACK_PAGE = 20000  # points per page of clan_radar/track
 
 
 @websocket_api.websocket_command({
-    vol.Required("type"): "family_locator/driving_report",
+    vol.Required("type"): "clan_radar/driving_report",
     vol.Required("member"): str,
     vol.Optional("weeks", default=4): vol.All(vol.Coerce(int), vol.Range(1, 12)),
 })
@@ -126,16 +126,16 @@ async def ws_driving(hass: HomeAssistant, connection, msg: dict[str, Any]) -> No
 
     Built from location history, so it follows the same permission as the trip history.
     """
-    fl = _fl(hass)
-    if fl is None or msg["member"] not in fl.members:
+    cr = _fl(hass)
+    if cr is None or msg["member"] not in cr.members:
         return connection.send_error(msg["id"], "not_found", "Unknown member")
-    if not access.can_history(fl, connection.user, msg["member"]):
+    if not access.can_history(cr, connection.user, msg["member"]):
         return _not_allowed(connection, msg)
-    connection.send_result(msg["id"], await fl.async_driving_report(msg["member"], msg["weeks"]))
+    connection.send_result(msg["id"], await cr.async_driving_report(msg["member"], msg["weeks"]))
 
 
 @websocket_api.websocket_command({
-    vol.Required("type"): "family_locator/add",
+    vol.Required("type"): "clan_radar/add",
     vol.Required("name"): vol.All(str, vol.Length(min=1, max=60)),
     vol.Optional("kid", default=False): bool,
     vol.Optional("person"): vol.Any(str, None),
@@ -146,33 +146,33 @@ async def ws_driving(hass: HomeAssistant, connection, msg: dict[str, Any]) -> No
 @websocket_api.require_admin
 @websocket_api.async_response
 async def ws_add(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
-    fl = _fl(hass)
-    if fl is None:
+    cr = _fl(hass)
+    if cr is None:
         return _not_ready(connection, msg)
     src = msg["source"]
-    m = await fl.async_add_member(msg["name"], msg["kid"], msg.get("person"))
+    m = await cr.async_add_member(msg["name"], msg["kid"], msg.get("person"))
     if src == SOURCE_OWNTRACKS:
-        inv = await fl.async_create_invite(m["id"], msg["hours"], findmy_backup=msg["findmy_backup"])
-        return connection.send_result(msg["id"], {"member": fl.member_info(m["id"]), "invite": inv})
+        inv = await cr.async_create_invite(m["id"], msg["hours"], findmy_backup=msg["findmy_backup"])
+        return connection.send_result(msg["id"], {"member": cr.member_info(m["id"]), "invite": inv})
     if src == SOURCE_FINDMY:
         # Find My only: their setup link is just the Apple sign-in, done by them.
-        link = await fl.findmy.async_create_link(m["id"], "only", msg["hours"])
-        await fl.async_set_source(m["id"], SOURCE_FINDMY)
-        return connection.send_result(msg["id"], {"member": fl.member_info(m["id"]), "invite": link})
+        link = await cr.findmy.async_create_link(m["id"], "only", msg["hours"])
+        await cr.async_set_source(m["id"], SOURCE_FINDMY)
+        return connection.send_result(msg["id"], {"member": cr.member_info(m["id"]), "invite": link})
     # Located by a tracker Home Assistant already has: no OwnTracks setup link.
-    cand = {c["id"]: c for c in fl.source_candidates(m["id"])}
+    cand = {c["id"]: c for c in cr.source_candidates(m["id"])}
     if src not in cand or cand[src].get("in_use_by"):
-        await fl.async_remove_member(m["id"])
+        await cr.async_remove_member(m["id"])
         return connection.send_error(
             msg["id"], "bad_source",
             "That tracker isn't one of this person's, or it already locates someone else",
         )
-    await fl.async_set_source(m["id"], src)
-    connection.send_result(msg["id"], {"member": fl.member_info(m["id"]), "invite": None})
+    await cr.async_set_source(m["id"], src)
+    connection.send_result(msg["id"], {"member": cr.member_info(m["id"]), "invite": None})
 
 
 @websocket_api.websocket_command({
-    vol.Required("type"): "family_locator/update",
+    vol.Required("type"): "clan_radar/update",
     vol.Required("member"): str,
     vol.Optional("name"): str,
     vol.Optional("kid"): bool,
@@ -181,81 +181,81 @@ async def ws_add(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
 @websocket_api.require_admin
 @websocket_api.async_response
 async def ws_update(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
-    fl = _fl(hass)
-    if fl is None or msg["member"] not in fl.members:
+    cr = _fl(hass)
+    if cr is None or msg["member"] not in cr.members:
         return connection.send_error(msg["id"], "not_found", "Unknown member")
-    await fl.async_update_member(msg["member"], name=msg.get("name"), kid=msg.get("kid"), person=msg.get("person"))
-    connection.send_result(msg["id"], fl.member_info(msg["member"]))
+    await cr.async_update_member(msg["member"], name=msg.get("name"), kid=msg.get("kid"), person=msg.get("person"))
+    connection.send_result(msg["id"], cr.member_info(msg["member"]))
 
 
 @websocket_api.websocket_command({
-    vol.Required("type"): "family_locator/remove",
+    vol.Required("type"): "clan_radar/remove",
     vol.Required("member"): str,
     vol.Optional("delete_history", default=True): bool,
 })
 @websocket_api.require_admin
 @websocket_api.async_response
 async def ws_remove(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
-    fl = _fl(hass)
-    if fl is None or msg["member"] not in fl.members:
+    cr = _fl(hass)
+    if cr is None or msg["member"] not in cr.members:
         return connection.send_error(msg["id"], "not_found", "Unknown member")
-    await fl.async_remove_member(msg["member"], msg["delete_history"])
+    await cr.async_remove_member(msg["member"], msg["delete_history"])
     connection.send_result(msg["id"], {"removed": msg["member"]})
 
 
 @websocket_api.websocket_command({
-    vol.Required("type"): "family_locator/invite",
+    vol.Required("type"): "clan_radar/invite",
     vol.Required("member"): str,
     vol.Optional("hours", default=INVITE_HOURS): vol.All(vol.Coerce(int), vol.Range(1, 168)),
 })
 @websocket_api.require_admin
 @websocket_api.async_response
 async def ws_invite(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
-    fl = _fl(hass)
-    if fl is None or msg["member"] not in fl.members:
+    cr = _fl(hass)
+    if cr is None or msg["member"] not in cr.members:
         return connection.send_error(msg["id"], "not_found", "Unknown member")
-    connection.send_result(msg["id"], await fl.async_create_invite(msg["member"], msg["hours"]))
+    connection.send_result(msg["id"], await cr.async_create_invite(msg["member"], msg["hours"]))
 
 
-@websocket_api.websocket_command({vol.Required("type"): "family_locator/revoke", vol.Required("member"): str})
+@websocket_api.websocket_command({vol.Required("type"): "clan_radar/revoke", vol.Required("member"): str})
 @websocket_api.require_admin
 @websocket_api.async_response
 async def ws_revoke(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
-    fl = _fl(hass)
-    if fl is None or msg["member"] not in fl.members:
+    cr = _fl(hass)
+    if cr is None or msg["member"] not in cr.members:
         return connection.send_error(msg["id"], "not_found", "Unknown member")
-    await fl.async_revoke_invites(msg["member"])
+    await cr.async_revoke_invites(msg["member"])
     connection.send_result(msg["id"], {"revoked": msg["member"]})
 
 
 @websocket_api.websocket_command({
-    vol.Required("type"): "family_locator/watch",
+    vol.Required("type"): "clan_radar/watch",
     vol.Required("member"): str,
     vol.Optional("minutes", default=WATCH_DEFAULT_MINUTES): vol.All(vol.Coerce(int), vol.Range(1, 240)),
 })
 @callback
 def ws_watch(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
-    fl = _fl(hass)
-    if fl is None or msg["member"] not in fl.members:
+    cr = _fl(hass)
+    if cr is None or msg["member"] not in cr.members:
         return connection.send_error(msg["id"], "not_found", "Unknown member")
-    if not access.can_watch(fl, connection.user, msg["member"]):
+    if not access.can_watch(cr, connection.user, msg["member"]):
         return _not_allowed(connection, msg)
-    fl.watch(msg["member"], msg["minutes"])
-    connection.send_result(msg["id"], fl.member_info(msg["member"]))
+    cr.watch(msg["member"], msg["minutes"])
+    connection.send_result(msg["id"], cr.member_info(msg["member"]))
 
 
-@websocket_api.websocket_command({vol.Required("type"): "family_locator/access/list"})
+@websocket_api.websocket_command({vol.Required("type"): "clan_radar/access/list"})
 @websocket_api.require_admin
 @websocket_api.async_response
 async def ws_access_list(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
-    fl = _fl(hass)
-    if fl is None:
+    cr = _fl(hass)
+    if cr is None:
         return _not_ready(connection, msg)
-    connection.send_result(msg["id"], {"logins": await access.async_list_logins(fl)})
+    connection.send_result(msg["id"], {"logins": await access.async_list_logins(cr)})
 
 
 @websocket_api.websocket_command({
-    vol.Required("type"): "family_locator/access/set",
+    vol.Required("type"): "clan_radar/access/set",
     vol.Required("user_id"): str,
     vol.Required("see"): vol.Any("all", [str]),
     vol.Required("history"): vol.In(access.HISTORY_CHOICES),
@@ -264,20 +264,20 @@ async def ws_access_list(hass: HomeAssistant, connection, msg: dict[str, Any]) -
 @websocket_api.require_admin
 @websocket_api.async_response
 async def ws_access_set(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
-    fl = _fl(hass)
-    if fl is None:
+    cr = _fl(hass)
+    if cr is None:
         return _not_ready(connection, msg)
     user = await hass.auth.async_get_user(msg["user_id"])
     if user is None or user.system_generated:
         return connection.send_error(msg["id"], "not_found", "Unknown login")
     perms = access.clean({"see": msg["see"], "history": msg["history"], "live": msg["live"]})
-    fl.data.setdefault("access", {})[user.id] = perms
-    await fl.async_save()
+    cr.data.setdefault("access", {})[user.id] = perms
+    await cr.async_save()
     connection.send_result(msg["id"], {"user_id": user.id, "perms": perms})
 
 
 @websocket_api.websocket_command({
-    vol.Required("type"): "family_locator/hidden/set",
+    vol.Required("type"): "clan_radar/hidden/set",
     vol.Required("entity_id"): vol.Match(r"^(person|device_tracker)\.[a-z0-9_]+$"),
     vol.Required("hidden"): bool,
 })
@@ -285,24 +285,24 @@ async def ws_access_set(hass: HomeAssistant, connection, msg: dict[str, Any]) ->
 @websocket_api.async_response
 async def ws_hidden_set(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
     """Hide someone from the map for everyone (service logins like mqtt, old people)."""
-    fl = _fl(hass)
-    if fl is None:
+    cr = _fl(hass)
+    if cr is None:
         return _not_ready(connection, msg)
-    hidden = set(fl.data.get("hidden", []))
+    hidden = set(cr.data.get("hidden", []))
     if msg["hidden"]:
         hidden.add(msg["entity_id"])
     else:
         hidden.discard(msg["entity_id"])
-    fl.data["hidden"] = sorted(hidden)
-    await fl.async_save()
-    connection.send_result(msg["id"], {"hidden": fl.data["hidden"]})
+    cr.data["hidden"] = sorted(hidden)
+    await cr.async_save()
+    connection.send_result(msg["id"], {"hidden": cr.data["hidden"]})
 
 
 THING_KINDS = ("car", "keys", "bag", "pet", "bike", "tag")
 
 
 @websocket_api.websocket_command({
-    vol.Required("type"): "family_locator/things/set",
+    vol.Required("type"): "clan_radar/things/set",
     vol.Required("things"): [vol.Schema({
         vol.Required("entity_id"): vol.Match(r"^device_tracker\.[a-z0-9_]+$"),
         vol.Required("name"): vol.All(str, vol.Length(min=1, max=40)),
@@ -313,8 +313,8 @@ THING_KINDS = ("car", "keys", "bag", "pet", "bike", "tag")
 @websocket_api.async_response
 async def ws_things_set(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
     """Tags and trackers on the family map: a Tile on the keys, an AirTag in a bag, the car (#15, #25)."""
-    fl = _fl(hass)
-    if fl is None:
+    cr = _fl(hass)
+    if cr is None:
         return _not_ready(connection, msg)
     seen, out = set(), []
     for t in msg["things"]:
@@ -322,82 +322,82 @@ async def ws_things_set(hass: HomeAssistant, connection, msg: dict[str, Any]) ->
             continue
         seen.add(t["entity_id"])
         out.append({"entity_id": t["entity_id"], "name": t["name"].strip(), "kind": t.get("kind", "tag")})
-    fl.data["things"] = out
-    await fl.async_save()
+    cr.data["things"] = out
+    await cr.async_save()
     connection.send_result(msg["id"], {"things": out})
 
 
 # Per-person location source. Idea from Family Map by woody4165 (github.com/VicB3C/family-map).
-@websocket_api.websocket_command({vol.Required("type"): "family_locator/sources", vol.Required("member"): str})
+@websocket_api.websocket_command({vol.Required("type"): "clan_radar/sources", vol.Required("member"): str})
 @websocket_api.require_admin
 @callback
 def ws_sources(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
-    fl = _fl(hass)
-    if fl is None:
+    cr = _fl(hass)
+    if cr is None:
         return _not_ready(connection, msg)
-    if msg["member"] not in fl.members:
+    if msg["member"] not in cr.members:
         return connection.send_error(msg["id"], "not_found", "Unknown member")
-    m = fl.members[msg["member"]]
+    m = cr.members[msg["member"]]
     connection.send_result(msg["id"], {
-        "current": fl.source_of(m), "person": m.get("person"), "sources": fl.source_candidates(msg["member"]),
-        "app_backup": m.get("app_backup"), "app_backup_active": msg["member"] in fl._app_active,
+        "current": cr.source_of(m), "person": m.get("person"), "sources": cr.source_candidates(msg["member"]),
+        "app_backup": m.get("app_backup"), "app_backup_active": msg["member"] in cr._app_active,
     })
 
 
 # The Home Assistant app on their phone as OwnTracks' backup: fills in, and switches its GPS on, when OwnTracks goes quiet.
 @websocket_api.websocket_command({
-    vol.Required("type"): "family_locator/set_app_backup",
+    vol.Required("type"): "clan_radar/set_app_backup",
     vol.Required("member"): str,
     vol.Optional("tracker"): vol.Any(None, str),
 })
 @websocket_api.require_admin
 @websocket_api.async_response
 async def ws_set_app_backup(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
-    fl = _fl(hass)
-    if fl is None:
+    cr = _fl(hass)
+    if cr is None:
         return _not_ready(connection, msg)
     mid, trk = msg["member"], msg.get("tracker")
-    if mid not in fl.members:
+    if mid not in cr.members:
         return connection.send_error(msg["id"], "not_found", "Unknown member")
     if trk:
-        if not fl.is_owntracks(fl.members[mid]):
+        if not cr.is_owntracks(cr.members[mid]):
             return connection.send_error(msg["id"], "not_owntracks", "A backup is only for people located by OwnTracks")
-        if trk not in {c["id"] for c in fl.app_backup_candidates(mid)}:
+        if trk not in {c["id"] for c in cr.app_backup_candidates(mid)}:
             return connection.send_error(msg["id"], "bad_tracker", "That isn't this person's Home Assistant app")
-    await fl.async_set_app_backup(mid, trk)
-    connection.send_result(msg["id"], fl.member_info(mid))
+    await cr.async_set_app_backup(mid, trk)
+    connection.send_result(msg["id"], cr.member_info(mid))
 
 
 @websocket_api.websocket_command({
-    vol.Required("type"): "family_locator/set_source",
+    vol.Required("type"): "clan_radar/set_source",
     vol.Required("member"): str,
     vol.Required("source"): str,
 })
 @websocket_api.require_admin
 @websocket_api.async_response
 async def ws_set_source(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
-    fl = _fl(hass)
-    if fl is None:
+    cr = _fl(hass)
+    if cr is None:
         return _not_ready(connection, msg)
     mid, src = msg["member"], msg["source"]
-    if mid not in fl.members:
+    if mid not in cr.members:
         return connection.send_error(msg["id"], "not_found", "Unknown member")
     if src == SOURCE_FINDMY:
-        if not (fl.members[mid].get("findmy") or {}).get("state") == "ok":
+        if not (cr.members[mid].get("findmy") or {}).get("state") == "ok":
             return connection.send_error(msg["id"], "findmy_not_set_up", "Send them a Find My setup link first")
     elif src != SOURCE_OWNTRACKS:
-        cand = {c["id"]: c for c in fl.source_candidates(mid)}
+        cand = {c["id"]: c for c in cr.source_candidates(mid)}
         if src not in cand:
             return connection.send_error(msg["id"], "bad_source", "That tracker isn't one of this person's trackers")
         if cand[src].get("in_use_by"):
             return connection.send_error(msg["id"], "source_in_use", "That tracker already locates someone else")
-    await fl.async_set_source(mid, src)
-    connection.send_result(msg["id"], fl.member_info(mid))
+    await cr.async_set_source(mid, src)
+    connection.send_result(msg["id"], cr.member_info(mid))
 
 
 # Find My for iPhones: the person signs in to Apple themselves, on their own setup link.
 @websocket_api.websocket_command({
-    vol.Required("type"): "family_locator/findmy_link",
+    vol.Required("type"): "clan_radar/findmy_link",
     vol.Required("member"): str,
     vol.Optional("mode", default="backup"): vol.In(["backup", "only"]),
     vol.Optional("hours", default=INVITE_HOURS): vol.All(vol.Coerce(int), vol.Range(1, 168)),
@@ -405,29 +405,29 @@ async def ws_set_source(hass: HomeAssistant, connection, msg: dict[str, Any]) ->
 @websocket_api.require_admin
 @websocket_api.async_response
 async def ws_findmy_link(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
-    fl = _fl(hass)
-    if fl is None:
+    cr = _fl(hass)
+    if cr is None:
         return _not_ready(connection, msg)
-    if msg["member"] not in fl.members:
+    if msg["member"] not in cr.members:
         return connection.send_error(msg["id"], "not_found", "Unknown member")
-    connection.send_result(msg["id"], await fl.findmy.async_create_link(msg["member"], msg["mode"], msg["hours"]))
+    connection.send_result(msg["id"], await cr.findmy.async_create_link(msg["member"], msg["mode"], msg["hours"]))
 
 
-@websocket_api.websocket_command({vol.Required("type"): "family_locator/findmy_stop", vol.Required("member"): str})
+@websocket_api.websocket_command({vol.Required("type"): "clan_radar/findmy_stop", vol.Required("member"): str})
 @websocket_api.require_admin
 @websocket_api.async_response
 async def ws_findmy_stop(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
-    fl = _fl(hass)
-    if fl is None:
+    cr = _fl(hass)
+    if cr is None:
         return _not_ready(connection, msg)
-    if msg["member"] not in fl.members:
+    if msg["member"] not in cr.members:
         return connection.send_error(msg["id"], "not_found", "Unknown member")
-    await fl.findmy.async_stop(msg["member"])
-    connection.send_result(msg["id"], fl.member_info(msg["member"]))
+    await cr.findmy.async_stop(msg["member"])
+    connection.send_result(msg["id"], cr.member_info(msg["member"]))
 
 
 @websocket_api.websocket_command({
-    vol.Required("type"): "family_locator/settings/set",
+    vol.Required("type"): "clan_radar/settings/set",
     vol.Required("speeding_mph"): vol.All(vol.Coerce(int), vol.Range(min=30, max=120)),
 })
 @websocket_api.require_admin
@@ -435,18 +435,18 @@ async def ws_findmy_stop(hass: HomeAssistant, connection, msg: dict[str, Any]) -
 async def ws_settings_set(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
     """Family-wide settings an admin can change from the card. The speeding speed is read live by the
     driving report and the driving alerts, so it takes effect without restarting the integration."""
-    fl = _fl(hass)
-    if fl is None:
+    cr = _fl(hass)
+    if cr is None:
         return _not_ready(connection, msg)
-    opts = {**fl.entry.options, CONF_SPEEDING_MPH: msg["speeding_mph"]}
-    if opts != dict(fl.entry.options):
-        fl.skip_reload = True
-        hass.config_entries.async_update_entry(fl.entry, options=opts)
-    connection.send_result(msg["id"], {"speeding_mph": round(fl.speeding_mph)})
+    opts = {**cr.entry.options, CONF_SPEEDING_MPH: msg["speeding_mph"]}
+    if opts != dict(cr.entry.options):
+        cr.skip_reload = True
+        hass.config_entries.async_update_entry(cr.entry, options=opts)
+    connection.send_result(msg["id"], {"speeding_mph": round(cr.speeding_mph)})
 
 
 @websocket_api.websocket_command({
-    vol.Required("type"): "family_locator/places/set",
+    vol.Required("type"): "clan_radar/places/set",
     vol.Required("zone"): vol.Match(r"^zone\.[a-z0-9_]+$"),
     vol.Optional("address", default=""): vol.All(str, vol.Length(max=200)),
 })
@@ -455,15 +455,15 @@ async def ws_settings_set(hass: HomeAssistant, connection, msg: dict[str, Any]) 
 async def ws_places_set(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
     """A saved place's own street address, shown instead of the looked-up one while someone is there (#65).
     An empty address goes back to the looked-up one."""
-    fl = _fl(hass)
-    if fl is None:
+    cr = _fl(hass)
+    if cr is None:
         return _not_ready(connection, msg)
-    places = dict(fl.data.get("places", {}))
+    places = dict(cr.data.get("places", {}))
     addr = " ".join(msg["address"].split())
     if addr:
         places[msg["zone"]] = {**places.get(msg["zone"], {}), "address": addr}
     else:
         places.pop(msg["zone"], None)
-    fl.data["places"] = places
-    await fl.async_save()
+    cr.data["places"] = places
+    await cr.async_save()
     connection.send_result(msg["id"], {"places": places})

@@ -9,16 +9,16 @@ from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from .const import DOMAIN, SIGNAL_MEMBER_ADDED, SIGNAL_MEMBER_UPDATED
-from .hub import FamilyLocator, member_device_info
+from .hub import ClanRadar, member_device_info
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, async_add_entities: AddEntitiesCallback) -> None:
-    fl: FamilyLocator = entry.runtime_data
-    async_add_entities(MemberDriving(fl, mid) for mid in fl.members)
+    cr: ClanRadar = entry.runtime_data
+    async_add_entities(MemberDriving(cr, mid) for mid in cr.members)
 
     @callback
     def _added(mid: str) -> None:
-        async_add_entities([MemberDriving(fl, mid)])
+        async_add_entities([MemberDriving(cr, mid)])
 
     entry.async_on_unload(async_dispatcher_connect(hass, SIGNAL_MEMBER_ADDED, _added))
 
@@ -32,12 +32,12 @@ class MemberDriving(BinarySensorEntity):
     _attr_device_class = BinarySensorDeviceClass.MOVING
     _attr_icon = "mdi:car"
 
-    def __init__(self, fl: FamilyLocator, mid: str) -> None:
-        self._fl = fl
+    def __init__(self, cr: ClanRadar, mid: str) -> None:
+        self._fl = cr
         self._mid = mid
         self._attr_unique_id = f"{DOMAIN}_{mid}_driving"
         self.entity_id = f"binary_sensor.{DOMAIN}_{mid}_driving"
-        self._attr_device_info = member_device_info(fl.members[mid])
+        self._attr_device_info = member_device_info(cr.members[mid])
 
     @property
     def available(self) -> bool:

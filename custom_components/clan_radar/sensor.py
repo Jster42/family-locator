@@ -26,17 +26,17 @@ from .const import (
     STATUS_PHONE_DEAD,
     STATUS_WAITING,
 )
-from .hub import FamilyLocator, member_device_info
+from .hub import ClanRadar, member_device_info
 from .i18n import tr
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, async_add_entities: AddEntitiesCallback) -> None:
-    fl: FamilyLocator = entry.runtime_data
-    async_add_entities([e for mid in fl.members for e in _entities(fl, mid)])
+    cr: ClanRadar = entry.runtime_data
+    async_add_entities([e for mid in cr.members for e in _entities(cr, mid)])
 
     @callback
     def _added(mid: str) -> None:
-        async_add_entities(_entities(fl, mid))
+        async_add_entities(_entities(cr, mid))
 
     entry.async_on_unload(async_dispatcher_connect(hass, SIGNAL_MEMBER_ADDED, _added))
 
@@ -49,12 +49,12 @@ class MemberBattery(SensorEntity):
     _attr_state_class = SensorStateClass.MEASUREMENT
     _attr_native_unit_of_measurement = PERCENTAGE
 
-    def __init__(self, fl: FamilyLocator, mid: str) -> None:
-        self._fl = fl
+    def __init__(self, cr: ClanRadar, mid: str) -> None:
+        self._fl = cr
         self._mid = mid
         self._attr_unique_id = f"{DOMAIN}_{mid}_battery"
         self.entity_id = f"sensor.{DOMAIN}_{mid}_battery_level"
-        self._attr_device_info = member_device_info(fl.members[mid])
+        self._attr_device_info = member_device_info(cr.members[mid])
 
     @property
     def available(self) -> bool:
@@ -105,12 +105,12 @@ class MemberStatus(SensorEntity, RestoreEntity):
     _attr_has_entity_name = True
     _attr_name = "Status"
 
-    def __init__(self, fl: FamilyLocator, mid: str) -> None:
-        self._fl = fl
+    def __init__(self, cr: ClanRadar, mid: str) -> None:
+        self._fl = cr
         self._mid = mid
         self._attr_unique_id = f"{DOMAIN}_{mid}_status"
         self.entity_id = f"sensor.{DOMAIN}_{mid}_status"
-        self._attr_device_info = member_device_info(fl.members[mid])
+        self._attr_device_info = member_device_info(cr.members[mid])
         self._label: str | None = None
         self._since: float | None = None
 
@@ -210,14 +210,14 @@ class MemberStatus(SensorEntity, RestoreEntity):
         self.async_write_ha_state()
 
 
-def _entities(fl: FamilyLocator, mid: str) -> list[SensorEntity]:
+def _entities(cr: ClanRadar, mid: str) -> list[SensorEntity]:
     return [
-        MemberBattery(fl, mid),
-        MemberStatus(fl, mid),
-        MemberSpeed(fl, mid),
-        WeekStat(fl, mid, "drives", "Drives this week", None, "mdi:steering"),
-        WeekStat(fl, mid, "miles", "Miles driven this week", UnitOfLength.MILES, "mdi:map-marker-distance"),
-        WeekStat(fl, mid, "speeding", "Speeding this week", None, "mdi:speedometer-medium"),
+        MemberBattery(cr, mid),
+        MemberStatus(cr, mid),
+        MemberSpeed(cr, mid),
+        WeekStat(cr, mid, "drives", "Drives this week", None, "mdi:steering"),
+        WeekStat(cr, mid, "miles", "Miles driven this week", UnitOfLength.MILES, "mdi:map-marker-distance"),
+        WeekStat(cr, mid, "speeding", "Speeding this week", None, "mdi:speedometer-medium"),
     ]
 
 
@@ -225,12 +225,12 @@ class _MemberSensor(SensorEntity):
     _attr_should_poll = False
     _attr_has_entity_name = True
 
-    def __init__(self, fl: FamilyLocator, mid: str, key: str) -> None:
-        self._fl = fl
+    def __init__(self, cr: ClanRadar, mid: str, key: str) -> None:
+        self._fl = cr
         self._mid = mid
         self._attr_unique_id = f"{DOMAIN}_{mid}_{key}"
         self.entity_id = f"sensor.{DOMAIN}_{mid}_{key}"
-        self._attr_device_info = member_device_info(fl.members[mid])
+        self._attr_device_info = member_device_info(cr.members[mid])
 
     @property
     def available(self) -> bool:
@@ -258,8 +258,8 @@ class MemberSpeed(_MemberSensor):
     _attr_native_unit_of_measurement = UnitOfSpeed.MILES_PER_HOUR
     _attr_suggested_display_precision = 0
 
-    def __init__(self, fl: FamilyLocator, mid: str) -> None:
-        super().__init__(fl, mid, "speed")
+    def __init__(self, cr: ClanRadar, mid: str) -> None:
+        super().__init__(cr, mid, "speed")
 
     @property
     def native_value(self) -> float | None:
@@ -271,8 +271,8 @@ class WeekStat(_MemberSensor):
 
     _attr_state_class = SensorStateClass.TOTAL
 
-    def __init__(self, fl: FamilyLocator, mid: str, key: str, name: str, unit: str | None, icon: str) -> None:
-        super().__init__(fl, mid, f"{key}_this_week")
+    def __init__(self, cr: ClanRadar, mid: str, key: str, name: str, unit: str | None, icon: str) -> None:
+        super().__init__(cr, mid, f"{key}_this_week")
         self._key = key
         self._attr_name = name
         self._attr_native_unit_of_measurement = unit

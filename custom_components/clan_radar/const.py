@@ -1,17 +1,15 @@
 """Constants for Clan Radar."""
 
-DOMAIN = "family_locator"
-# The name people see. DOMAIN stays family_locator: changing it would orphan every family's
-# settings, entities, history and phone links.
+DOMAIN = "clan_radar"
 NAME = "Clan Radar"
-OLD_NAME = "Family Locator"
-STORAGE_KEY = "family_locator.members"
+STORAGE_KEY = "clan_radar.members"
 STORAGE_VERSION = 1
-DB_DIR = "family_locator"
+DB_DIR = "clan_radar"
+FINDMY_DIR = "clan_radar_findmy"  # in .storage
 DB_FILE = "points.db"
 
-SIGNAL_MEMBER_UPDATED = "family_locator_member_updated_{}"
-SIGNAL_MEMBER_ADDED = "family_locator_member_added"
+SIGNAL_MEMBER_UPDATED = "clan_radar_member_updated_{}"
+SIGNAL_MEMBER_ADDED = "clan_radar_member_added"
 
 CONF_RETENTION_DAYS = "retention_days"
 CONF_MOVE_SPEED_MPH = "move_speed_mph"
@@ -25,7 +23,7 @@ DEFAULT_CRASH_CHECK = True
 DEFAULT_SPEEDING_MPH = 80
 
 # Driving reports (driving.py). Fired once per speeding episode / hard brake / rapid launch.
-EVENT_DRIVING = "family_locator_driving_event"
+EVENT_DRIVING = "clan_radar_driving_event"
 DRIVING_MPH = 15            # moving this fast in the last few minutes = driving
 STATS_EVERY_SECONDS = 600   # recompute this week's driving totals at most this often
 

@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-CARD = (Path(__file__).parent.parent / "custom_components/family_locator/frontend/family-locator.js").read_text(encoding="utf-8")
+CARD = (Path(__file__).parent.parent / "custom_components/clan_radar/frontend/clan-radar.js").read_text(encoding="utf-8")
 needs_node = pytest.mark.skipif(not shutil.which("node"), reason="needs node")
 
 

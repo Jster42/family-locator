@@ -4,6 +4,10 @@
       "user": {
         "title": "Clan Radar",
         "description": "Aile telefonları konumlarını bu Home Assistant'a şu yolla gönderecek: {via}.\n\nKurulumdan sonra Clan Radar haritasından kişileri ekle ve her birine kurulum bağlantısını gönder."
+      },
+      "bring_over": {
+        "title": "Ailenizi taşıyın",
+        "description": "Clan Radar, güncellemeden önceki ailenizi buldu.\n\nHer şeyi Clan Radar'a taşımak için Gönder'e dokunun: kişiler, telefonları ve telefon bağlantıları, konum geçmişi, Find My oturumları, yerler, ayarlar ve haritada oluşturulan uyarılar. Kimsenin telefonunu yeniden kurması gerekmez.\n\nVarlıkların adları eski adlardan clan_radar_… olarak değişir ve geçmişlerini korur. Eski varlık adlarıyla kendi otomasyonlarınızı veya panolarınızı yaptıysanız, sonra güncelleyin."
       }
     },
     "abort": {
@@ -31,7 +35,7 @@
       "fields": {
         "member": {
           "name": "Üye",
-          "description": "Kişinin Clan Radar takip cihazı (device_tracker.family_locator_…). Yalnızca üye kimliği de çalışır."
+          "description": "Kişinin Clan Radar takip cihazı (device_tracker.clan_radar_…). Yalnızca üye kimliği de çalışır."
         },
         "minutes": {
           "name": "Dakika",
@@ -45,7 +49,7 @@
       "fields": {
         "member": {
           "name": "Üye",
-          "description": "Kişinin Clan Radar takip cihazı (device_tracker.family_locator_…). Yalnızca üye kimliği de çalışır."
+          "description": "Kişinin Clan Radar takip cihazı (device_tracker.clan_radar_…). Yalnızca üye kimliği de çalışır."
         }
       }
     }

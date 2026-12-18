@@ -22,7 +22,7 @@ This page explains exactly where location data goes, who could see it, and what 
    - **Cloudflare Tunnel or your own domain:** works the same way through Cloudflare or your own server.
    Your router never needs a port opened.
 3. **Your Home Assistant stores it** in a small database file in your Home Assistant configuration folder
-   (`family_locator/points.db`). Points older than your chosen retention period (90 days by default, adjustable in
+   (`clan_radar/points.db`). Points older than your chosen retention period (90 days by default, adjustable in
    the integration's options) are deleted automatically.
 
 **What the relay can see:** only scrambled data. HTTPS protects the trip to the relay, and on top of that each location
@@ -49,7 +49,7 @@ Admins always see everything. For every other Home Assistant login, an admin can
   tracking for 15 minutes.
 
 Clan Radar checks these rules inside Home Assistant for every request, so hiding a button isn't the only thing
-standing in the way. The `family_locator.watch` and `family_locator.test_crash_alert` actions are admin-only when
+standing in the way. The `clan_radar.watch` and `clan_radar.test_crash_alert` actions are admin-only when
 a person runs them (automations and scripts can still use them).
 
 Logins that already existed when you updated to 0.3.0 keep everything they could do before. A family member's
@@ -115,7 +115,7 @@ problems privately**, not in a public issue: the **Security** tab of this reposi
 Include what you found, how to reproduce it, and which version you're on (⋮ → What's new in the card). You'll get an
 answer within a few days, and credit in the release notes if you'd like it.
 
-In scope: the integration (`custom_components/family_locator`) and its card, the setup and Find My pages it serves,
+In scope: the integration (`custom_components/clan_radar`) and its card, the setup and Find My pages it serves,
 and the webhooks phones send locations to. Problems in OwnTracks, the Home Assistant apps, Home Assistant itself or
 Apple's Find My belong with those projects, but tell us too if Clan Radar makes them worse.
 
@@ -132,11 +132,11 @@ Phones list shows each person's source. Everyone on OwnTracks is unaffected.
 People can sign in to their own Apple Account on their setup link so Clan Radar can locate their iPhone through
 Find My ([docs/find-my.md](docs/find-my.md)). The Apple password is never logged or shown. It's used once and thrown
 away, unless the person ticks **Keep me signed in**: then it's stored encrypted (Fernet) in
-`.storage/family_locator_findmy/<person>/keep.bin`, with the key in `.storage/family_locator_findmy/.key` (both mode
+`.storage/clan_radar_findmy/<person>/keep.bin`, with the key in `.storage/clan_radar_findmy/.key` (both mode
 600), and used only to sign back in when Apple ends the session. The key is on the same machine, so anyone with full
 access to the Home Assistant files or backups could decrypt it. **Stop Find My** deletes it, and so does a sign-in
 Apple rejects for a wrong password. An unfinished sign-in leaves nothing behind.
-Home Assistant keeps Apple's session in `.storage/family_locator_findmy/<person>`; anyone with full access to the
+Home Assistant keeps Apple's session in `.storage/clan_radar_findmy/<person>`; anyone with full access to the
 Home Assistant files could misuse it while it's valid. Each setup link allows 5 wrong passwords or codes, then stops
 working. **Stop Find My** deletes the session. Find My locations are not end-to-end encrypted by Clan Radar.
 

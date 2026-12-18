@@ -20,7 +20,7 @@ from homeassistant.core import Event, HomeAssistant, callback
 from .i18n import tr
 
 if TYPE_CHECKING:
-    from .hub import FamilyLocator
+    from .hub import ClanRadar
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -36,10 +36,10 @@ ANSWER_S = 60         # time to answer "Are you OK?" before parents are alerted
 NUDGE_S = 30          # no answer yet: ring and speak again at this point
 MAX_ACC_M = 40        # ignore poor GPS fixes
 
-ACTION_OK = "FAMILY_LOCATOR_OK_"
-ACTION_HELP = "FAMILY_LOCATOR_HELP_"
-ACTION_ACK = "FAMILY_LOCATOR_ACK_"
-EVENT = "family_locator_crash"
+ACTION_OK = "CLAN_RADAR_OK_"
+ACTION_HELP = "CLAN_RADAR_HELP_"
+ACTION_ACK = "CLAN_RADAR_ACK_"
+EVENT = "clan_radar_crash"
 
 
 def _meters(a: dict[str, Any], b: dict[str, Any]) -> float:
@@ -49,9 +49,9 @@ def _meters(a: dict[str, Any], b: dict[str, Any]) -> float:
 
 
 class CrashWatch:
-    def __init__(self, fl: FamilyLocator) -> None:
-        self.fl = fl
-        self.hass: HomeAssistant = fl.hass
+    def __init__(self, cr: ClanRadar) -> None:
+        self.cr = cr
+        self.hass: HomeAssistant = cr.hass
         self.cases: dict[str, dict[str, Any]] = {}
         self._unsub = self.hass.bus.async_listen("mobile_app_notification_action", self._on_action)
 
@@ -64,14 +64,14 @@ class CrashWatch:
         case = self.cases.get(mid)
         if case and case["stage"] == "watch":
             # Moving again, or clearly somewhere else: it was a stop, not a crash.
-            if self.fl._mph(p) > STOP_MPH + 3 or _meters(case, p) > 100:
+            if self.cr._mph(p) > STOP_MPH + 3 or _meters(case, p) > 100:
                 _LOGGER.info("Crash check for %s cleared: moving again", mid)
                 self.cases.pop(mid, None)
             return
         if case or prev is None:
             return
         dt = p["tst"] - prev["tst"]
-        v0, v1 = self.fl._mph(prev), self.fl._mph(p)
+        v0, v1 = self.cr._mph(prev), self.cr._mph(p)
         if not (0 < dt <= MAX_GAP_S and v0 >= MIN_MPH and v1 <= STOP_MPH):
             return
         if (prev.get("acc") or 0) > MAX_ACC_M or (p.get("acc") or 0) > MAX_ACC_M:
@@ -88,7 +88,7 @@ class CrashWatch:
     @callback
     def tick(self, now: float) -> None:
         for mid, case in list(self.cases.items()):
-            if mid not in self.fl.members:
+            if mid not in self.cr.members:
                 self.cases.pop(mid, None)
             elif case["stage"] == "watch" and now - case["t"] >= CONFIRM_S:
                 self._ask(mid, case, now)
@@ -102,7 +102,7 @@ class CrashWatch:
 
     def test(self, mid: str) -> None:
         """Run the whole flow for a member, clearly marked as a test."""
-        p = self.fl.last.get(mid) or {"lat": 0.0, "lon": 0.0}
+        p = self.cr.last.get(mid) or {"lat": 0.0, "lon": 0.0}
         case = {"stage": "watch", "t": time.time(), "lat": p["lat"], "lon": p["lon"], "from_mph": 45, "g": 0, "test": True}
         self.cases[mid] = case
         self._ask(mid, case, time.time())
@@ -132,14 +132,14 @@ class CrashWatch:
 
     def _speak(self, mid: str, text: str) -> None:
         """Say it out loud on Android (through the car too, if the phone is on its Bluetooth)."""
-        m = self.fl.members.get(mid) or {}
-        svc = self.fl._companion(m)[0]
+        m = self.cr.members.get(mid) or {}
+        svc = self.cr._companion(m)[0]
         if svc and m.get("platform") == "android":
             self._notify(svc, "", "TTS", {"ttl": 0, "priority": "high", "media_stream": "alarm_stream_max", "tts_text": text})
 
     def _ask(self, mid: str, case: dict[str, Any], now: float) -> None:
-        m = self.fl.members[mid]
-        svc = self.fl._companion(m)[0]
+        m = self.cr.members[mid]
+        svc = self.cr._companion(m)[0]
         case["asked"] = now
         if not svc:
             self._alert(mid, case, "has no Home Assistant app to ask")
@@ -148,13 +148,13 @@ class CrashWatch:
         self._send_ask(mid, case)
 
     def _send_ask(self, mid: str, case: dict[str, Any], again: bool = False) -> None:
-        svc = self.fl._companion(self.fl.members[mid])[0]
+        svc = self.cr._companion(self.cr.members[mid])[0]
         if not svc:
             return
         pre = tr("TEST: ") if case["test"] else ""
         left = tr("30 seconds") if again else tr("a minute")
         test = tr("This is a test.") + " " if case["test"] else ""
-        data = self._loud(f"fl_crash_{mid}")
+        data = self._loud(f"cr_crash_{mid}")
         data["actions"] = [
             {"action": ACTION_OK + mid, "title": tr("I'm OK")},
             {"action": ACTION_HELP + mid, "title": tr("Need help")},
@@ -162,31 +162,31 @@ class CrashWatch:
         self._notify(
             svc, pre + tr("Are you OK?"),
             tr("It looks like you stopped suddenly from {speed}. If you don't answer in {left}, your family will be alerted.",
-               speed=self.fl.speed_text(case["from_mph"]), left=left),
+               speed=self.cr.speed_text(case["from_mph"]), left=left),
             data,
         )
         self._speak(mid, test + tr("Possible crash detected. Are you OK? Tap I'm OK on your phone, or your family will be alerted in {left}.", left=left))
 
     def _clear(self, mid: str) -> None:
-        svc = self.fl._companion(self.fl.members.get(mid) or {})[0]
+        svc = self.cr._companion(self.cr.members.get(mid) or {})[0]
         if svc:
-            self._notify(svc, "", "clear_notification", {"tag": f"fl_crash_{mid}"})
+            self._notify(svc, "", "clear_notification", {"tag": f"cr_crash_{mid}"})
 
     def _clear_alert(self, mid: str) -> None:
         """Clear the sticky crash alert from every phone and dismiss the HA persistent notification."""
-        for om in self.fl.members.values():
-            svc = self.fl._companion(om)[0]
+        for om in self.cr.members.values():
+            svc = self.cr._companion(om)[0]
             if svc:
-                self._notify(svc, "", "clear_notification", {"tag": f"fl_crash_alert_{mid}"})
+                self._notify(svc, "", "clear_notification", {"tag": f"cr_crash_alert_{mid}"})
         self.hass.async_create_task(
             self.hass.services.async_call(
-                "persistent_notification", "dismiss", {"notification_id": f"fl_crash_{mid}"}, blocking=False
+                "persistent_notification", "dismiss", {"notification_id": f"cr_crash_{mid}"}, blocking=False
             )
         )
 
     def _member_for_user(self, user_id: str | None) -> tuple[str | None, str]:
         if user_id:
-            for oid, om in self.fl.members.items():
+            for oid, om in self.cr.members.items():
                 person = om.get("person")
                 st = self.hass.states.get(person) if person else None
                 if st and st.attributes.get("user_id") == user_id:
@@ -194,20 +194,20 @@ class CrashWatch:
         return None, tr("Someone")
 
     def _alert(self, mid: str, case: dict[str, Any], why: str) -> None:
-        m = self.fl.members[mid]
+        m = self.cr.members[mid]
         first = m["name"].split(" ")[0]
         case["stage"] = "done"
         case["closed"] = time.time()
         pre = tr("TEST: ") if case["test"] else ""
         test = tr("This is a test.") + " " if case["test"] else ""
         why_text = tr(why)  # the event and the log keep the English reason, for automations
-        when = self.fl.clock(case["t"])
+        when = self.cr.clock(case["t"])
         maps = f"https://maps.google.com/?q={case['lat']:.6f},{case['lon']:.6f}"
         msg = tr("{name} stopped suddenly from {speed} at {time} and {why}. Tap to see where.",
-                 name=first, speed=self.fl.speed_text(case["from_mph"]), time=when, why=why_text)
-        data = self._loud(f"fl_crash_alert_{mid}")
+                 name=first, speed=self.cr.speed_text(case["from_mph"]), time=when, why=why_text)
+        data = self._loud(f"cr_crash_alert_{mid}")
         # Tapping it opens the card; with no card page known yet, the Maps link (it says "Tap to see where").
-        data.update(self.fl.open_card() or {"clickAction": maps, "url": maps})
+        data.update(self.cr.open_card() or {"clickAction": maps, "url": maps})
         data.update({
             "actions": [
                 {"action": "URI", "title": tr("Open in Maps"), "uri": maps},
@@ -215,11 +215,11 @@ class CrashWatch:
             ],
         })
         sent = 0
-        for oid, om in self.fl.members.items():
+        for oid, om in self.cr.members.items():
             # A test never reaches anyone else: its "family alert" goes back to the same phone.
             if (oid != mid) if case["test"] else (oid == mid or om.get("kid")):
                 continue
-            svc = self.fl._companion(om)[0]
+            svc = self.cr._companion(om)[0]
             if svc:
                 self._notify(svc, pre + tr("Possible crash: {name}", name=first), msg, data)
                 self._speak(oid, test + tr("Clan Radar alert. {name} may have been in a crash and {why}. Check your phone for the location.",
@@ -229,7 +229,7 @@ class CrashWatch:
             self.hass.services.async_call(
                 "persistent_notification", "create",
                 {"title": pre + tr("Possible crash: {name}", name=first), "message": f"{msg}\n\n[{tr('Open in Maps')}]({maps})",
-                 "notification_id": f"fl_crash_{mid}"},
+                 "notification_id": f"cr_crash_{mid}"},
                 blocking=False,
             )
         )
@@ -248,19 +248,19 @@ class CrashWatch:
         acker_id, acker_name = self._member_for_user(event.context.user_id)
         case["acked_by"] = acker_id or acker_name
         case["closed"] = time.time()
-        m = self.fl.members.get(mid)
+        m = self.cr.members.get(mid)
         first = m["name"].split(" ")[0] if m else mid
-        tag = {"tag": f"fl_crash_ack_{mid}"}
+        tag = {"tag": f"cr_crash_ack_{mid}"}
         if case["test"]:
-            svc = self.fl._companion(m or {})[0]
+            svc = self.cr._companion(m or {})[0]
             if svc:
                 self._notify(svc, tr("TEST: Crash alert acknowledged"), tr("{name} got the test alert.", name=acker_name), tag)
         else:
             msg = tr("{name} got the crash alert for {person} and is on it.", name=acker_name, person=first)
-            for oid, om in self.fl.members.items():
+            for oid, om in self.cr.members.items():
                 if oid == acker_id or (oid != mid and om.get("kid")):
                     continue
-                svc = self.fl._companion(om)[0]
+                svc = self.cr._companion(om)[0]
                 if svc:
                     self._notify(svc, tr("Crash alert: {name}", name=first), msg, tag)
         _LOGGER.info("Crash alert for %s acknowledged by %s", mid, acker_name)

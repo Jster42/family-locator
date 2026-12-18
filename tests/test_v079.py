@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from custom_components.family_locator import driving
+from custom_components.clan_radar import driving
 
 KMH = 1 / driving.KMH_TO_MPH
 
@@ -40,19 +40,19 @@ def test_speeding_with_a_short_dip_is_one_event():
 
 
 async def test_track_comes_in_pages(hass, hass_ws_client, hass_admin_user, monkeypatch):
-    from custom_components.family_locator import websocket_api as wsa
+    from custom_components.clan_radar import websocket_api as wsa
     from tests.test_access import _call, _client, _person, _setup
 
-    fl = await _setup(hass)
+    cr = await _setup(hass)
     _person(hass, "kid")
     for t in range(25):
-        fl.db.add("kid", {"tst": 1_800_000_000 + t, "lat": 41.0, "lon": -82.0, "acc": 5, "received": 1_800_000_000 + t, "backfilled": 0})
-    assert len(fl.db.track("kid", 0, 1_900_000_000, 100)) == 25, (list(fl.members), fl.db.track("kid", 0, 1_900_000_000, 100)[:2])
+        cr.db.add("kid", {"tst": 1_800_000_000 + t, "lat": 41.0, "lon": -82.0, "acc": 5, "received": 1_800_000_000 + t, "backfilled": 0})
+    assert len(cr.db.track("kid", 0, 1_900_000_000, 100)) == 25, (list(cr.members), cr.db.track("kid", 0, 1_900_000_000, 100)[:2])
     monkeypatch.setattr(wsa, "TRACK_PAGE", 10)
     ws = await _client(hass, hass_ws_client, hass_admin_user)
     got, start, pages = [], 0, 0
     while True:
-        r = (await _call(ws, type="family_locator/track", member="kid", start=start, end=1_900_000_000))["result"]
+        r = (await _call(ws, type="clan_radar/track", member="kid", start=start, end=1_900_000_000))["result"]
         got += [row[0] for row in r["points"]]
         pages += 1
         if not r["more"]:

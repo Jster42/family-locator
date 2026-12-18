@@ -18,8 +18,9 @@ from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.service import async_register_admin_service
 
 from . import i18n
-from .const import DOMAIN, NAME, OLD_NAME, WATCH_DEFAULT_MINUTES
-from .hub import FamilyLocator
+from .const import DOMAIN, WATCH_DEFAULT_MINUTES
+from .migrate import async_bring_over
+from .hub import ClanRadar
 from .websocket_api import async_register_websocket
 
 PLATFORMS = [Platform.BINARY_SENSOR, Platform.DEVICE_TRACKER, Platform.SENSOR]
@@ -27,8 +28,8 @@ CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
 # The map card ships inside the integration and loads on every dashboard by itself:
 # no manual dashboard resource needed. Bump CARD_VERSION when the card changes so browsers reload it.
-CARD_URL = "/family_locator_static/family-locator.js"
-CARD_VERSION = "2.24.0"
+CARD_URL = "/clan_radar_static/clan-radar.js"
+CARD_VERSION = "2.25.0"
 # The map library (MapLibre GL 4.7.1, BSD-3 licence) ships with the integration instead of coming from a CDN.
 # The card asks for it with its version in the URL, so browsers may cache these files for a long time.
 FRONTEND = Path(__file__).parent / "frontend"
@@ -37,40 +38,40 @@ FRONTEND = Path(__file__).parent / "frontend"
 async def async_setup(hass: HomeAssistant, config: dict) -> bool:
     async_register_websocket(hass)
     await hass.http.async_register_static_paths([
-        StaticPathConfig(CARD_URL, str(FRONTEND / "family-locator.js"), False),
-        StaticPathConfig("/family_locator_static/maplibre-gl.js", str(FRONTEND / "maplibre-gl.js"), True),
-        StaticPathConfig("/family_locator_static/maplibre-gl.css", str(FRONTEND / "maplibre-gl.css"), True),
+        StaticPathConfig(CARD_URL, str(FRONTEND / "clan-radar.js"), False),
+        StaticPathConfig("/clan_radar_static/maplibre-gl.js", str(FRONTEND / "maplibre-gl.js"), True),
+        StaticPathConfig("/clan_radar_static/maplibre-gl.css", str(FRONTEND / "maplibre-gl.css"), True),
         # Card translations, asked for with the card version in the URL.
-        StaticPathConfig("/family_locator_static/i18n", str(FRONTEND / "i18n"), True),
+        StaticPathConfig("/clan_radar_static/i18n", str(FRONTEND / "i18n"), True),
     ])
     await hass.async_add_executor_job(i18n.load_all)
     i18n.set_default(hass.config.language)
     add_extra_js_url(hass, f"{CARD_URL}?v={CARD_VERSION}")
 
-    def _member(call: ServiceCall) -> tuple[FamilyLocator, str]:
+    def _member(call: ServiceCall) -> tuple[ClanRadar, str]:
         """The member an action is for: their Clan Radar tracker (as picked in the UI) or their member id."""
-        fl: FamilyLocator | None = hass.data.get(DOMAIN)
-        if not fl:
+        cr: ClanRadar | None = hass.data.get(DOMAIN)
+        if not cr:
             raise ServiceValidationError("Clan Radar isn't set up yet.")
         value = str(call.data["member"]).strip()
         mid = value.removeprefix(f"device_tracker.{DOMAIN}_")
-        if mid not in fl.members:
-            known = ", ".join(f"{m.get('name', k)} ({k})" for k, m in fl.members.items()) or "none yet"
+        if mid not in cr.members:
+            known = ", ".join(f"{m.get('name', k)} ({k})" for k, m in cr.members.items()) or "none yet"
             raise ServiceValidationError(
                 f"No Clan Radar member '{value}'. Pick the person's Clan Radar tracker, "
                 f"or use one of these member ids: {known}."
             )
-        return fl, mid
+        return cr, mid
 
     async def _watch(call: ServiceCall) -> None:
-        fl, mid = _member(call)
-        fl.watch(mid, call.data.get("minutes", WATCH_DEFAULT_MINUTES))
+        cr, mid = _member(call)
+        cr.watch(mid, call.data.get("minutes", WATCH_DEFAULT_MINUTES))
 
     async def _test_crash(call: ServiceCall) -> None:
-        fl, mid = _member(call)
-        if not fl.safety:
+        cr, mid = _member(call)
+        if not cr.safety:
             raise ServiceValidationError("The crash check isn't running.")
-        fl.safety.test(mid)
+        cr.safety.test(mid)
 
     # Admin-only when a person calls them (automations and scripts still can).
     async_register_admin_service(
@@ -84,33 +85,32 @@ async def async_setup(hass: HomeAssistant, config: dict) -> bool:
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
-    # Set up before the rename: show the new name, unless the family gave it one of their own.
-    if entry.title == OLD_NAME:
-        hass.config_entries.async_update_entry(entry, title=NAME)
-    fl = FamilyLocator(hass, entry)
-    await fl.async_load()
-    hass.data[DOMAIN] = fl
-    entry.runtime_data = fl
+    # A home set up before the internal rename: its people, history, entities and alerts move into this one.
+    await async_bring_over(hass, entry)
+    cr = ClanRadar(hass, entry)
+    await cr.async_load()
+    hass.data[DOMAIN] = cr
+    entry.runtime_data = cr
 
     async def _minute(_now) -> None:
-        await fl.async_housekeeping()
+        await cr.async_housekeeping()
 
     async def _daily(_now) -> None:
-        await fl.async_prune()
+        await cr.async_prune()
 
     entry.async_on_unload(async_track_time_interval(hass, _minute, timedelta(seconds=30)))
     entry.async_on_unload(async_track_time_interval(hass, _daily, timedelta(hours=24)))
     entry.async_on_unload(entry.add_update_listener(_reload))
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
-    hass.async_create_task(fl.async_prune())
+    hass.async_create_task(cr.async_prune())
     return True
 
 
 async def _reload(hass: HomeAssistant, entry: ConfigEntry) -> None:
     # Settings the hub reads live (the speeding speed, changed from the card) need no restart.
-    fl = hass.data.get(DOMAIN)
-    if fl is not None and getattr(fl, "skip_reload", False):
-        fl.skip_reload = False
+    cr = hass.data.get(DOMAIN)
+    if cr is not None and getattr(cr, "skip_reload", False):
+        cr.skip_reload = False
         return
     await hass.config_entries.async_reload(entry.entry_id)
 
@@ -118,6 +118,6 @@ async def _reload(hass: HomeAssistant, entry: ConfigEntry) -> None:
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     ok = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
     if ok:
-        fl: FamilyLocator = hass.data.pop(DOMAIN)
-        await fl.async_unload()
+        cr: ClanRadar = hass.data.pop(DOMAIN)
+        await cr.async_unload()
     return ok

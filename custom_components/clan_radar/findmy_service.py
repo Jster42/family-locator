@@ -27,12 +27,12 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 
 from . import findmy as fm
-from .const import DOMAIN, SIGNAL_MEMBER_UPDATED, SOURCE_FINDMY, SOURCE_OWNTRACKS
+from .const import DOMAIN, FINDMY_DIR, SIGNAL_MEMBER_UPDATED, SOURCE_FINDMY, SOURCE_OWNTRACKS
 from .i18n import from_accept_language, tr
 from .page import render_findmy_page
 
 if TYPE_CHECKING:
-    from .hub import FamilyLocator
+    from .hub import ClanRadar
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -58,10 +58,10 @@ def _hook(token: str) -> str:
 
 
 class FindMyService:
-    def __init__(self, fl: FamilyLocator) -> None:
-        self.fl = fl
-        self.hass: HomeAssistant = fl.hass
-        self.base = self.hass.config.path(".storage", "family_locator_findmy")
+    def __init__(self, cr: ClanRadar) -> None:
+        self.cr = cr
+        self.hass: HomeAssistant = cr.hass
+        self.base = self.hass.config.path(".storage", FINDMY_DIR)
         self._api: dict[str, Any] = {}          # member -> signed-in session (in memory only)
         self._pending: dict[str, dict] = {}      # link token -> sign-in in progress
         self._next: dict[str, float] = {}        # member -> when to check Find My next
@@ -73,19 +73,19 @@ class FindMyService:
 
     @property
     def links(self) -> dict[str, dict[str, Any]]:
-        return self.fl.data.setdefault("fm_links", {})
+        return self.cr.data.setdefault("fm_links", {})
 
     # ---------- lifecycle ----------
     def load(self) -> None:
         now = time.time()
         for token, link in list(self.links.items()):
-            if link["expires"] > now and not link.get("used") and link["member"] in self.fl.members:
+            if link["expires"] > now and not link.get("used") and link["member"] in self.cr.members:
                 self._register(token)
             else:
                 self.links.pop(token)
         # Sign-ins left unfinished before a restart leave nothing behind.
         self.hass.async_add_executor_job(_sweep_pending, self.base)
-        for mid, p in self.fl.last.items():
+        for mid, p in self.cr.last.items():
             if p.get("trig") not in ("findmy", "tracker"):
                 self._ot_last[mid] = p["tst"]
                 self._ot_pt[mid] = p
@@ -103,18 +103,18 @@ class FindMyService:
         token = secrets.token_urlsafe(18)
         self.links[token] = {"member": mid, "mode": mode, "expires": int(time.time() + hours * 3600), "used": False, "tries": 0}
         self._register(token)
-        await self.fl.async_save()
-        return {"token": token, "url": await self.fl.async_public_url(_hook(token)),
+        await self.cr.async_save()
+        return {"token": token, "url": await self.cr.async_public_url(_hook(token)),
                 "expires": self.links[token]["expires"], "member": mid}
 
     async def async_link_url(self, token: str) -> str:
-        return await self.fl.async_public_url(_hook(token))
+        return await self.cr.async_public_url(_hook(token))
 
     async def _drop(self, token: str) -> None:
         self.links.pop(token, None)
         self._pending.pop(token, None)
         webhook.async_unregister(self.hass, _hook(token))
-        await self.fl._delete_cloudhook(_hook(token))
+        await self.cr._delete_cloudhook(_hook(token))
 
     @callback
     def _register(self, token: str) -> None:
@@ -128,9 +128,9 @@ class FindMyService:
         token = webhook_id.removeprefix("flfm_")
         link = self.links.get(token)
         lang = from_accept_language(request.headers.get("Accept-Language"))
-        ok = link and link["expires"] > time.time() and not link.get("used") and link["member"] in self.fl.members
+        ok = link and link["expires"] > time.time() and not link.get("used") and link["member"] in self.cr.members
         if request.method == "GET":
-            m = self.fl.members[link["member"]] if ok else None
+            m = self.cr.members[link["member"]] if ok else None
             return web.Response(text=render_findmy_page(m, link and link.get("mode"), lang), content_type="text/html",
                                 headers={"Cache-Control": "no-store", "Referrer-Policy": "no-referrer"})
         if not ok:
@@ -163,9 +163,9 @@ class FindMyService:
         link["tries"] = link.get("tries", 0) + 1
         if link["tries"] >= MAX_TRIES:
             await self._drop(token)
-            await self.fl.async_save()
+            await self.cr.async_save()
             return True
-        await self.fl.async_save()
+        await self.cr.async_save()
         return False
 
     async def _step_signin(self, token, link, mid, body, lang) -> dict[str, Any]:
@@ -223,17 +223,17 @@ class FindMyService:
         # Move the session to this person's own folder; forget any older one.
         await self.hass.async_add_executor_job(fm.forget, self.base, mid)
         await self.hass.async_add_executor_job(_move, pend["folder"], self.base, mid)
-        m = self.fl.members[mid]
+        m = self.cr.members[mid]
         m["findmy"] = {"apple_id": pend["apple_id"], "device": dev["id"], "device_name": dev["name"],
                        "model": dev["model"], "state": "ok", "since": int(time.time()), "kept": bool(pend.get("keep"))}
         self._api.pop(mid, None)  # signs in from the saved session on first use
         self._next[mid] = 0
         if link.get("mode") == "only":
-            await self.fl.async_set_source(mid, SOURCE_FINDMY)
+            await self.cr.async_set_source(mid, SOURCE_FINDMY)
         link["used"] = True
         self._pending.pop(token, None)
         await self._drop(token)
-        await self.fl.async_save()
+        await self.cr.async_save()
         async_dispatcher_send(self.hass, SIGNAL_MEMBER_UPDATED.format(mid))
         # The page shows messages as plain text, so nothing here is HTML.
         first = m["name"].split(" ")[0]
@@ -241,27 +241,27 @@ class FindMyService:
 
     # ---------- admin actions ----------
     async def async_stop(self, mid: str) -> None:
-        m = self.fl.members[mid]
+        m = self.cr.members[mid]
         m.pop("findmy", None)
         self._api.pop(mid, None)
         for token, link in list(self.links.items()):
             if link["member"] == mid:
                 await self._drop(token)
         await self.hass.async_add_executor_job(fm.forget, self.base, mid)
-        if self.fl.source_of(m) == SOURCE_FINDMY:
-            await self.fl.async_set_source(mid, SOURCE_OWNTRACKS)
-        await self.fl.async_save()
+        if self.cr.source_of(m) == SOURCE_FINDMY:
+            await self.cr.async_set_source(mid, SOURCE_OWNTRACKS)
+        await self.cr.async_save()
         async_dispatcher_send(self.hass, SIGNAL_MEMBER_UPDATED.format(mid))
 
     def info(self, mid: str) -> dict[str, Any] | None:
-        m = self.fl.members[mid]
+        m = self.cr.members[mid]
         f = m.get("findmy")
         pending = any(l["member"] == mid for l in self.links.values())
         if not f:
             return {"set": False, "link_pending": pending} if pending else None
         return {
             "set": True, "state": f.get("state", "ok"), "device": f.get("device_name"), "model": f.get("model"),
-            "only": self.fl.source_of(m) == SOURCE_FINDMY,
+            "only": self.cr.source_of(m) == SOURCE_FINDMY,
             "backup_active": self.backup_active(mid), "ot_quiet_since": self._ot_last.get(mid),
             "link_pending": pending, "kept": bool(f.get("kept")),
         }
@@ -276,15 +276,15 @@ class FindMyService:
         self._nudged.pop(mid, None)
 
     def backup_active(self, mid: str) -> bool:
-        m = self.fl.members[mid]
+        m = self.cr.members[mid]
         f = m.get("findmy")
-        if not f or f.get("state") != "ok" or self.fl.source_of(m) != SOURCE_OWNTRACKS or not m.get("connected"):
+        if not f or f.get("state") != "ok" or self.cr.source_of(m) != SOURCE_OWNTRACKS or not m.get("connected"):
             return False
         return time.time() - self._ot_last.get(mid, 0) > OT_QUIET
 
     def _in_charge(self, mid: str) -> bool:
         """Find My is where this person's location comes from right now."""
-        return self.fl.source_of(self.fl.members[mid]) == SOURCE_FINDMY or self.backup_active(mid)
+        return self.cr.source_of(self.cr.members[mid]) == SOURCE_FINDMY or self.backup_active(mid)
 
     def _interval(self, mid: str) -> tuple[float, bool]:
         """How long until the next check, and whether to ask the iPhone for a fresh fix."""
@@ -293,7 +293,7 @@ class FindMyService:
         pts = self._fm_pts.get(mid, [])
         if len(pts) >= 2 and pts[-1]["tst"] - pts[-2]["tst"] < 15 * 60 and _meters(pts[-1], pts[-2]) > 150:
             return MOVING_EVERY, True
-        last = self.fl.last.get(mid)
+        last = self.cr.last.get(mid)
         home = self.hass.states.get("zone.home")
         if last and home and home.attributes.get("latitude") is not None:
             d = _meters(last, {"lat": home.attributes["latitude"], "lon": home.attributes["longitude"]})
@@ -302,7 +302,7 @@ class FindMyService:
         return AWAY_EVERY, True
 
     def tick(self, now: float) -> None:
-        for mid, m in self.fl.members.items():
+        for mid, m in self.cr.members.items():
             f = m.get("findmy")
             if not f or mid in self._busy:
                 continue
@@ -330,7 +330,7 @@ class FindMyService:
 
     async def _retry(self, mid: str) -> None:
         try:
-            f = (self.fl.members.get(mid) or {}).get("findmy")
+            f = (self.cr.members.get(mid) or {}).get("findmy")
             if not f or f.get("state") != "reauth" or not f.get("apple_id"):
                 return
             try:
@@ -341,7 +341,7 @@ class FindMyService:
                 return
             f["state"] = "ok"
             self._next[mid] = 0
-            await self.fl.async_save()
+            await self.cr.async_save()
             _LOGGER.info("Find My for %s is working again without a new sign-in", mid)
             async_dispatcher_send(self.hass, SIGNAL_MEMBER_UPDATED.format(mid))
         finally:
@@ -349,7 +349,7 @@ class FindMyService:
 
     async def _check(self, mid: str, fresh: bool) -> None:
         try:
-            m = self.fl.members.get(mid)
+            m = self.cr.members.get(mid)
             f = m and m.get("findmy")
             if not f:
                 return
@@ -364,7 +364,7 @@ class FindMyService:
                 # moment and lose it again on the next check; that's the same problem, not a new one.
                 first_time = not f.get("reauth_told")
                 f.setdefault("reauth_told", int(time.time()))
-                await self.fl.async_save()
+                await self.cr.async_save()
                 if first_time:
                     self._tell_admins_reauth(mid)
                 async_dispatcher_send(self.hass, SIGNAL_MEMBER_UPDATED.format(mid))
@@ -373,17 +373,17 @@ class FindMyService:
                 _LOGGER.debug("Find My check failed for %s", mid, exc_info=True)
                 return
             if p and f.pop("reauth_told", None):
-                await self.fl.async_save()  # really working again: a later sign-in problem is news again
+                await self.cr.async_save()  # really working again: a later sign-in problem is news again
             if not p or not self._in_charge(mid):
                 return
             pts = self._fm_pts.setdefault(mid, [])
             if not pts or p["tst"] > pts[-1]["tst"]:
                 pts.append(p)
                 del pts[:-5]
-            last = self.fl.last.get(mid)
+            last = self.cr.last.get(mid)
             if last and p["tst"] <= last["tst"] + 20:
                 return  # nothing newer than what we already have
-            if await self.fl._add_point(mid, {**p, "t": "findmy", "conn": "m"}):
+            if await self.cr._add_point(mid, {**p, "t": "findmy", "conn": "m"}):
                 async_dispatcher_send(self.hass, SIGNAL_MEMBER_UPDATED.format(mid))
                 self._maybe_nudge(mid, p)
         finally:
@@ -427,35 +427,35 @@ class FindMyService:
         if ot is None or _meters(ot, p) < NUDGE_METERS:
             return  # quiet but hasn't gone anywhere: likely just sitting still
         self._nudged[mid] = now
-        m = self.fl.members[mid]
+        m = self.cr.members[mid]
         first = m["name"].split(" ")[0]
-        since = self.fl.clock(self._ot_last.get(mid, now))
-        own = self.fl._companion(m)[0]
+        since = self.cr.clock(self._ot_last.get(mid, now))
+        own = self.cr._companion(m)[0]
         if own:
             self._notify(own, tr("Clan Radar isn't running"),
                          tr("OwnTracks stopped at {time}, so your family sees a less exact location. Tap to open OwnTracks.", time=since),
-                         {"url": "owntracks:///", "clickAction": "owntracks:///", "tag": f"fl_ot_{mid}", "channel": NOTICE_CHANNEL})
+                         {"url": "owntracks:///", "clickAction": "owntracks:///", "tag": f"cr_ot_{mid}", "channel": NOTICE_CHANNEL})
             return
-        for oid, o in self.fl.members.items():
+        for oid, o in self.cr.members.items():
             if oid == mid or o.get("kid"):
                 continue
-            svc = self.fl._companion(o)[0]
+            svc = self.cr._companion(o)[0]
             if svc:
                 self._notify(svc, tr("{name}'s OwnTracks stopped", name=first),
                              tr("{name}'s OwnTracks stopped at {time}. They're still on the map through Find My. Ask them to open OwnTracks.", name=first, time=since),
-                             {"tag": f"fl_ot_{mid}", "channel": NOTICE_CHANNEL, **self.fl.open_card()})
+                             {"tag": f"cr_ot_{mid}", "channel": NOTICE_CHANNEL, **self.cr.open_card()})
 
     def _tell_admins_reauth(self, mid: str) -> None:
-        m = self.fl.members[mid]
+        m = self.cr.members[mid]
         first = m["name"].split(" ")[0]
-        for oid, o in self.fl.members.items():
+        for oid, o in self.cr.members.items():
             if o.get("kid"):
                 continue
-            svc = self.fl._companion(o)[0]
+            svc = self.cr._companion(o)[0]
             if svc:
                 self._notify(svc, tr("Find My needs {name} to sign in again", name=first),
                              tr("Apple ended the Find My session for {name}. In Clan Radar, open Phones, tap {name} and choose Reconnect Find My to send them a new link.", name=first),
-                             {"tag": f"fl_fm_{mid}", "channel": NOTICE_CHANNEL, **self.fl.open_card()})
+                             {"tag": f"cr_fm_{mid}", "channel": NOTICE_CHANNEL, **self.cr.open_card()})
 
     def _notify(self, svc: str, title: str, message: str, data: dict[str, Any]) -> None:
         self.hass.async_create_task(self.hass.services.async_call(

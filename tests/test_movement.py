@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import math
 
-from custom_components.family_locator import movement as mv
+from custom_components.clan_radar import movement as mv
 
 LAT0, LON0, T0 = 41.43, -82.20, 1_800_000_000
 
@@ -103,10 +103,10 @@ async def test_hub_keeps_live_tracking_and_driving_in_a_jam(hass, hass_admin_use
     import time
     from collections import deque
 
-    from custom_components.family_locator.const import MODE_MOVE, STATUS_NO_SIGNAL
+    from custom_components.clan_radar.const import MODE_MOVE, STATUS_NO_SIGNAL
     from tests.test_access import _person, _setup
 
-    fl = await _setup(hass)
+    cr = await _setup(hass)
     _person(hass, "kid")
     now = time.time()
     r = Route()
@@ -115,17 +115,17 @@ async def test_hub_keeps_live_tracking_and_driving_in_a_jam(hass, hass_admin_use
     r.go(0, 10)                                # stopped in the queue, phone goes quiet
     shift = now - 6 * 60 - r.t                # the last point was 6 minutes ago
     pts = [{**p, "tst": p["tst"] + shift} for p in r.pts]
-    fl._recent["kid"] = deque(pts, maxlen=400)
-    fl.last["kid"] = pts[-1]
-    m = fl.members["kid"]
+    cr._recent["kid"] = deque(pts, maxlen=400)
+    cr.last["kid"] = pts[-1]
+    m = cr.members["kid"]
     m["mode"] = MODE_MOVE
-    assert fl.motion("kid", now) == "drive_stopped"
-    fl._maybe_end_drive("kid", m, now)
+    assert cr.motion("kid", now) == "drive_stopped"
+    cr._maybe_end_drive("kid", m, now)
     assert m["mode"] == MODE_MOVE              # not dropped to battery saver in traffic
-    assert fl.status("kid")["status"] != STATUS_NO_SIGNAL
+    assert cr.status("kid")["status"] != STATUS_NO_SIGNAL
     # 16 minutes with no movement at all: the drive is over
-    assert fl.motion("kid", now + 10 * 60) == "stop"
-    fl._maybe_end_drive("kid", m, now + 10 * 60)
+    assert cr.motion("kid", now + 10 * 60) == "stop"
+    cr._maybe_end_drive("kid", m, now + 10 * 60)
     assert m["mode"] != MODE_MOVE
 
 
@@ -140,7 +140,7 @@ def test_card_rules_match_the_server():
 
     if not shutil.which("node"):
         pytest.skip("node isn't installed")
-    js = (pathlib.Path(__file__).parents[1] / "custom_components/family_locator/frontend/family-locator.js").read_text()
+    js = (pathlib.Path(__file__).parents[1] / "custom_components/clan_radar/frontend/clan-radar.js").read_text()
     start = js.index("  const MV = {")
     end = js.index("\n  }\n", js.index("  function motionNow(")) + 4
     code = ("const miles=(a1,o1,a2,o2)=>{const r=x=>x*Math.PI/180,R=3958.8;const d1=r(a2-a1),d2=r(o2-o1);"

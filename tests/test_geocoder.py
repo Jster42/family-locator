@@ -12,10 +12,10 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.setup import async_setup_component
 
-from custom_components.family_locator.const import CONF_GEOCODER_URL, DOMAIN
-from custom_components.family_locator.geocoder import GeocoderError, clean_geocoder_url, reverse, search
+from custom_components.clan_radar.const import CONF_GEOCODER_URL, DOMAIN
+from custom_components.clan_radar.geocoder import GeocoderError, clean_geocoder_url, reverse, search
 
-CARD = Path(__file__).parents[1] / "custom_components/family_locator/frontend/family-locator.js"
+CARD = Path(__file__).parents[1] / "custom_components/clan_radar/frontend/clan-radar.js"
 ADDRESS = {"address": {"house_number": "12", "road": "Maple Street", "city": "Exampleville"}}
 
 
@@ -101,20 +101,20 @@ async def test_the_card_asks_home_assistant(hass, hass_ws_client, server):
         await ws.send_json_auto_id(msg)
         return await ws.receive_json()
 
-    r = await ask(type="family_locator/members")
+    r = await ask(type="clan_radar/members")
     assert r["result"]["own_geocoder"] is True and "secret" not in str(r)  # the card never gets the address
-    assert (await ask(type="family_locator/geocode", lat=41.0, lon=-82.0))["result"]["result"] == ADDRESS
-    assert len((await ask(type="family_locator/geocode", q="Maple"))["result"]["result"]) == 5
-    assert (await ask(type="family_locator/geocode", lat=41.0))["success"] is False
-    assert (await ask(type="family_locator/geocode", lat=941.0, lon=0))["success"] is False
+    assert (await ask(type="clan_radar/geocode", lat=41.0, lon=-82.0))["result"]["result"] == ADDRESS
+    assert len((await ask(type="clan_radar/geocode", q="Maple"))["result"]["result"]) == 5
+    assert (await ask(type="clan_radar/geocode", lat=41.0))["success"] is False
+    assert (await ask(type="clan_radar/geocode", lat=941.0, lon=0))["success"] is False
 
 
 async def test_off_by_default(hass, hass_ws_client):
     await _entry(hass, {})
     ws = await hass_ws_client(hass)
-    await ws.send_json_auto_id({"type": "family_locator/members"})
+    await ws.send_json_auto_id({"type": "clan_radar/members"})
     assert (await ws.receive_json())["result"]["own_geocoder"] is False
-    await ws.send_json_auto_id({"type": "family_locator/geocode", "lat": 1, "lon": 1})
+    await ws.send_json_auto_id({"type": "clan_radar/geocode", "lat": 1, "lon": 1})
     assert (await ws.receive_json())["error"]["code"] == "not_set"
 
 
