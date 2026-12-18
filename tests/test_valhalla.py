@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 import shutil
 import subprocess
@@ -87,6 +88,15 @@ async def server(aiohttp_server, socket_enabled):
             return web.json_response({"error_code": 171}, status=400)
         if s.mode == "broken":
             return web.Response(text="<html>")
+        if s.mode == "slow":  # a big answer arrives in pieces (#119)
+            text = json.dumps(ANSWER).encode()
+            r = web.StreamResponse(headers={"Content-Type": "application/json"})
+            await r.prepare(request)
+            await r.write(text[:40])
+            await asyncio.sleep(0.05)
+            await r.write(text[40:])
+            await r.write_eof()
+            return r
         if request.path == "/route":
             return web.json_response({"trip": {"summary": {"length": 16.0934, "time": 900}}})
         return web.json_response(ANSWER if len(body["shape"]) == len(TRIP) else {})
@@ -185,6 +195,13 @@ async def test_the_card_asks_home_assistant(hass, hass_ws_client, server, public
     assert (await ask(type="family_locator/roads/match", points=[[42, -82], [42.1, -82]]))["error"]["code"] == "roads"
     assert (await ask(type="family_locator/roads/match", points=[[142, -82], [42.1, -82]]))["success"] is False
     assert not public and not server.leaked
+
+
+async def test_an_answer_in_pieces_is_read_whole(hass, server):
+    fl = await _setup(hass, {CONF_VALHALLA_URLS: server.url})
+    server.mode = "slow"
+    got = await valhalla.match(hass, fl.valhalla_urls, TRIP)
+    assert got and got["offroad_miles"] == 0 and got["miles"] > 1.8
 
 
 async def test_configure_refuses_the_internet(hass):

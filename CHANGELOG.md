@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased
+- Trips drawn along the roads no longer fail at random with "The road server couldn't be reached". A large answer from your own Valhalla can arrive in pieces, and only the first piece was read, so it looked like the server was down. (#119)
+
 ## 0.8.18
 - The map recognises Clan Radar's renamed update entity as well as the old Family Locator one, so admins see the update banner again.
 - Dashboards still named Family Locator now show Clan Radar. Your custom title stays as it was.
