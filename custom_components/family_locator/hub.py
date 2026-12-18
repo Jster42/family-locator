@@ -33,7 +33,7 @@ from homeassistant.helpers.network import NoURLAvailableError, get_url
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util, slugify
 
-from . import driving, movement
+from . import access, driving, movement
 from .access import async_grandfather
 from .const import (
     APP_MOVED_M,
@@ -119,6 +119,14 @@ RECENT_MAX = 400  # about 20 minutes of live-mode points: enough to tell a traff
 class FamilyLocator:
     """The running Clan Radar service."""
 
+    # Everything kept per person outside self.data, by attribute name. Removing someone clears all of it, so a new
+    # person given the same id starts with nothing (tests/test_member_ids.py fails on a dict or set left out).
+    PER_MEMBER = (
+        "last", "_recent", "_pending", "watch_until", "_rechecked", "_unreachable", "drive", "_driving_q",
+        "_ot_seen", "held", "_app_active", "_app_pinged", "_ev_last", "week_stats", "_stats_at", "_stats_dirty",
+        "_stays", "_stays_dirty",
+    )
+
     def __init__(self, hass: HomeAssistant, entry: ConfigEntry) -> None:
         self.hass = hass
         self.entry = entry
@@ -133,6 +141,7 @@ class FamilyLocator:
         self._unreachable: dict[str, float] = {}  # phone didn't answer a check since this time
         self.drive: dict[str, dict[str, Any]] = {}  # drive home by road, per member
         self._driving_q: set[str] = set()
+        self._removing: set[str] = set()  # members whose removal is still running (their ids aren't free yet)
         self._started = time.time()  # app readings restored at startup aren't real check-ins
         self.safety = None
         self.findmy: FindMyService | None = None
@@ -489,6 +498,7 @@ class FamilyLocator:
 
     async def _drive_home(self, mid: str, p: dict[str, Any], hlat: float, hlon: float) -> None:
         session = async_get_clientsession(self.hass)
+        who = self.members.get(mid)  # an answer that arrives after they were removed isn't for the next "Sam"
         try:
             for base in self.ROUTERS:
                 url = f"{base}{p['lon']:.5f},{p['lat']:.5f};{hlon:.5f},{hlat:.5f}?overview=false"
@@ -502,6 +512,8 @@ class FamilyLocator:
                         j = await r.json(content_type=None)
                 except (aiohttp.ClientError, TimeoutError, ValueError):
                     continue
+                if self.members.get(mid) is not who:
+                    return
                 if j.get("code") == "Ok" and j.get("routes"):
                     rt = j["routes"][0]
                     self.drive[mid] = {
@@ -512,7 +524,8 @@ class FamilyLocator:
                     return
             _LOGGER.debug("No road route home for %s right now", mid)
         finally:
-            self._driving_q.discard(mid)
+            if self.members.get(mid) is who:  # the next "Sam" may have a lookup of their own running
+                self._driving_q.discard(mid)
 
     async def async_prune(self) -> None:
         removed = await self.hass.async_add_executor_job(self.db.prune, self.retention_days)
@@ -799,9 +812,12 @@ class FamilyLocator:
 
     # ---------- members & invites ----------
     async def async_add_member(self, name: str, kid: bool = False, person: str | None = None) -> dict[str, Any]:
+        # An id that still has history (someone removed with their history kept) or is still being removed
+        # isn't free: a new person with the same name would get the old one's trips.
         base = slugify(name) or "member"
+        stored = await self.hass.async_add_executor_job(self.db.member_ids, base)
         mid, n = base, 2
-        while mid in self.members:
+        while mid in self.members or mid in stored or mid in self._removing:
             mid, n = f"{base}_{n}", n + 1
         m = {
             "id": mid,
@@ -835,18 +851,47 @@ class FamilyLocator:
         return m
 
     async def async_remove_member(self, mid: str, delete_history: bool = True) -> None:
+        if mid in self._removing:
+            return  # asked twice: the first one is still at it
+        self._removing.add(mid)
+        try:
+            await self._async_remove_member(mid, delete_history)
+        finally:
+            self._removing.discard(mid)
+
+    def _forget(self, mid: str) -> None:
+        """Everything we remember about someone goes with them: the next "Sam" shouldn't start with their
+        driving totals, live follow or phone commands still waiting to be sent."""
+        for part in (self, self.safety, self.findmy):  # the crash check's "Are you OK?", Find My's sessions
+            for name in getattr(part, "PER_MEMBER", ()):
+                seen = getattr(part, name)
+                if isinstance(seen, set):
+                    seen.discard(mid)
+                else:
+                    seen.pop(mid, None)
+
+    async def _async_remove_member(self, mid: str, delete_history: bool) -> None:
         if self.findmy and self.members.get(mid, {}).get("findmy"):
             await self.findmy.async_stop(mid)
+        # Logins allowed to see this person (their tracker, or the Home Assistant person the card shows them as)
+        # lose that with them. Otherwise someone added later under the same id would already be visible to them.
+        gone = access.member_keys(self, mid) | {f"device_tracker.{DOMAIN}_{mid}"}  # also its name before a rename
+        self._app_stop(mid)  # their phone's GPS goes back down while we still know which phone it is
         m = self.members.pop(mid)
+        gone -= {k for other in self.members for k in access.member_keys(self, other)}  # a person still in use stays
+        for perms in self.data.get("access", {}).values():
+            if isinstance(perms.get("see"), list):
+                perms["see"] = [x for x in perms["see"] if x not in gone]
         webhook.async_unregister(self.hass, m["webhook_id"])
         await self._delete_cloudhook(m["webhook_id"])
+        if self.findmy:
+            await self.findmy.async_drop_links(mid)  # a link nobody used yet would work for the next "Sam"
         for token, inv in list(self.data["invites"].items()):
             if inv["member"] == mid:
                 await self._drop_invite(token)
         if delete_history:
             await self.hass.async_add_executor_job(self.db.delete_member, mid)
-        self.last.pop(mid, None)
-        self._stays.pop(mid, None)
+        self._forget(mid)
         await self._save()
         self._listen_sources()
         async_dispatcher_send(self.hass, SIGNAL_MEMBER_UPDATED.format(mid))

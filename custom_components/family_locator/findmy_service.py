@@ -58,6 +58,10 @@ def _hook(token: str) -> str:
 
 
 class FindMyService:
+    # Kept per person and cleared when someone is removed (FamilyLocator._forget). Links and sign-ins in
+    # progress are kept per link and go with async_drop_links.
+    PER_MEMBER = ("_api", "_next", "_busy", "_ot_last", "_fm_pts", "_nudged", "_ot_pt")
+
     def __init__(self, fl: FamilyLocator) -> None:
         self.fl = fl
         self.hass: HomeAssistant = fl.hass
@@ -97,9 +101,7 @@ class FindMyService:
     # ---------- links ----------
     async def async_create_link(self, mid: str, mode: str, hours: int = LINK_HOURS) -> dict[str, Any]:
         """A setup link for just the Find My step. mode: backup (OwnTracks stays) or only."""
-        for token, link in list(self.links.items()):
-            if link["member"] == mid:
-                await self._drop(token)
+        await self.async_drop_links(mid)
         token = secrets.token_urlsafe(18)
         self.links[token] = {"member": mid, "mode": mode, "expires": int(time.time() + hours * 3600), "used": False, "tries": 0}
         self._register(token)
@@ -110,9 +112,16 @@ class FindMyService:
     async def async_link_url(self, token: str) -> str:
         return await self.fl.async_public_url(_hook(token))
 
+    async def async_drop_links(self, mid: str) -> None:
+        """Stop every setup link made for this person, used or not."""
+        for token, link in list(self.links.items()):
+            if link["member"] == mid:
+                await self._drop(token)
+
     async def _drop(self, token: str) -> None:
         self.links.pop(token, None)
-        self._pending.pop(token, None)
+        if pend := self._pending.pop(token, None):  # a sign-in left half done leaves nothing behind
+            await self.hass.async_add_executor_job(_remove, pend["folder"])
         webhook.async_unregister(self.hass, _hook(token))
         await self.fl._delete_cloudhook(_hook(token))
 
@@ -186,6 +195,9 @@ class FindMyService:
         finally:
             password = ""  # noqa: F841 - drop our reference right away
             body.pop("password", None)
+        if self.links.get(token) is not link:  # the link was stopped (or the person removed) while Apple answered
+            await self.hass.async_add_executor_job(_remove, folder)
+            return {"state": "error", "msg": tr("This link has expired", lang)}
         self._pending[token] = {"api": api, "apple_id": apple_id, "folder": folder, "t": time.time(), "keep": keep}
         if needs_code:
             sent = await self.hass.async_add_executor_job(fm.send_code, api)
@@ -244,9 +256,7 @@ class FindMyService:
         m = self.fl.members[mid]
         m.pop("findmy", None)
         self._api.pop(mid, None)
-        for token, link in list(self.links.items()):
-            if link["member"] == mid:
-                await self._drop(token)
+        await self.async_drop_links(mid)
         await self.hass.async_add_executor_job(fm.forget, self.base, mid)
         if self.fl.source_of(m) == SOURCE_FINDMY:
             await self.fl.async_set_source(mid, SOURCE_OWNTRACKS)
