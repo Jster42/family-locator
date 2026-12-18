@@ -23,6 +23,8 @@ GEOCODER_BACKEND_NOMINATIM = "nominatim"
 GEOCODER_BACKEND_PHOTON = "photon"
 DEFAULT_GEOCODER_BACKEND = GEOCODER_BACKEND_NOMINATIM
 CONF_VALHALLA_URLS = "valhalla_urls"  # your own road server (#100). Set = the public ones are never asked
+HOME_ZONE = "zone.home"  # everyone's Home until they pick their own (#116)
+TRAVEL_MAX_HOURS = 336  # travel mode: a saved place counts as Home for 1 hour up to 14 days
 DOWN_CONFIRM_SECONDS = 120  # a road / address server has to stay unreachable this long before admins hear about it
 DOWN_PROBE_SECONDS = 30  # how often its /status is checked once a request to it failed
 CONF_RECORDER_URL = "owntracks_recorder_url"  # where import_owntracks reads older locations
