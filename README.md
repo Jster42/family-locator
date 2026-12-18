@@ -111,17 +111,21 @@ GPS is only as good as the phone's view of the sky. Inside buildings, a location
 
 ### Home Assistant 2026.11 and newer: Marketplace (recommended)
 
-1. Go to **Settings → Marketplace → Add from link** and enter `hurrell87/clan-radar`.
-2. Connect GitHub if it asks, then install **Clan Radar**.
+1. Go to **Settings → Marketplace** and search for **Clan Radar**.
+2. Install it. Connect GitHub if it asks.
 3. **Restart Home Assistant.**
 4. Go to **Settings → Devices & services → Add integration → Clan Radar**.
 
+Not in the search yet? Use **Add from link** there and enter `hurrell87/clan-radar`.
+
 ### Home Assistant 2026.10 and older: HACS
 
-1. In HACS, open the ⋮ menu → **Custom repositories**.
-2. Add `https://github.com/hurrell87/clan-radar` with type **Integration**.
-3. Search for **Clan Radar**, install it, then **restart Home Assistant**.
-4. Go to **Settings → Devices & services → Add integration → Clan Radar**.
+1. Open HACS and search for **Clan Radar**.
+2. Install it, then **restart Home Assistant**.
+3. Go to **Settings → Devices & services → Add integration → Clan Radar**.
+
+Not in the search yet? Open the ⋮ menu → **Custom repositories** and add `https://github.com/hurrell87/clan-radar` with
+type **Integration**, then search again.
 
 ### By hand
 
