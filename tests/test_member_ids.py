@@ -4,14 +4,16 @@ the logins that were allowed to see them."""
 from __future__ import annotations
 
 import asyncio
+import threading
 import time
+from pathlib import Path
 
 import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry, MockUser
 
 from homeassistant.core import HomeAssistant
 
-from custom_components.family_locator import access
+from custom_components.family_locator import access, findmy, hub
 from custom_components.family_locator.const import DOMAIN
 
 
@@ -176,13 +178,14 @@ async def test_new_person_starts_without_the_old_ones_figures(hass: HomeAssistan
     fl._stats_at["sam"] = now
     fl.drive["sam"] = {"mi": 4.2, "min": 11}
     fl.watch(sam["id"])
+    assert fl._pending["sam"]  # the phone is offline, so its live-follow commands wait for its next report
     fl.safety.cases["sam"] = {"stage": "asked", "t": now, "asked": now, **here}
 
     await fl.async_remove_member("sam")
     new = await fl.async_add_member("Sam")
 
     assert new["id"] == "sam"
-    for seen in (fl.last, fl._ot_seen, fl.week_stats, fl._stats_at, fl.drive, fl.watch_until):
+    for seen in (fl.last, fl._ot_seen, fl.week_stats, fl._stats_at, fl.drive, fl.watch_until, fl._pending):
         assert "sam" not in seen
     assert "sam" not in fl.safety.cases
 
@@ -219,3 +222,115 @@ async def test_removal_that_failed_can_be_tried_again(hass: HomeAssistant) -> No
     fl.findmy.async_stop = real
     await fl.async_remove_member(sam["id"])
     assert "sam" not in fl.members
+
+
+# Dicts and sets that aren't kept per person, or are cleared some other way (links go with async_drop_links).
+NOT_PER_MEMBER = {
+    "hub": {"data", "_removing", "_sources", "_backups", "other_seen"},
+    "safety": set(),
+    "findmy": {"links", "_pending"},
+}
+
+
+async def test_removal_forgets_everything_kept_per_person(hass: HomeAssistant) -> None:
+    """Fails when a new dict or set is added without saying whether it's kept per person (PER_MEMBER)."""
+    fl = await _setup(hass)
+    await fl.async_add_member("Sam")
+    parts = {"hub": fl, "safety": fl.safety, "findmy": fl.findmy}
+    for key, part in parts.items():
+        kept = {n for n, v in vars(part).items() if isinstance(v, (dict, set))}
+        assert kept - NOT_PER_MEMBER[key] == set(part.PER_MEMBER), key
+        for name in part.PER_MEMBER:
+            seen = getattr(part, name)
+            if isinstance(seen, set):
+                seen.add("sam")
+            else:
+                seen["sam"] = {}
+
+    await fl.async_remove_member("sam")
+
+    for key, part in parts.items():
+        for name in part.PER_MEMBER:
+            assert "sam" not in getattr(part, name), f"{key}.{name}"
+
+
+async def test_removed_android_phone_gets_its_gps_turned_back_down(hass: HomeAssistant) -> None:
+    from tests.test_app_backup import APP, _app, _jake, _ot  # noqa: PLC0415
+
+    fl, sent = await _jake(hass, os_name="android")
+    await fl.async_set_app_backup("jake", APP)
+    await _ot(fl, 20 * 60)
+    _app(hass, 41.43, -82.20)
+    await hass.async_block_till_done()
+    assert "jake" in fl._app_active
+
+    await fl.async_remove_member("jake")
+    await hass.async_block_till_done()
+
+    assert sent[-1] == {"message": "command_high_accuracy_mode", "data": {"command": "turn_off"}}
+
+
+class _Route:
+    """A road server that answers after `meanwhile` has run."""
+
+    status = 200
+
+    def __init__(self, meanwhile) -> None:
+        self.meanwhile = meanwhile
+
+    def get(self, url, **kw):
+        return self
+
+    async def __aenter__(self):
+        await self.meanwhile()
+        return self
+
+    async def __aexit__(self, *exc) -> bool:
+        return False
+
+    async def json(self, content_type=None):
+        return {"code": "Ok", "routes": [{"distance": 16093.4, "duration": 900}]}
+
+
+@pytest.mark.parametrize("replaced", [False, True])
+async def test_late_drive_home_answer_is_dropped(hass: HomeAssistant, monkeypatch, replaced: bool) -> None:
+    fl = await _setup(hass)
+    await fl.async_add_member("Sam")
+
+    async def meanwhile() -> None:
+        if replaced:
+            await fl.async_remove_member("sam")
+            await fl.async_add_member("Sam")
+            fl._driving_q.add("sam")  # the new Sam's own lookup, still running
+
+    monkeypatch.setattr(hub, "async_get_clientsession", lambda hass: _Route(meanwhile))
+    fl._driving_q.add("sam")
+    await fl._drive_home("sam", {"lat": 51.5, "lon": -0.1}, 51.6, -0.1)
+
+    assert ("sam" in fl.drive) is not replaced  # the same server answers in time for the person who asked
+    assert ("sam" in fl._driving_q) is replaced  # and the old answer doesn't end the new Sam's lookup
+
+
+async def test_sign_in_that_finishes_after_removal_keeps_nothing(hass: HomeAssistant, monkeypatch) -> None:
+    hass.config.external_url = "https://ha.example.com"
+    fl = await _setup(hass)
+    await fl.async_add_member("Sam")
+    token = (await fl.findmy.async_create_link("sam", "backup"))["token"]
+    link = fl.findmy.links[token]
+    asked, answer = threading.Event(), threading.Event()
+
+    def slow_sign_in(apple_id, password, folder):
+        asked.set()
+        answer.wait(10)
+        return object(), False
+
+    monkeypatch.setattr(findmy, "sign_in", slow_sign_in)
+    body = {"apple_id": "sam@example.com", "password": "made-up", "keep": True}
+    step = asyncio.ensure_future(fl.findmy._step_signin(token, link, "sam", body, "en"))
+    await hass.async_add_executor_job(asked.wait, 10)
+    await fl.async_remove_member("sam")
+    answer.set()
+
+    assert (await step)["state"] == "error"
+    assert token not in fl.findmy._pending
+    assert not list(Path(fl.findmy.base).glob("pending_*"))  # nor the kept password inside

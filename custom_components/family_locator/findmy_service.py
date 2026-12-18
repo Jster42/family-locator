@@ -58,6 +58,10 @@ def _hook(token: str) -> str:
 
 
 class FindMyService:
+    # Kept per person and cleared when someone is removed (FamilyLocator._forget). Links and sign-ins in
+    # progress are kept per link and go with async_drop_links.
+    PER_MEMBER = ("_api", "_next", "_busy", "_ot_last", "_fm_pts", "_nudged", "_ot_pt")
+
     def __init__(self, fl: FamilyLocator) -> None:
         self.fl = fl
         self.hass: HomeAssistant = fl.hass
@@ -191,6 +195,9 @@ class FindMyService:
         finally:
             password = ""  # noqa: F841 - drop our reference right away
             body.pop("password", None)
+        if self.links.get(token) is not link:  # the link was stopped (or the person removed) while Apple answered
+            await self.hass.async_add_executor_job(_remove, folder)
+            return {"state": "error", "msg": tr("This link has expired", lang)}
         self._pending[token] = {"api": api, "apple_id": apple_id, "folder": folder, "t": time.time(), "keep": keep}
         if needs_code:
             sent = await self.hass.async_add_executor_job(fm.send_code, api)

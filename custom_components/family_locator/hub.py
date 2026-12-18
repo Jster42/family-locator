@@ -119,6 +119,14 @@ RECENT_MAX = 400  # about 20 minutes of live-mode points: enough to tell a traff
 class FamilyLocator:
     """The running Clan Radar service."""
 
+    # Everything kept per person outside self.data, by attribute name. Removing someone clears all of it, so a new
+    # person given the same id starts with nothing (tests/test_member_ids.py fails on a dict or set left out).
+    PER_MEMBER = (
+        "last", "_recent", "_pending", "watch_until", "_rechecked", "_unreachable", "drive", "_driving_q",
+        "_ot_seen", "held", "_app_active", "_app_pinged", "_ev_last", "week_stats", "_stats_at", "_stats_dirty",
+        "_stays", "_stays_dirty",
+    )
+
     def __init__(self, hass: HomeAssistant, entry: ConfigEntry) -> None:
         self.hass = hass
         self.entry = entry
@@ -490,6 +498,7 @@ class FamilyLocator:
 
     async def _drive_home(self, mid: str, p: dict[str, Any], hlat: float, hlon: float) -> None:
         session = async_get_clientsession(self.hass)
+        who = self.members.get(mid)  # an answer that arrives after they were removed isn't for the next "Sam"
         try:
             for base in self.ROUTERS:
                 url = f"{base}{p['lon']:.5f},{p['lat']:.5f};{hlon:.5f},{hlat:.5f}?overview=false"
@@ -503,6 +512,8 @@ class FamilyLocator:
                         j = await r.json(content_type=None)
                 except (aiohttp.ClientError, TimeoutError, ValueError):
                     continue
+                if self.members.get(mid) is not who:
+                    return
                 if j.get("code") == "Ok" and j.get("routes"):
                     rt = j["routes"][0]
                     self.drive[mid] = {
@@ -513,7 +524,8 @@ class FamilyLocator:
                     return
             _LOGGER.debug("No road route home for %s right now", mid)
         finally:
-            self._driving_q.discard(mid)
+            if self.members.get(mid) is who:  # the next "Sam" may have a lookup of their own running
+                self._driving_q.discard(mid)
 
     async def async_prune(self) -> None:
         removed = await self.hass.async_add_executor_job(self.db.prune, self.retention_days)
@@ -847,6 +859,17 @@ class FamilyLocator:
         finally:
             self._removing.discard(mid)
 
+    def _forget(self, mid: str) -> None:
+        """Everything we remember about someone goes with them: the next "Sam" shouldn't start with their
+        driving totals, live follow or phone commands still waiting to be sent."""
+        for part in (self, self.safety, self.findmy):  # the crash check's "Are you OK?", Find My's sessions
+            for name in getattr(part, "PER_MEMBER", ()):
+                seen = getattr(part, name)
+                if isinstance(seen, set):
+                    seen.discard(mid)
+                else:
+                    seen.pop(mid, None)
+
     async def _async_remove_member(self, mid: str, delete_history: bool) -> None:
         if self.findmy and self.members.get(mid, {}).get("findmy"):
             await self.findmy.async_stop(mid)
@@ -856,6 +879,7 @@ class FamilyLocator:
         for perms in self.data.get("access", {}).values():
             if isinstance(perms.get("see"), list):
                 perms["see"] = [x for x in perms["see"] if x != trk]
+        self._app_stop(mid)  # their phone's GPS goes back down while we still know which phone it is
         m = self.members.pop(mid)
         webhook.async_unregister(self.hass, m["webhook_id"])
         await self._delete_cloudhook(m["webhook_id"])
@@ -866,11 +890,7 @@ class FamilyLocator:
                 await self._drop_invite(token)
         if delete_history:
             await self.hass.async_add_executor_job(self.db.delete_member, mid)
-        # What we remember about them goes too: the next "Sam" shouldn't start with their driving totals.
-        for seen in (self.last, self._stays, self._ot_seen, self.watch_until, self.week_stats, self._stats_at, self.drive):
-            seen.pop(mid, None)
-        if self.safety:
-            self.safety.cases.pop(mid, None)  # an "Are you OK?" still waiting for an answer
+        self._forget(mid)
         await self._save()
         self._listen_sources()
         async_dispatcher_send(self.hass, SIGNAL_MEMBER_UPDATED.format(mid))
