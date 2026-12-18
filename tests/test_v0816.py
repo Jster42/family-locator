@@ -95,6 +95,44 @@ async def test_warned_once_per_outage(hass, caplog):
     assert caplog.text.count("road server isn't answering") == 2
 
 
+async def test_admins_get_one_push_per_outage(hass, hass_admin_user, hass_read_only_user, monkeypatch):
+    fl = await _setup(hass, {CONF_VALHALLA_URLS: OFF})
+    sent, asked = [], []
+
+    async def capture(call):
+        sent.append(dict(call.data))
+
+    def phones(user_id):
+        asked.append(user_id)
+        return [{"svc": "mobile_app_admin", "name": "Admin phone"}]
+
+    hass.services.async_register("notify", "mobile_app_admin", capture)
+    monkeypatch.setattr(fl, "notify_services_for", phones)
+    fl.note_down("roads")
+    fl.note_down("roads")
+    await hass.async_block_till_done()
+    assert len(sent) == 1 and sent[0]["title"] == "Your road server isn't answering" and sent[0]["data"]["tag"] == "fl_down_roads"
+    assert hass_admin_user.id in asked and hass_read_only_user.id not in asked
+    fl.note_up("roads")
+    await hass.async_block_till_done()
+    assert len(sent) == 2 and sent[1]["title"] == "Your road server is answering again" and sent[1]["data"]["tag"] == "fl_down_roads"
+    fl.note_up("roads")  # already back: nothing more
+    await hass.async_block_till_done()
+    assert len(sent) == 2
+
+
+async def test_a_kid_admin_gets_no_push(hass, hass_admin_user, monkeypatch):
+    fl = await _setup(hass, {CONF_GEOCODER_URL: OFF})
+    hass.states.async_set("person.sam", "home", {"user_id": hass_admin_user.id})
+    m = await fl.async_add_member("Sam", True)
+    fl.members[m["id"]]["person"] = "person.sam"
+    asked = []
+    monkeypatch.setattr(fl, "notify_services_for", lambda uid: asked.append(uid) or [])
+    fl.note_down("geocoder")
+    await hass.async_block_till_done()
+    assert hass_admin_user.id not in asked
+
+
 async def test_the_card_is_told(hass, hass_ws_client, own):
     await _setup(hass, {
         CONF_VALHALLA_URLS: OFF, CONF_GEOCODER_URL: OFF, CONF_GEOCODER_BACKEND: GEOCODER_BACKEND_PHOTON,
@@ -175,4 +213,6 @@ setGeo(true, false, false, async (m) => { ws.push(m.type); fail(ERR); });
 def test_the_map_says_so():
     assert "this._downBanner() + this._updateBanner()" in CARD
     assert "for (const [b, s] of this._downNotes())" in CARD
+    notes = CARD[CARD.index("    _downNotes() {") : CARD.index("    _downBanner() {")]
+    assert "if (!this._isAdmin()) return out;" in notes  # admins only: they're the ones who can fix it
     assert CARD.count("setDown(r.down)") == 1

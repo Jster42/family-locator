@@ -20,7 +20,7 @@
   const RELEASES_URL = 'https://github.com/hurrell87/clan-radar/releases';
   const NEW_VERSION = '0.8.16';
   const NEW_IN = [
-    'If your own road or address server stops answering, the map tells you at the top and in Troubleshooting. Nothing is sent to the public services instead.',
+    'If your own road or address server stops answering, admins get a push and a note at the top of the map. Nothing is sent to the public services instead.',
     'Use your own road server (Valhalla) for trip lines and the drive home. Public road services are then never asked. Photon works for street names too. Settings \u2192 Devices & services \u2192 Clan Radar \u2192 Configure.',
     'Private mode: your family\u2019s locations are never sent to the public road and address services. An admin turns it on under \u22ee \u2192 Settings.',
     'Choose 24h, 3d or 7d on a person\u2019s page, right above their trips. It starts at the last 24 hours each time you open someone.',
@@ -1547,10 +1547,11 @@
         + `<button class="btn small" data-act="upd-open">${esc(tr('Update'))}</button><button class="btn small ghost" data-act="upd-later">${esc(tr('Later'))}</button></div>`;
     }
 
-    // The family's own road or address server isn't answering: say so at the top of the map, for everyone, and what
-    // that means for what they see.
+    // The family's own road or address server isn't answering: say so at the top of the map and in Troubleshooting,
+    // for admins only (they can fix it; Home Assistant also sends them a push).
     _downNotes() {
       const out = [];
+      if (!this._isAdmin()) return out;
       if (ownRoads && isDown('roads')) {
         out.push([tr("Your road server isn't answering"), tr("Trips are drawn as recorded, with no drive home, until it's back. Nothing is sent to the public road services instead.")]);
       }
@@ -2968,7 +2969,7 @@
         }
         if (!f.results.length) f.err = tr('No matches. Try adding the city, or move the map to the spot and use the middle of the map.');
       } catch (e) {
-        f.err = e && e.code === 'geocoder_down'
+        f.err = e && e.code === 'geocoder_down' && this._isAdmin()
           ? tr("Your address server isn't answering. Move the map to the spot and use the middle of the map instead.")
           : tr("Address search isn't available right now. Move the map to the spot and use the middle of the map instead.");
       }

@@ -90,7 +90,7 @@ from .crypto import decrypt_payload, encrypt_payload, new_key
 from .db import PointDB
 from .findmy_service import FindMyService
 from .geocoder import clean_geocoder_backend
-from .i18n import from_accept_language
+from .i18n import from_accept_language, tr
 from .page import render_page
 from .stay import StayTracker, Zone, replay
 
@@ -201,17 +201,44 @@ class FamilyLocator:
         return valhalla.split_urls(self.entry.options.get(CONF_VALHALLA_URLS))
 
     def note_down(self, what: str) -> None:
-        """The family's own road ("roads") or address ("geocoder") server didn't answer. Logged once per outage."""
-        now = time.time()
-        if now - self._down.get(what, 0) > DOWN_WARN_SECONDS:
+        """The family's own road ("roads") or address ("geocoder") server didn't answer. Logged and sent to admins
+        once per outage."""
+        first = what not in self._down
+        self._down[what] = time.time()
+        if first:
             _LOGGER.warning(
                 "Clan Radar: your own %s server isn't answering. Nothing is sent to a public service instead.",
                 "road" if what == "roads" else "address",
             )
-        self._down[what] = now
+            self.hass.async_create_task(self._tell_admins_down(what, True))
 
     def note_up(self, what: str) -> None:
-        self._down.pop(what, None)
+        if self._down.pop(what, None) is not None:
+            _LOGGER.info("Clan Radar: your own %s server is answering again", "road" if what == "roads" else "address")
+            self.hass.async_create_task(self._tell_admins_down(what, False))
+
+    async def _tell_admins_down(self, what: str, down: bool) -> None:
+        """A push to every Home Assistant administrator's phone (kids left out). The back-up one replaces it."""
+        kids = {
+            st.attributes.get("user_id") for m in self.members.values()
+            if m.get("kid") and m.get("person") and (st := self.hass.states.get(m["person"])) is not None
+        }
+        if what == "roads":
+            title = tr("Your road server isn't answering") if down else tr("Your road server is answering again")
+            body = tr("Trips are drawn as recorded, with no drive home, until it's back. Nothing is sent to the public road services instead.")
+        else:
+            title = tr("Your address server isn't answering") if down else tr("Your address server is answering again")
+            body = tr("Street names are missing until it's back. Nothing is sent to the public lookup instead.")
+        if not down:
+            body = tr("Clan Radar is using it again.")
+        data = {"tag": f"fl_down_{what}", "channel": "Clan Radar notices", **self.open_card()}
+        for user in await self.hass.auth.async_get_users():
+            if not user.is_admin or not user.is_active or user.system_generated or user.id in kids:
+                continue
+            for svc in self.notify_services_for(user.id):
+                await self.hass.services.async_call(
+                    "notify", svc["svc"], {"title": title, "message": body, "data": data}, blocking=False,
+                )
 
     def down_now(self) -> list[str]:
         """Which of the family's own servers didn't answer in the last few minutes, for the card's warning."""
