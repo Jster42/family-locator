@@ -1,0 +1,178 @@
+"""0.8.16: the map warns when the family's own road or address server is off. Nothing public stands in."""
+
+from __future__ import annotations
+
+import json
+import shutil
+import subprocess
+from pathlib import Path
+
+import pytest
+from aiohttp import web
+from pytest_homeassistant_custom_component.common import MockConfigEntry
+
+from homeassistant.setup import async_setup_component
+
+from custom_components.family_locator import hub
+from custom_components.family_locator.const import (
+    CONF_GEOCODER_BACKEND,
+    CONF_GEOCODER_URL,
+    CONF_PRIVATE_MODE,
+    CONF_VALHALLA_URLS,
+    DOMAIN,
+    GEOCODER_BACKEND_PHOTON,
+)
+
+CARD = (Path(__file__).parent.parent / "custom_components/family_locator/frontend/family-locator.js").read_text(encoding="utf-8")
+needs_node = pytest.mark.skipif(not shutil.which("node"), reason="needs node")
+OFF = "http://127.0.0.1:9"  # nothing listens there
+
+
+@pytest.fixture
+async def own(aiohttp_server, socket_enabled):
+    """A stand-in Valhalla and Photon at home. `mode` says how the road part behaves."""
+    async def route(_request):
+        if s.mode == "no road":
+            return web.json_response({"error_code": 171}, status=400)
+        return web.json_response({"trip": {"summary": {"length": 16.0934, "time": 900}}})
+
+    async def reverse(_request):
+        return web.json_response({"type": "FeatureCollection", "features": []})  # it answered: no address here
+
+    app = web.Application()
+    app.router.add_post("/route", route)
+    app.router.add_get("/reverse", reverse)
+    s = await aiohttp_server(app)
+    s.mode = "ok"
+    s.url = str(s.make_url("/")).rstrip("/")
+    return s
+
+
+@pytest.fixture
+def public(monkeypatch):
+    """What the hub asks the public road services."""
+    asked = []
+
+    class Public:
+        def get(self, url, **_kw):
+            asked.append(url)
+            raise TimeoutError
+
+    monkeypatch.setattr(hub, "async_get_clientsession", lambda _hass: Public())
+    return asked
+
+
+async def _setup(hass, options):
+    hass.config.external_url = "https://ha.example.com"
+    assert await async_setup_component(hass, "http", {})
+    entry = MockConfigEntry(domain=DOMAIN, data={}, options=options)
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    return hass.data[DOMAIN]
+
+
+@pytest.mark.parametrize("private", [False, True])
+@pytest.mark.parametrize("mode", ["off", "no road", "ok"])
+async def test_down_is_noted_and_nothing_goes_public(hass, own, public, mode, private):
+    own.mode = mode
+    fl = await _setup(hass, {CONF_VALHALLA_URLS: OFF if mode == "off" else own.url, CONF_PRIVATE_MODE: private})
+    m = await fl.async_add_member("Sam")
+    await fl._drive_home(m["id"], {"lat": 41.5, "lon": -82.5}, 41.0, -82.0)
+    assert public == []
+    assert fl.down_now() == (["roads"] if mode == "off" else [])  # "no road there" is an answer, not down
+
+
+async def test_warned_once_per_outage(hass, caplog):
+    fl = await _setup(hass, {CONF_VALHALLA_URLS: OFF})
+    fl.note_down("roads")
+    fl.note_down("roads")
+    assert caplog.text.count("road server isn't answering") == 1
+    assert "Nothing is sent to a public service instead" in caplog.text
+    fl.note_up("roads")
+    assert fl.down_now() == []
+    fl.note_down("roads")
+    assert caplog.text.count("road server isn't answering") == 2
+
+
+async def test_the_card_is_told(hass, hass_ws_client, own):
+    await _setup(hass, {
+        CONF_VALHALLA_URLS: OFF, CONF_GEOCODER_URL: OFF, CONF_GEOCODER_BACKEND: GEOCODER_BACKEND_PHOTON,
+    })
+    hass.states.async_set("zone.home", "0", {"latitude": 41.0, "longitude": -82.0})
+    ws = await hass_ws_client(hass)
+
+    async def ask(**msg):
+        await ws.send_json_auto_id(msg)
+        return await ws.receive_json()
+
+    r = (await ask(type="family_locator/members"))["result"]
+    assert r["down"] == []
+    assert (await ask(type="family_locator/roads/match", points=[[42, -82], [42.1, -82]]))["error"]["code"] == "roads"
+    assert (await ask(type="family_locator/roads/home", lat=41.5, lon=-82.5))["error"]["code"] == "roads"
+    assert (await ask(type="family_locator/geocode", lat=41.0, lon=-82.0))["error"]["code"] == "geocoder_down"
+    assert (await ask(type="family_locator/members"))["result"]["down"] == ["geocoder", "roads"]
+
+
+async def test_back_up_and_no_address_isnt_down(hass, hass_ws_client, own):
+    fl = await _setup(hass, {CONF_VALHALLA_URLS: own.url, CONF_GEOCODER_URL: own.url, CONF_GEOCODER_BACKEND: GEOCODER_BACKEND_PHOTON})
+    hass.states.async_set("zone.home", "0", {"latitude": 41.0, "longitude": -82.0})
+    fl.note_down("roads")
+    fl.note_down("geocoder")
+    ws = await hass_ws_client(hass)
+
+    async def ask(**msg):
+        await ws.send_json_auto_id(msg)
+        return await ws.receive_json()
+
+    assert (await ask(type="family_locator/roads/home", lat=41.5, lon=-82.5))["result"] == pytest.approx({"miles": 10, "minutes": 15})
+    assert (await ask(type="family_locator/geocode", lat=41.0, lon=-82.0))["error"]["code"] == "geocoder"
+    assert (await ask(type="family_locator/members"))["result"]["down"] == []
+
+
+def _run_card(js_tail: str) -> dict:
+    lookups = CARD[CARD.index("  /* ---------- road snapping") : CARD.index("  /* ---------- alert rules")]
+    js = """
+const asked = [], ws = [];
+globalThis.fetch = async (u) => { asked.push(new URL(u).host); return { ok: true, status: 200, json: async () => ({ code: 'NoMatch' }) }; };
+globalThis.localStorage = { getItem: () => null, setItem() {}, removeItem() {} };
+const mi = (a, b) => Math.hypot(a.lat - b.lat, a.lon - b.lon) * 69;
+const fail = (code) => { const e = new Error('x'); e.code = code; throw e; };
+""" + lookups + js_tail
+    return json.loads(subprocess.run(["node", "-e", js], capture_output=True, text=True, check=True, timeout=30).stdout)
+
+
+@needs_node
+@pytest.mark.parametrize("private", [False, True])
+@pytest.mark.parametrize("err", ["roads", None])
+def test_the_card_notices_the_road_server_and_stays_home(private, err):
+    out = _run_card("""
+setGeo(true, true, PRIVATE, async (m) => { ws.push(m.type); if (ERR) fail(ERR); return null; });
+const pts = [{ t: 1e6, lat: 41, lon: -82 }, { t: 2e6, lat: 41.1, lon: -82.1 }];
+(async () => {
+  await snapTrip({ t0: 1e6, t1: 2e6, pts, to: pts[1], maxMph: 40 }).catch(() => null);
+  await driveHome(41.1, -82.1, 41, -82).catch(() => null);
+  console.log(JSON.stringify({ asked, down: isDown('roads') }));
+})();
+""".replace("PRIVATE", json.dumps(private)).replace("ERR", json.dumps(err)))
+    assert out["asked"] == []
+    assert out["down"] is (err == "roads")
+
+
+@needs_node
+@pytest.mark.parametrize(("err", "down"), [("geocoder_down", True), ("geocoder", False)])
+def test_the_card_notices_the_address_server(err, down):
+    out = _run_card("""
+setGeo(true, false, false, async (m) => { ws.push(m.type); fail(ERR); });
+(async () => {
+  await reverseGeo(41, -82);
+  console.log(JSON.stringify({ asked, ws, down: isDown('geocoder') }));
+})();
+""".replace("ERR", json.dumps(err)))
+    assert out["asked"] == [] and out["ws"] == ["family_locator/geocode"] and out["down"] is down
+
+
+def test_the_map_says_so():
+    assert "this._downBanner() + this._updateBanner()" in CARD
+    assert "for (const [b, s] of this._downNotes())" in CARD
+    assert CARD.count("setDown(r.down)") == 1

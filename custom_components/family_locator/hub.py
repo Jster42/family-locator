@@ -58,6 +58,7 @@ from .const import (
     DEFAULT_RETENTION_DAYS,
     DEFAULT_SPEEDING_MPH,
     DOMAIN,
+    DOWN_WARN_SECONDS,
     DRIVING_MPH,
     EVENT_DRIVING,
     STATS_EVERY_SECONDS,
@@ -146,6 +147,7 @@ class FamilyLocator:
         self._unreachable: dict[str, float] = {}  # phone didn't answer a check since this time
         self.drive: dict[str, dict[str, Any]] = {}  # drive home by road, per member
         self._driving_q: set[str] = set()
+        self._down: dict[str, float] = {}  # "roads" / "geocoder": when the family's own server last didn't answer
         self._removing: set[str] = set()  # members whose removal is still running (their ids aren't free yet)
         self._started = time.time()  # app readings restored at startup aren't real check-ins
         self.safety = None
@@ -197,6 +199,24 @@ class FamilyLocator:
     def valhalla_urls(self) -> tuple[str, ...]:
         """The family's own road servers. With one set, the public road services are never asked, whatever happens."""
         return valhalla.split_urls(self.entry.options.get(CONF_VALHALLA_URLS))
+
+    def note_down(self, what: str) -> None:
+        """The family's own road ("roads") or address ("geocoder") server didn't answer. Logged once per outage."""
+        now = time.time()
+        if now - self._down.get(what, 0) > DOWN_WARN_SECONDS:
+            _LOGGER.warning(
+                "Clan Radar: your own %s server isn't answering. Nothing is sent to a public service instead.",
+                "road" if what == "roads" else "address",
+            )
+        self._down[what] = now
+
+    def note_up(self, what: str) -> None:
+        self._down.pop(what, None)
+
+    def down_now(self) -> list[str]:
+        """Which of the family's own servers didn't answer in the last few minutes, for the card's warning."""
+        now = time.time()
+        return sorted(k for k, t in self._down.items() if now - t <= DOWN_WARN_SECONDS)
 
     @property
     def private_mode(self) -> bool:
@@ -521,7 +541,12 @@ class FamilyLocator:
         who = self.members.get(mid)  # an answer that arrives after they were removed isn't for the next "Sam"
         try:
             if urls := self.valhalla_urls:
-                got = await valhalla.drive(self.hass, urls, (p["lat"], p["lon"]), (hlat, hlon))
+                try:
+                    got = await valhalla.drive(self.hass, urls, (p["lat"], p["lon"]), (hlat, hlon))
+                    self.note_up("roads")
+                except valhalla.ValhallaDown:
+                    self.note_down("roads")
+                    got = None
                 if self.members.get(mid) is not who:
                     return
                 if got:

@@ -32,6 +32,10 @@ class GeocoderError(Exception):
     """The address server didn't give a usable answer."""
 
 
+class GeocoderDown(GeocoderError):
+    """The address server couldn't be reached, or answered with an error instead of an address."""
+
+
 def clean_geocoder_url(value: str) -> str | None:
     """The server's address without /reverse, /search or /api at the end, or None if it isn't a web address."""
     v = (value or "").strip()
@@ -72,13 +76,13 @@ async def _ask(hass: HomeAssistant, url: URL) -> Any:
             headers={"Accept": "application/json", "User-Agent": "FamilyLocator (Home Assistant)"},
         ) as resp:
             if resp.status != 200:
-                raise GeocoderError(f"the address server answered {resp.status}")
+                raise GeocoderDown(f"the address server answered {resp.status}")
             if (resp.content_length or 0) > MAX_BYTES:
                 raise GeocoderError("the address server's answer was too long")
             return await resp.json(content_type=None)
     except (aiohttp.ClientError, TimeoutError, ValueError) as err:
         # Not str(err): it can hold the address, which can hold an API key or the coordinates.
-        raise GeocoderError(f"the address server couldn't be reached ({type(err).__name__})") from err
+        raise GeocoderDown(f"the address server couldn't be reached ({type(err).__name__})") from err
 
 
 def _photon_feature_to_nominatim(feature: dict[str, Any]) -> dict[str, Any] | None:

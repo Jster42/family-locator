@@ -259,7 +259,10 @@ async def match(hass: HomeAssistant, urls: tuple[str, ...], points: list[Point],
 
 
 async def drive(hass: HomeAssistant, urls: tuple[str, ...], start: Point, end: Point) -> dict[str, float] | None:
-    """Miles and minutes by road, or None when the server can't say."""
+    """Miles and minutes by road, or None when the server has no road there.
+
+    Raises ValhallaDown when no server answers.
+    """
     try:
         j = await _ask(hass, urls, "route", {
             "locations": [{"lat": round(a, 5), "lon": round(b, 5)} for a, b in (start, end)],
@@ -267,5 +270,5 @@ async def drive(hass: HomeAssistant, urls: tuple[str, ...], start: Point, end: P
         })
         s = j["trip"]["summary"]
         return {"miles": float(s["length"]) / 1.60934, "minutes": float(s["time"]) / 60}
-    except (ValhallaDown, ValhallaNoRoute, KeyError, TypeError, ValueError):
+    except (ValhallaNoRoute, KeyError, TypeError, ValueError):
         return None

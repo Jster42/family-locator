@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.8.16
+- **The map tells you when your own server is off.** If your own [road server](docs/valhalla.md) or
+  [address server](docs/address-server.md) stops answering, a yellow note at the top of the map (and in
+  **⋮ → Troubleshooting**) says so, and what that means until it's back. Before, street names or road lines just went
+  missing. Home Assistant's log gets a warning too. Nothing is sent to the public services instead.
+
 ## 0.8.15
 - **Use your own road server.** If you run [Valhalla](docs/valhalla.md) at home, it can draw trips along the roads and
   work out the drive home. Once it's set, the public road services are never asked, even if yours is off. It works with

@@ -1,4 +1,4 @@
-// Clan Radar card v2.26.0  https://github.com/hurrell87/clan-radar
+// Clan Radar card v2.27.0  https://github.com/hurrell87/clan-radar
 // custom:people-map-card -> live family map (Map / Satellite / 3D), trips, alerts, saved places, phones
 (() => {
   const ML_VER = '4.7.1';
@@ -18,8 +18,9 @@
   const GUIDE_URL = 'https://github.com/hurrell87/clan-radar/blob/main/docs/troubleshooting.md';
   const ISSUES_URL = 'https://github.com/hurrell87/clan-radar/issues';
   const RELEASES_URL = 'https://github.com/hurrell87/clan-radar/releases';
-  const NEW_VERSION = '0.8.15';
+  const NEW_VERSION = '0.8.16';
   const NEW_IN = [
+    'If your own road or address server stops answering, the map tells you at the top and in Troubleshooting. Nothing is sent to the public services instead.',
     'Use your own road server (Valhalla) for trip lines and the drive home. Public road services are then never asked. Photon works for street names too. Settings \u2192 Devices & services \u2192 Clan Radar \u2192 Configure.',
     'Private mode: your family\u2019s locations are never sent to the public road and address services. An admin turns it on under \u22ee \u2192 Settings.',
     'Choose 24h, 3d or 7d on a person\u2019s page, right above their trips. It starts at the last 24 hours each time you open someone.',
@@ -68,6 +69,7 @@
     ['Still "not allowed" after turning it on', 'Newer OwnTracks for iPhone (26.2.3 and later) turns Allow external configuration off again after an update. Check it is still on, also turn on Remote configuration if you see it, then open the setup link again.'],
   ];
   const FIXED = [
+    ['0.8.16', ['When your own address or road server was off, street names and road lines just went missing with no word why.']],
     ['0.8.14', ['Someone added with the same name as a removed person could get things left over from them, such as who could see them.']],
     ['0.8.13', ['Opening the map could put a tracker back on a person after you took it off.', 'Marking someone as a kid also took away their Administrator setting in Home Assistant. Now it tells you instead.', 'Editing or removing a saved place could change a different place with the same name.']],
     ['0.8.12', ['The name at the top of the map was cut off on phones.']],
@@ -613,15 +615,20 @@
     await geoReady;
     if (ownRoads) {
       // The family's own road server, through Home Assistant. If it can't help, the trip is drawn as recorded: never on
-      // to the public service below.
+      // to the public service below. If it's down, the map says so (_downBanner).
       try {
         const r = await geoWS({ type: 'family_locator/roads/match', foot: !!(t.maxMph && t.maxMph < 12), points: pts.map((p) => [+p.lat, +p.lon]) });
+        noteUp('roads');
         if (!r || !(r.coordinates || []).length) throw new Error('no road there');
         const val = { coords: r.coordinates, miles: r.miles, offroadMiles: r.offroad_miles };
         snapMem.set(key, val);
         if (!t.live) snapSave(key, val);
         return val;
-      } catch (e) { snapMem.set(key, { fail: Date.now() }); return null; }
+      } catch (e) {
+        if (e && e.code === 'roads') noteDown('roads');
+        snapMem.set(key, { fail: Date.now() });
+        return null;
+      }
     }
     if (privateMode) return null; // the trip is drawn as recorded
     const coords = [];
@@ -677,9 +684,15 @@
   async function driveHome(lat, lon, hLat, hLon) {
     await geoReady;
     if (ownRoads) {
-      const r = await geoWS({ type: 'family_locator/roads/home', lat: +lat, lon: +lon });
-      if (!r) throw new Error('no route');
-      return { mi: r.miles, min: r.minutes };
+      try {
+        const r = await geoWS({ type: 'family_locator/roads/home', lat: +lat, lon: +lon });
+        noteUp('roads');
+        if (!r) throw new Error('no route');
+        return { mi: r.miles, min: r.minutes };
+      } catch (e) {
+        if (e && e.code === 'roads') noteDown('roads');
+        throw e;
+      }
     }
     if (privateMode) throw new Error('private mode');
     const url = SNAP_URL.car.replace('/match/', '/route/') + lon.toFixed(5) + ',' + lat.toFixed(5) + ';' + hLon.toFixed(5) + ',' + hLat.toFixed(5) + '?overview=false';
@@ -694,6 +707,24 @@
   let geoOwn = null, ownRoads = null, privateMode = null, geoWS = null, geoKnown;
   const geoReady = new Promise((r) => { geoKnown = r; });
   const setGeo = (own, roads, priv, callWS) => { geoOwn = !!own; ownRoads = !!roads; privateMode = !!priv; geoWS = callWS; geoKnown(); };
+  // The family's own road / address server didn't answer lately: the map says so (see _downBanner).
+  const DOWN_MS = 10 * 60e3;
+  const svcDown = { roads: 0, geocoder: 0 };
+  const noteDown = (what) => { svcDown[what] = Date.now(); };
+  const noteUp = (what) => { svcDown[what] = 0; };
+  const isDown = (what) => Date.now() - svcDown[what] < DOWN_MS;
+  const setDown = (list) => { for (const k of Object.keys(svcDown)) svcDown[k] = (list || []).includes(k) ? Date.now() : 0; };
+  async function ownGeo(msg) {
+    try {
+      const r = (await geoWS(msg)).result;
+      noteUp('geocoder');
+      return r;
+    } catch (e) {
+      if (e && e.code === 'geocoder_down') noteDown('geocoder');
+      else if (e && e.code === 'geocoder') noteUp('geocoder'); // it answered, just with no address
+      throw e;
+    }
+  }
   const GEO_URL = 'https://nominatim.openstreetmap.org/reverse?format=jsonv2&addressdetails=1&zoom=18';
   let geoQ = Promise.resolve();
   let lastGeoReq = 0;
@@ -724,7 +755,7 @@
     const failAt = geoMem.get(k + 'f');
     if (failAt && Date.now() - failAt < 5 * 60e3) return Promise.resolve(null);
     const run = Promise.all([geoQ, geoReady]).then(async () => {
-      if (geoOwn) return (await geoWS({ type: 'family_locator/geocode', lat: +lat, lon: +lon })).result;
+      if (geoOwn) return ownGeo({ type: 'family_locator/geocode', lat: +lat, lon: +lon });
       if (privateMode) throw new Error('private mode'); // not kept as "no address", so it works again when turned off
       const wait = lastGeoReq + 1200 - Date.now();
       if (wait > 0) await new Promise((r) => setTimeout(r, wait));
@@ -1027,6 +1058,7 @@
   .updbar{display:flex;align-items:center;gap:10px;margin:2px 0 12px;padding:10px 12px;border-radius:14px;background:linear-gradient(90deg,rgba(79,209,255,.16),rgba(86,240,168,.12));border:1px solid rgba(79,209,255,.35)}
   .updbar ha-icon{color:#4fd1ff;--mdc-icon-size:26px;flex:none}
   .updbar .t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;font-size:13px}
+  .downbar{background:rgba(255,176,32,.12);border-color:rgba(255,176,32,.45)}.downbar ha-icon{color:#ffb020}
   .updbar .t b{font-size:14px}.updbar .t span{opacity:.8}.updbar .lnk{background:none;border:0;padding:0;font:inherit;color:#4fd1ff;text-decoration:underline;cursor:pointer}
   .dfilter{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:14px 0 2px;padding:10px 12px;border-radius:12px;background:rgba(79,209,255,.08);border:1px solid rgba(79,209,255,.25);font-size:13px;color:#cfe9ff}
   .chip.bad.hl{box-shadow:0 0 0 2px #ff6b75 inset;color:#fff}
@@ -1515,6 +1547,23 @@
         + `<button class="btn small" data-act="upd-open">${esc(tr('Update'))}</button><button class="btn small ghost" data-act="upd-later">${esc(tr('Later'))}</button></div>`;
     }
 
+    // The family's own road or address server isn't answering: say so at the top of the map, for everyone, and what
+    // that means for what they see.
+    _downNotes() {
+      const out = [];
+      if (ownRoads && isDown('roads')) {
+        out.push([tr("Your road server isn't answering"), tr("Trips are drawn as recorded, with no drive home, until it's back. Nothing is sent to the public road services instead.")]);
+      }
+      if (geoOwn && isDown('geocoder')) {
+        out.push([tr("Your address server isn't answering"), tr("Street names are missing until it's back. Nothing is sent to the public lookup instead.")]);
+      }
+      return out;
+    }
+
+    _downBanner() {
+      return this._downNotes().map(([b, s]) => `<div class="updbar downbar"><ha-icon icon="mdi:server-network-off"></ha-icon><div class="t"><b>${esc(b)}</b><span>${esc(s)}</span></div></div>`).join('');
+    }
+
     _settingsHtml() {
       const sel = (k, opts) => `<select data-pref="${k}">${opts.map(([v, l]) => `<option value="${esc(v)}" ${String(PREF[k]) === String(v) ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>`;
       const row = (label, desc, ctl) => `<div class="pref"><label>${label}${desc ? `<span class="d">${desc}</span>` : ''}</label>${ctl}</div>`;
@@ -1642,6 +1691,7 @@
         if (m.findmy && m.findmy.state === 'reauth') out.push(['bad', tr('Find My needs {name} to sign in again', { name: first }), tr('Phones → {name} → Reconnect Find My, then send them the link.', { name: first }) + goPh]);
       }
       if (admin && !this._myPhones().length) out.push(['bad', tr("Your phone can't get alerts"), tr('Sign in to the Home Assistant app on your phone with the same login you use here. Then it shows up under Send to when you make an alert.')]);
+      for (const [b, s] of this._downNotes()) out.push(['bad', esc(b), esc(s)]);
       const u = this._update_info();
       if (u.update) out.push(['info', tr('Version {v} is available', { v: esc(u.latest) }), tr('Update it in Home Assistant: Settings → Updates.')]);
       return out;
@@ -2062,7 +2112,7 @@
       this._flBusy = true;
       // Admins: tell Clan Radar which page the card is on, so tapped notifications open it.
       const page = h.user && h.user.is_admin ? (location.pathname || '').split('?')[0] : '';
-      h.callWS(page.length > 1 ? { type: 'family_locator/members', page } : { type: 'family_locator/members' }).then((r) => { setGeo(r.own_geocoder, r.own_roads, r.private_mode, (m) => this._hass.callWS(m)); this._fl = r.members || []; setFlHeld(this._fl); this._flOk = true; this._me = r.me || null; this._hidden = r.hidden || []; this._things = r.things || []; this._settings = r.settings || this._settings || null; this._ownPhones = r.my_phones || []; this._places = r.places || {}; this._flOwners(); })
+      h.callWS(page.length > 1 ? { type: 'family_locator/members', page } : { type: 'family_locator/members' }).then((r) => { setGeo(r.own_geocoder, r.own_roads, r.private_mode, (m) => this._hass.callWS(m)); setDown(r.down); this._fl = r.members || []; setFlHeld(this._fl); this._flOk = true; this._me = r.me || null; this._hidden = r.hidden || []; this._things = r.things || []; this._settings = r.settings || this._settings || null; this._ownPhones = r.my_phones || []; this._places = r.places || {}; this._flOwners(); })
         .catch(() => { this._flOk = false; })
         .finally(() => { this._flBusy = false; this._meReady = true; this._flAt = Date.now(); this._sig = ''; this._update(); });
     }
@@ -2906,7 +2956,7 @@
       this._showForm();
       try {
         await geoReady;
-        if (geoOwn) f.results = (await geoWS({ type: 'family_locator/geocode', q: f.q.trim().slice(0, 200) })).result;
+        if (geoOwn) f.results = await ownGeo({ type: 'family_locator/geocode', q: f.q.trim().slice(0, 200) });
         else if (privateMode) {
           f.searching = false;
           f.err = tr('Address search is off in private mode. Move the map to the spot and use the middle of the map instead.');
@@ -2918,7 +2968,9 @@
         }
         if (!f.results.length) f.err = tr('No matches. Try adding the city, or move the map to the spot and use the middle of the map.');
       } catch (e) {
-        f.err = tr("Address search isn't available right now. Move the map to the spot and use the middle of the map instead.");
+        f.err = e && e.code === 'geocoder_down'
+          ? tr("Your address server isn't answering. Move the map to the spot and use the middle of the map instead.")
+          : tr("Address search isn't available right now. Move the map to the spot and use the middle of the map instead.");
       }
       f.searching = false;
       if (this._form === f) this._showForm();
@@ -3466,7 +3518,7 @@
         const admin = this._isAdmin();
         if (this._flash && !this._flashT) this._flashT = setTimeout(() => { this._flash = null; this._flashT = null; this._sig = ''; this._update(); }, 10000);
         const greet = this._holidayOn() ? `<div class="xmasline">🎄 <span>${tr('Happy Holidays from Clan Radar!')}</span><button class="lnk" data-act="holiday-off">${tr('Turn off')}</button></div>` : '';
-        side.innerHTML = this._updateBanner() + greet + `<div class="sec people-heading">${tr('People')}</div>${this._peopleHtml()}${admin ? this._hiddenHtml() : ''}`
+        side.innerHTML = this._downBanner() + this._updateBanner() + greet + `<div class="sec people-heading">${tr('People')}</div>${this._peopleHtml()}${admin ? this._hiddenHtml() : ''}`
           + (this._flash ? `<div class="msg flashmsg">${esc(this._flash)}</div>` : '')
           + (admin ? this._foldHtml('openAlerts', tr('Alerts'), this._alertsSum(), () => {
             const others = this._rulesHtml('others');
