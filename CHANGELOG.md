@@ -1,6 +1,7 @@
 # Changelog
 
 ## 0.12.6
+- Ported member-removal privacy fixes from upstream (#107): retained history reserves member IDs, removed members lose permissions and cached state, and incomplete Find My enrollment is cleaned up. Hosted sharing selections are revoked for the removed member without changing other settings; late history responses from a replaced member are rejected.
 - The optional sidebar no longer blocks setup on Home Assistant 2025.1, and it leaves an existing panel alone.
 - New household web accounts share no locations by default. Turn on sharing only with member permission; existing choices are retained. Updated privacy documentation and canonical Clan Radar repository links.
 - Ported upstream Clan-Radar improvements: persistent arrival times from saved points; a stationary person remains at their last known place even if their phone goes quiet. Phone connectivity is reported separately as the tracker/status sensor attribute `quiet`; automations that depend on lost-signal status should check both `status` and `quiet`.

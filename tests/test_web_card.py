@@ -42,3 +42,30 @@ async def test_web_card_arrival_and_quiet_only_for_shared_members():
     assert result["members"][0]["since"] == 1700000000
     assert result["members"][0]["quiet"] == "no_signal"
     assert result["history"] is False
+
+
+@pytest.mark.asyncio
+async def test_web_card_does_not_share_removing_or_replaced_member():
+    entry = SimpleNamespace(data={}, options={"web_view_all_members": True, "web_view_history": True})
+    fl = SimpleNamespace(entry=entry, members={"a": {"name": "A"}}, speeding_mph=70,
+                         _removing={"a"})
+    client = RelayClient(fl, {})
+    ws = SimpleNamespace(send_json=AsyncMock())
+    await client.web_card(ws, {"id": "a"*32, "type": "web_card"})
+    response = ws.send_json.call_args.args[0]
+    assert json.loads(base64.b64decode(response["body"]))["members"] == []
+    await client.web_snapshot(ws, {"id": "a"*32})
+    response = ws.send_json.call_args.args[0]
+    assert json.loads(base64.b64decode(response["body"]))["members"] == []
+
+    fl._removing.clear()
+
+    async def replace(mid, weeks):
+        fl.members[mid] = {"name": "New A"}
+        return {"old_private_report": True}
+
+    fl.async_driving_report = replace
+    await client.web_card(ws, {"id": "a"*32, "type": "web_driving", "member": "a"})
+    response = ws.send_json.call_args.args[0]
+    assert response["status"] == 403
+    assert "old_private_report" not in json.loads(base64.b64decode(response["body"]))

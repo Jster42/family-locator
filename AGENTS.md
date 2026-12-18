@@ -94,6 +94,8 @@ of the buttons as they appear in the card.
 
 - 2026-12-18: Added hosted privacy opt-in and corrected README canonical links and SECURITY.md on the v0.12.6 PR. Do not claim hosted logging or storage behavior without checking the hosted server.
 
+- 2026-12-18: Ported upstream member-removal safeguards (#107) to PR #2, including hosted allowlist cleanup, late history response checks, serialized point writes during removal and regression tests. Existing relay and all-member opt-in behavior remain. Review tests before merge. Upstream Private Mode (#113) is separate and not included.
+
 - 2026-12-18: Ported upstream arrival, quiet phone, Find My recovery, storage, driving reports and per-person history changes to v0.12.6. Preserve Tasumin relay/browser controls and permissions; hosted adapter must forward since/quiet. Review PR checks before merging.
 
 - 2026-12-18: Ported the HACS review safeguards from upstream v0.8.13 to Tasumin v0.12.5 on branch hacs-safeguards-v0.12.5. Preserved the hosted relay and browser adapter. See PR checks for the full suite; do not merge or release until reviewed.

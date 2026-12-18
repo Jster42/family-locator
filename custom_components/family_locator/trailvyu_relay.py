@@ -97,7 +97,7 @@ class RelayClient:
         if not isinstance(request_id, str) or not re.fullmatch(r"[a-f0-9]{32}", request_id):
             return
         settings = {**self.fl.entry.data, **self.fl.entry.options}
-        selected = web_members(settings, self.fl.members)
+        selected = web_members(settings, self.fl.members) - getattr(self.fl, "_removing", set())
         members = []
         for mid, member in self.fl.members.items():
             if mid not in selected:
@@ -124,13 +124,15 @@ class RelayClient:
             return
         def permissions():
             settings = {**self.fl.entry.data, **self.fl.entry.options}
-            selected = web_members(settings, self.fl.members)
+            selected = web_members(settings, self.fl.members) - getattr(self.fl, "_removing", set())
             return selected, settings.get("web_view_history") is True
 
         selected, history = permissions()
         status, result = 200, {}
         kind = req.get("type")
         mid = req.get("member")
+        # Member ids may be reused after deletion. A late response must belong to the original person.
+        who = self.fl.members.get(mid) if isinstance(mid, str) else None
         try:
             if kind == "web_card":
                 members = []
@@ -181,7 +183,7 @@ class RelayClient:
             # Recheck after database awaits; do not return data after revocation.
             if kind != "web_card" and status == 200:
                 allowed, enabled = permissions()
-                if not enabled or mid not in allowed:
+                if not enabled or mid not in allowed or self.fl.members.get(mid) is not who:
                     status, result = 403, {"error": "History access was revoked"}
             data = json.dumps(result, allow_nan=False, separators=(",", ":")).encode()
             if len(data) > MAX:

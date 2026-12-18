@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import base64
 import html
 import json
@@ -33,7 +34,7 @@ from homeassistant.helpers.network import NoURLAvailableError, get_url
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util, slugify
 
-from . import driving, movement
+from . import access, driving, movement
 from .access import async_grandfather
 from .const import (
     APP_MOVED_M,
@@ -119,6 +120,13 @@ RECENT_MAX = 400  # about 20 minutes of live-mode points: enough to tell a traff
 class FamilyLocator:
     """The running ClanRadar service."""
 
+    # Every member-keyed cache must be cleared before an id can be reused.
+    PER_MEMBER = (
+        "last", "_recent", "_pending", "watch_until", "_rechecked", "_unreachable", "drive", "_driving_q",
+        "_ot_seen", "held", "_app_active", "_app_pinged", "_ev_last", "week_stats", "_stats_at", "_stats_dirty",
+        "_stays", "_stays_dirty",
+    )
+
     def __init__(self, hass: HomeAssistant, entry: ConfigEntry) -> None:
         self.hass = hass
         self.entry = entry
@@ -133,6 +141,8 @@ class FamilyLocator:
         self._unreachable: dict[str, float] = {}  # phone didn't answer a check since this time
         self.drive: dict[str, dict[str, Any]] = {}  # drive home by road, per member
         self._driving_q: set[str] = set()
+        self._point_locks: dict[str, asyncio.Lock] = {}
+        self._removing: set[str] = set()  # members whose removal is still running (their ids aren't free yet)
         self._started = time.time()  # app readings restored at startup aren't real check-ins
         self.safety = None
         self.findmy: FindMyService | None = None
@@ -489,6 +499,9 @@ class FamilyLocator:
 
     async def _drive_home(self, mid: str, p: dict[str, Any], hlat: float, hlon: float) -> None:
         session = async_get_clientsession(self.hass)
+        who = self.members.get(mid)  # an answer that arrives after they were removed isn't for the next "Sam"
+        if who is None or mid in self._removing:
+            return
         try:
             for base in self.ROUTERS:
                 url = f"{base}{p['lon']:.5f},{p['lat']:.5f};{hlon:.5f},{hlat:.5f}?overview=false"
@@ -502,6 +515,8 @@ class FamilyLocator:
                         j = await r.json(content_type=None)
                 except (aiohttp.ClientError, TimeoutError, ValueError):
                     continue
+                if self.members.get(mid) is not who or mid in self._removing:
+                    return
                 if j.get("code") == "Ok" and j.get("routes"):
                     rt = j["routes"][0]
                     self.drive[mid] = {
@@ -512,7 +527,8 @@ class FamilyLocator:
                     return
             _LOGGER.debug("No road route home for %s right now", mid)
         finally:
-            self._driving_q.discard(mid)
+            if self.members.get(mid) is who:  # the next "Sam" may have a lookup of their own running
+                self._driving_q.discard(mid)
 
     async def async_prune(self) -> None:
         removed = await self.hass.async_add_executor_job(self.db.prune, self.retention_days)
@@ -830,9 +846,12 @@ class FamilyLocator:
 
     # ---------- members & invites ----------
     async def async_add_member(self, name: str, kid: bool = False, person: str | None = None) -> dict[str, Any]:
+        # An id that still has history (someone removed with their history kept) or is still being removed
+        # isn't free: a new person with the same name would get the old one's trips.
         base = slugify(name) or "member"
+        stored = await self.hass.async_add_executor_job(self.db.member_ids, base)
         mid, n = base, 2
-        while mid in self.members:
+        while mid in self.members or mid in stored or mid in self._removing:
             mid, n = f"{base}_{n}", n + 1
         m = {
             "id": mid,
@@ -847,6 +866,9 @@ class FamilyLocator:
             "connected": False,
             "device_status": None,
         }
+        # Older releases could leave a deleted member in the hosted allowlist.
+        # A new member must not inherit a stale individual selection.
+        self._revoke_web_member(mid)
         self.members[mid] = m
         if person:
             self.data["hidden"] = [p for p in self.data.get("hidden", []) if p != person]
@@ -867,7 +889,43 @@ class FamilyLocator:
         async_dispatcher_send(self.hass, SIGNAL_MEMBER_UPDATED.format(mid))
         return m
 
+    def _revoke_web_member(self, mid: str) -> None:
+        """Remove only this member's explicit selection from both config layers."""
+        changes = {}
+        for key in ("data", "options"):
+            settings = getattr(self.entry, key)
+            selected = settings.get("web_view_members")
+            if isinstance(selected, list) and mid in selected:
+                changes[key] = {**settings, "web_view_members": [other for other in selected if other != mid]}
+        if changes:
+            # The relay checks entry settings on every request; no restart or tunnel disconnect is needed.
+            self.skip_reload = True
+            self.hass.config_entries.async_update_entry(self.entry, **changes)
+
     async def async_remove_member(self, mid: str, delete_history: bool = True, hide_person: bool = False) -> None:
+        if mid in self._removing or mid not in self.members:
+            return
+        self._removing.add(mid)
+        try:
+            # Finish any already-started write before deleting the history.
+            async with self._point_locks.setdefault(mid, asyncio.Lock()):
+                await self._async_remove_member(mid, delete_history, hide_person)
+        finally:
+            if mid not in self.members:
+                self._point_locks.pop(mid, None)
+            self._removing.discard(mid)
+
+    def _forget(self, mid: str) -> None:
+        """Clear member-specific runtime state, including Find My and crash checks."""
+        for part in (self, self.safety, self.findmy):
+            for name in getattr(part, "PER_MEMBER", ()):
+                seen = getattr(part, name)
+                if isinstance(seen, set):
+                    seen.discard(mid)
+                else:
+                    seen.pop(mid, None)
+
+    async def _async_remove_member(self, mid: str, delete_history: bool, hide_person: bool) -> None:
         # A HA person can still have another GPS source after its FL phone is deleted.
         # Keep the HA account and its other trackers intact; only hide it on the FL map.
         if hide_person:
@@ -889,16 +947,24 @@ class FamilyLocator:
             self.data["hidden"] = sorted(set(self.data.get("hidden", [])) | people)
         if self.findmy and self.members.get(mid, {}).get("findmy"):
             await self.findmy.async_stop(mid)
+        gone = access.member_keys(self, mid) | {f"device_tracker.{DOMAIN}_{mid}"}
+        self._app_stop(mid)
         m = self.members.pop(mid)
+        gone -= {k for other in self.members for k in access.member_keys(self, other)}
+        for perms in self.data.get("access", {}).values():
+            if isinstance(perms.get("see"), list):
+                perms["see"] = [x for x in perms["see"] if x not in gone]
+        self._revoke_web_member(mid)
         webhook.async_unregister(self.hass, m["webhook_id"])
         await self._delete_cloudhook(m["webhook_id"])
+        if self.findmy:
+            await self.findmy.async_drop_links(mid)
         for token, inv in list(self.data["invites"].items()):
             if inv["member"] == mid:
                 await self._drop_invite(token)
         if delete_history:
             await self.hass.async_add_executor_job(self.db.delete_member, mid)
-        self.last.pop(mid, None)
-        self._stays.pop(mid, None)
+        self._forget(mid)
         await self._save()
         self._listen_sources()
         async_dispatcher_send(self.hass, SIGNAL_MEMBER_UPDATED.format(mid))
@@ -1048,10 +1114,17 @@ class FamilyLocator:
             body = await request.json()
         except ValueError:
             return web.json_response([])
+        def active():
+            return self.members.get(mid) is m and mid not in self._removing and m["webhook_id"] == webhook_id
+
+        if not active():
+            return web.json_response([])
         msgs = body if isinstance(body, list) else [body]
         key = m.get("enc_key")
         clear: list[Any] = []
         for msg in msgs:
+            if not active():
+                return web.json_response([])
             if isinstance(msg, dict) and msg.get("_type") == "encrypted":
                 if not key:
                     continue
@@ -1069,6 +1142,8 @@ class FamilyLocator:
                 _LOGGER.warning("ClanRadar: ignored an unencrypted message for %s", mid)
             else:
                 clear.append(msg)
+        if not active():
+            return web.json_response([])
         msgs = clear
         ua = request.headers.get("User-Agent", "")
         if not m.get("platform"):
@@ -1076,6 +1151,8 @@ class FamilyLocator:
 
         changed = False
         for msg in msgs:
+            if not active():
+                return web.json_response([])
             if not isinstance(msg, dict):
                 continue
             t = msg.get("_type")
@@ -1084,6 +1161,8 @@ class FamilyLocator:
                     continue  # someone switched this person to another tracker; the OwnTracks phone is ignored
                 if await self._add_point(mid, msg):
                     changed = True
+                if not active():
+                    return web.json_response([])
                 if t == "transition" and msg.get("event") == "leave" and int(time.time()) - int(msg.get("tst") or 0) < BACKFILL_SECONDS:
                     # Leaving a place usually means a trip is starting: go live right away.
                     # The command rides back on this same reply, so iPhones switch instantly.
@@ -1094,6 +1173,8 @@ class FamilyLocator:
                 if not m.get("platform"):
                     m["platform"] = "ios" if "iOS" in msg else ("android" if "android" in msg else None)
                 changed = True
+        if not active():
+            return web.json_response([])
         if not m.get("connected"):
             m["connected"] = True
             for token, inv in list(self.data["invites"].items()):
@@ -1104,6 +1185,8 @@ class FamilyLocator:
         if changed:
             await self._save()
             async_dispatcher_send(self.hass, SIGNAL_MEMBER_UPDATED.format(mid))
+        if not active():
+            return web.json_response([])
         out = self._reply(mid)
         if out and key and m.get("enc_on"):
             # OwnTracks (iOS and the Recorder) expect ONE {"_type":"encrypted"} object here, not a list holding it.
@@ -1111,6 +1194,15 @@ class FamilyLocator:
         return web.json_response(out)
 
     async def _add_point(self, mid: str, msg: dict[str, Any]) -> bool:
+        who = self.members.get(mid)
+        if who is None or mid in self._removing:
+            return False
+        async with self._point_locks.setdefault(mid, asyncio.Lock()):
+            if self.members.get(mid) is not who or mid in self._removing:
+                return False
+            return await self._add_point_locked(mid, msg)
+
+    async def _add_point_locked(self, mid: str, msg: dict[str, Any]) -> bool:
         now = int(time.time())
         try:
             tst = int(msg.get("tst") or now)
@@ -1128,6 +1220,8 @@ class FamilyLocator:
         except (TypeError, ValueError):
             return False
         if not await self.hass.async_add_executor_job(self.db.add, mid, p):
+            return False
+        if mid in self._removing:
             return False
         if p["trig"] not in ("findmy", "tracker"):
             if self.findmy:
@@ -1237,7 +1331,8 @@ class FamilyLocator:
 
     async def _maybe_week_stats(self, now: float) -> None:
         for mid in list(self._stats_dirty):
-            if mid not in self.members:
+            who = self.members.get(mid)
+            if who is None or mid in self._removing:
                 self._stats_dirty.discard(mid)
                 continue
             if now - self._stats_at.get(mid, 0) < STATS_EVERY_SECONDS and mid in self.week_stats:
@@ -1248,6 +1343,8 @@ class FamilyLocator:
                 rep = await self.async_driving_report(mid, weeks=1)
             except Exception:  # noqa: BLE001 - never let reporting break housekeeping
                 _LOGGER.exception("ClanRadar: couldn't work out driving totals for %s", mid)
+                continue
+            if self.members.get(mid) is not who or mid in self._removing:
                 continue
             self.week_stats[mid] = {**rep["weeks"][-1]["totals"], "week_start": rep["weeks"][-1]["start"]}
             async_dispatcher_send(self.hass, SIGNAL_MEMBER_UPDATED.format(mid))
@@ -1300,7 +1397,7 @@ class FamilyLocator:
         out = self._pending.pop(mid, [])
         # Share everyone else's latest position so the OwnTracks map shows the family too.
         for other, om in self.members.items():
-            if other == mid or other not in self.last:
+            if other == mid or other in self._removing or other not in self.last:
                 continue
             lp = self.last[other]
             topic = f"owntracks/{other}/phone"
@@ -1333,7 +1430,8 @@ class FamilyLocator:
         self._stays_dirty.update(mid for mid in self.last if mid not in self._stays)
         for mid in list(self._stays_dirty):
             self._stays_dirty.discard(mid)
-            if mid not in self.members:
+            who = self.members.get(mid)
+            if who is None or mid in self._removing:
                 self._stays.pop(mid, None)
                 continue
             now = int(time.time())
@@ -1342,6 +1440,8 @@ class FamilyLocator:
                 return replay(self.db.driving_points(mid, now - STAY_DAYS * 86400, now + 60), zones)
 
             tracker = await self.hass.async_add_executor_job(_work)
+            if self.members.get(mid) is not who or mid in self._removing:
+                continue
             last = self.last.get(mid)
             if last and (tracker.now is None or last["tst"] > tracker.now.last):
                 tracker.add(last, zones)  # came in while we were reading
