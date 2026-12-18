@@ -43,3 +43,5 @@ While it's on, their row says **Travel · Cabin**, and they're **Home (Cabin)** 
 is to the cabin. It ends on its own, or with **End travel mode** on their page.
 
 Kids can't turn it on themselves. An admin can do it for them.
+
+The Home and Travel controls are available in the Home Assistant map card. The household browser portal remains read-only and does not receive these new home and travel settings.

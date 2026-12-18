@@ -2,19 +2,19 @@
   "config": {
     "step": {
       "user": {
-        "title": "Clan Radar",
-        "description": "Les téléphones de la famille enverront leur position à ce Home Assistant via : {via}.\n\nAprès la configuration, ajoutez des personnes depuis la carte Clan Radar et envoyez à chacune son lien de configuration."
+        "title": "Family Locator",
+        "description": "Les téléphones de la famille enverront leur position à ce Home Assistant via : {via}.\n\nAprès la configuration, ajoutez des personnes depuis la carte Family Locator et envoyez à chacune son lien de configuration."
       }
     },
     "abort": {
-      "already_configured": "Clan Radar est déjà configuré.",
-      "no_remote_access": "Clan Radar a besoin que votre Home Assistant soit accessible depuis l'extérieur de votre domicile, pour que les téléphones en données mobiles puissent envoyer leur position.\n\nLe plus simple : activez l'accès à distance de Home Assistant Cloud (Nabu Casa). Alternatives gratuites : un tunnel Cloudflare avec votre propre domaine, ou Tailscale. Consultez le guide de configuration : {guide_url}\n\nPuis ajoutez à nouveau Clan Radar."
+      "already_configured": "Family Locator est déjà configuré.",
+      "no_remote_access": "Family Locator a besoin que votre Home Assistant soit accessible depuis l'extérieur de votre domicile, pour que les téléphones en données mobiles puissent envoyer leur position.\n\nLe plus simple : activez l'accès à distance de Home Assistant Cloud (Nabu Casa). Alternatives gratuites : un tunnel Cloudflare avec votre propre domaine, ou Tailscale. Consultez le guide de configuration : {guide_url}\n\nPuis ajoutez à nouveau Family Locator."
     }
   },
   "options": {
     "step": {
       "init": {
-        "title": "Options de Clan Radar",
+        "title": "Options de Family Locator",
         "data": {
           "retention_days": "Conserver l'historique des positions pendant (jours)",
           "move_speed_mph": "Passer les téléphones en suivi en direct au-dessus de cette vitesse (mph ; 15 mph font environ 24 km/h)",
@@ -30,7 +30,7 @@
       "fields": {
         "member": {
           "name": "Membre",
-          "description": "Identifiant du membre Clan Radar"
+          "description": "Identifiant du membre Family Locator"
         },
         "minutes": {
           "name": "Minutes",
@@ -44,7 +44,7 @@
       "fields": {
         "member": {
           "name": "Membre",
-          "description": "Identifiant du membre Clan Radar"
+          "description": "Identifiant du membre Family Locator"
         }
       }
     }

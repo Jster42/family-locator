@@ -1,4 +1,4 @@
-"""Point storage for Clan Radar.
+"""Point storage for Family Locator.
 
 Every location is stored by the time the phone recorded it (OwnTracks `tst`),
 not by when it arrived, so a phone that was out of signal and uploads its

@@ -1,4 +1,4 @@
-"""0.8.13: the card only changes people, logins and zones when an admin asks, and only the ones they picked."""
+"""Upstream 0.8.13 safeguards, ported to ClanRadar 0.12.5: the card only changes people, logins and zones when an admin asks, and only the ones they picked."""
 from __future__ import annotations
 
 import json
@@ -19,7 +19,7 @@ def _method(head: str) -> str:
 def test_drawing_the_map_never_changes_a_person():
     assert "person/update" not in _method("_flOwners() {")
     assert "_flLinkPerson" not in _method("_flOwners() {")
-    # Only adding someone and removing someone do.
+    # Only explicit add/remove actions may link a tracker.
     assert CARD.count("this._flLinkPerson(") == 2
     assert CARD.count("this._flAttach(") == 3
     assert CARD.count("'person/update'") == 1
@@ -27,10 +27,14 @@ def test_drawing_the_map_never_changes_a_person():
 
 def test_logins_are_never_changed():
     assert "config/auth" not in CARD
+    assert "family_locator/access/list" in _method("async _loadAdmins() {")
+    assert "this._kidAdminText(pid)" in CARD
 
 
 @needs_node
 def test_a_place_is_matched_by_its_id_only():
+    assert "await this._zoneItem(f.edit)" in CARD
+    assert "await this._zoneItem(id)" in CARD
     js = "class C {\n" + _method("async _zoneItem(entity) {") + """}
 const zones = [{ id: 'school', name: 'School' }, { id: 'gym', name: 'Gym' }];
 // zone.school comes from configuration.yaml, so the stored one became zone.school_2. zone.club was renamed from zone.gym.

@@ -158,6 +158,7 @@ def _status(states: dict, pid: str, person_homes: dict | None = None) -> dict:
     end = CARD.index("    _placeHere(id) {")
     zone_at = CARD[CARD.index("    _zoneIdAt(lat, lon) {") : CARD.index("    _placeAddress(zone) {")]
     js = """
+const WEB_PORTAL = false;
 const tr = (s, v) => s.replace(/\\{(\\w+)\\}/g, (_, k) => (v || {})[k]);
 const placeName = (st) => (st === 'home' ? 'Home' : st === 'not_home' ? 'Away' : st);
 const FL_STATUS = {}, speedMs = () => null, seenAt = (s) => s.last_updated, geoCached = () => null;
@@ -291,18 +292,27 @@ async def test_the_drive_home_can_go_to_their_own_home(hass, hass_ws_client, has
     assert asked == [(41.0, -82.0), (42.0, -83.0)]
 
 
-async def test_homes_follow_permissions(hass, hass_ws_client, hass_admin_user, hass_read_only_user):
-    """A login limited to certain people doesn't get someone else's Home or travel mode."""
+async def test_unshared_person_home_and_outage_are_not_sent_to_limited_login(hass, hass_ws_client, hass_admin_user):
     fl = await _setup(hass)
-    user = hass_read_only_user
-    hass.states.async_set("person.mom", "not_home", {"friendly_name": "Mom"})
-    hass.states.async_set("person.guest", "home", {"friendly_name": "Guest", "user_id": user.id})
-    await fl.async_set_travel("person.mom", "zone.cabin", time.time() + 86400)
-    await fl.async_set_home("person.guest", "zone.gma")
-    ws = await _client(hass, hass_ws_client, user)
-    for see, expected in (([], {"person.guest"}), (["person.mom"], {"person.mom", "person.guest"}), ("all", {"person.mom", "person.guest"})):
-        fl.data.setdefault("access", {})[user.id] = {"see": see, "history": "own", "live": False}
-        assert set((await _call(ws, type="family_locator/members"))["result"]["person_homes"]) == expected
-    fl.data["access"][user.id] = {"see": [], "history": "own", "live": False}
+    viewer = await hass.auth.async_create_user("Viewer", group_ids=["system-users"])
+    hass.states.async_set("person.viewer", "home", {"user_id": viewer.id})
+    hass.states.async_set("person.other", "home", {})
+    await fl.async_set_home("person.viewer", "zone.gma")
+    await fl.async_set_home("person.other", "zone.cabin")
+    fl.data["access"][viewer.id] = {"see": [], "history": "none", "live": False}
+    fl._down["roads"] = time.time()
+    ws = await _client(hass, hass_ws_client, viewer)
+    info = (await _call(ws, type="family_locator/members"))["result"]
+    assert set(info["person_homes"]) == {"person.viewer"}
+    assert info["down"] == []
     admin = await _client(hass, hass_ws_client, hass_admin_user)
-    assert set((await _call(admin, type="family_locator/members"))["result"]["person_homes"]) == {"person.mom", "person.guest"}
+    info = (await _call(admin, type="family_locator/members"))["result"]
+    assert set(info["person_homes"]) == {"person.viewer", "person.other"}
+    assert info["down"] == ["roads"]
+
+
+def test_hosted_browser_home_controls_remain_disabled():
+    assert "if (WEB_PORTAL || !this._flOk || !pid.startsWith('person.')) return '';" in CARD
+    assert "if (WEB_PORTAL) return 'zone.home';" in CARD
+    assert "if (WEB_PORTAL) return null;" in CARD
+    assert "this._personHomes = WEB_PORTAL ? {}" in CARD

@@ -2,19 +2,19 @@
   "config": {
     "step": {
       "user": {
-        "title": "Clan Radar",
-        "description": "Perheen puhelimet lähettävät sijaintinsa tähän Home Assistantiin reittiä: {via}.\n\nLisää asennuksen jälkeen henkilöt Clan Radar -kartalta ja lähetä jokaiselle oma asennuslinkki."
+        "title": "Family Locator",
+        "description": "Perheen puhelimet lähettävät sijaintinsa tähän Home Assistantiin reittiä: {via}.\n\nLisää asennuksen jälkeen henkilöt Family Locator -kartalta ja lähetä jokaiselle oma asennuslinkki."
       }
     },
     "abort": {
-      "already_configured": "Clan Radar on jo määritetty.",
-      "no_remote_access": "Clan Radar vaatii, että Home Assistant on tavoitettavissa kodin ulkopuolelta, jotta mobiilidataa käyttävät puhelimet voivat lähettää sijaintinsa.\n\nHelpoin tapa: ota käyttöön Home Assistant Cloudin (Nabu Casa) etäkäyttö. Ilmaiset vaihtoehdot: Cloudflare Tunnel omalla verkkotunnuksella tai Tailscale. Katso asennusohje: {guide_url}\n\nLisää sitten Clan Radar uudelleen."
+      "already_configured": "Family Locator on jo määritetty.",
+      "no_remote_access": "Family Locator vaatii, että Home Assistant on tavoitettavissa kodin ulkopuolelta, jotta mobiilidataa käyttävät puhelimet voivat lähettää sijaintinsa.\n\nHelpoin tapa: ota käyttöön Home Assistant Cloudin (Nabu Casa) etäkäyttö. Ilmaiset vaihtoehdot: Cloudflare Tunnel omalla verkkotunnuksella tai Tailscale. Katso asennusohje: {guide_url}\n\nLisää sitten Family Locator uudelleen."
     }
   },
   "options": {
     "step": {
       "init": {
-        "title": "Clan Radarin asetukset",
+        "title": "Family Locatorin asetukset",
         "data": {
           "retention_days": "Säilytä sijaintihistoria (päivää)",
           "move_speed_mph": "Vaihda puhelimet live-seurantaan tämän nopeuden yläpuolella (mph; 15 mph on noin 24 km/h)",
@@ -30,7 +30,7 @@
       "fields": {
         "member": {
           "name": "Jäsen",
-          "description": "Clan Radar -jäsenen tunnus"
+          "description": "Family Locator -jäsenen tunnus"
         },
         "minutes": {
           "name": "Minuutit",
@@ -44,7 +44,7 @@
       "fields": {
         "member": {
           "name": "Jäsen",
-          "description": "Clan Radar -jäsenen tunnus"
+          "description": "Family Locator -jäsenen tunnus"
         }
       }
     }

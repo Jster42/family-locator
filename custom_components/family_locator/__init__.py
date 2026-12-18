@@ -1,18 +1,20 @@
-"""Clan Radar: private family location sharing with OwnTracks."""
+"""ClanRadar: private family location sharing with OwnTracks."""
 
 from __future__ import annotations
 
 from datetime import timedelta
+import logging
 from pathlib import Path
 
 import voluptuous as vol
 
+from homeassistant.components import frontend, panel_custom
 from homeassistant.components.frontend import add_extra_js_url
 from homeassistant.components.http import StaticPathConfig
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant, ServiceCall, SupportsResponse
-from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
+from homeassistant.exceptions import HomeAssistantError, ServiceValidationError, Unauthorized, UnknownUser
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.service import async_register_admin_service
@@ -21,6 +23,7 @@ from . import i18n
 from .const import DOMAIN, NAME, OLD_NAME, WATCH_DEFAULT_MINUTES
 from .hub import FamilyLocator
 from .import_otr import RecorderError
+from .trailvyu_relay import start_relay
 from .websocket_api import async_register_websocket
 
 PLATFORMS = [Platform.BINARY_SENSOR, Platform.DEVICE_TRACKER, Platform.SENSOR]
@@ -29,16 +32,19 @@ CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 # The map card ships inside the integration and loads on every dashboard by itself:
 # no manual dashboard resource needed. Bump CARD_VERSION when the card changes so browsers reload it.
 CARD_URL = "/family_locator_static/family-locator.js"
-CARD_VERSION = "2.28.1"
+CARD_VERSION = "2.28.3"
 # The map library (MapLibre GL 4.7.1, BSD-3 licence) ships with the integration instead of coming from a CDN.
 # The card asks for it with its version in the URL, so browsers may cache these files for a long time.
 FRONTEND = Path(__file__).parent / "frontend"
+_LOGGER = logging.getLogger(__name__)
+PANEL_PATH = "clanradar"
 
 
 async def async_setup(hass: HomeAssistant, config: dict) -> bool:
     async_register_websocket(hass)
     await hass.http.async_register_static_paths([
         StaticPathConfig(CARD_URL, str(FRONTEND / "family-locator.js"), False),
+        StaticPathConfig("/family_locator_static/clanradar-panel.js", str(FRONTEND / "clanradar-panel.js"), False),
         StaticPathConfig("/family_locator_static/maplibre-gl.js", str(FRONTEND / "maplibre-gl.js"), True),
         StaticPathConfig("/family_locator_static/maplibre-gl.css", str(FRONTEND / "maplibre-gl.css"), True),
         # Card translations, asked for with the card version in the URL.
@@ -49,16 +55,16 @@ async def async_setup(hass: HomeAssistant, config: dict) -> bool:
     add_extra_js_url(hass, f"{CARD_URL}?v={CARD_VERSION}")
 
     def _member(call: ServiceCall) -> tuple[FamilyLocator, str]:
-        """The member an action is for: their Clan Radar tracker (as picked in the UI) or their member id."""
+        """The member an action is for: their ClanRadar tracker (as picked in the UI) or their member id."""
         fl: FamilyLocator | None = hass.data.get(DOMAIN)
         if not fl:
-            raise ServiceValidationError("Clan Radar isn't set up yet.")
+            raise ServiceValidationError("ClanRadar isn't set up yet.")
         value = str(call.data["member"]).strip()
         mid = value.removeprefix(f"device_tracker.{DOMAIN}_")
         if mid not in fl.members:
             known = ", ".join(f"{m.get('name', k)} ({k})" for k, m in fl.members.items()) or "none yet"
             raise ServiceValidationError(
-                f"No Clan Radar member '{value}'. Pick the person's Clan Radar tracker, "
+                f"No ClanRadar member '{value}'. Pick the person's ClanRadar tracker, "
                 f"or use one of these member ids: {known}."
             )
         return fl, mid
@@ -74,6 +80,14 @@ async def async_setup(hass: HomeAssistant, config: dict) -> bool:
         fl.safety.test(mid)
 
     async def _import(call: ServiceCall) -> dict[str, int]:
+        # HA 2025.1's admin service helper cannot return responses. Apply the same
+        # authorization here and register a response-capable service directly.
+        if call.context.user_id:
+            user = await hass.auth.async_get_user(call.context.user_id)
+            if user is None:
+                raise UnknownUser(context=call.context)
+            if not user.is_admin:
+                raise Unauthorized(context=call.context)
         fl, mid = _member(call)
         try:
             return await fl.async_import_owntracks(mid, call.data.get("days"), call.data.get("user"))
@@ -81,8 +95,8 @@ async def async_setup(hass: HomeAssistant, config: dict) -> bool:
             raise HomeAssistantError(str(err)) from err
 
     # Admin-only when a person calls them (automations and scripts still can).
-    async_register_admin_service(
-        hass, DOMAIN, "import_owntracks", _import, supports_response=SupportsResponse.OPTIONAL,
+    hass.services.async_register(
+        DOMAIN, "import_owntracks", _import, supports_response=SupportsResponse.OPTIONAL,
         schema=vol.Schema({
             vol.Required("member"): cv.string, vol.Optional("user"): vol.All(cv.string, vol.Length(min=1, max=100)),
             vol.Optional("days"): vol.All(vol.Coerce(int), vol.Range(1, 3650)),
@@ -98,8 +112,15 @@ async def async_setup(hass: HomeAssistant, config: dict) -> bool:
     return True
 
 
+def _panel_exists(hass: HomeAssistant) -> bool:
+    """Use the public helper where available and the HA 2025.1 registry otherwise."""
+    panel_exists = getattr(frontend, "async_panel_exists", None)
+    if panel_exists is not None:
+        return panel_exists(hass, PANEL_PATH)
+    return PANEL_PATH in hass.data.get(frontend.DATA_PANELS, {})
+
+
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
-    # Set up before the rename: show the new name, unless the family gave it one of their own.
     if entry.title == OLD_NAME:
         hass.config_entries.async_update_entry(entry, title=NAME)
     fl = FamilyLocator(hass, entry)
@@ -118,6 +139,20 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     entry.async_on_unload(entry.add_update_listener(_reload))
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     hass.async_create_task(fl.async_prune())
+    fl.relay_client = start_relay(fl)
+    try:
+        # HA 2025.1 has the panel registry but not async_panel_exists.
+        # Keep the optional sidebar from blocking the tracking integration.
+        if not _panel_exists(hass):
+            await panel_custom.async_register_panel(
+                hass, frontend_url_path=PANEL_PATH, webcomponent_name="clanradar-panel",
+                sidebar_title="ClanRadar", sidebar_icon="mdi:radar",
+                module_url="/family_locator_static/clanradar-panel.js?v=2",
+                require_admin=False, embed_iframe=False,
+            )
+            hass.data["family_locator_owns_panel"] = True
+    except Exception:
+        _LOGGER.exception("Could not register ClanRadar sidebar; manual cards still work")
     return True
 
 
@@ -133,6 +168,10 @@ async def _reload(hass: HomeAssistant, entry: ConfigEntry) -> None:
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     ok = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
     if ok:
+        if hass.data.pop("family_locator_owns_panel", False):
+            frontend.async_remove_panel(hass, PANEL_PATH)
         fl: FamilyLocator = hass.data.pop(DOMAIN)
+        if getattr(fl, 'relay_client', None):
+            await fl.relay_client.stop()
         await fl.async_unload()
     return ok

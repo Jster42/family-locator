@@ -2,7 +2,7 @@
 
 Clan Radar draws trips along the roads and works out the drive home with free public road services. They see the trip's
 locations. If you run your own [Valhalla](https://github.com/valhalla/valhalla) server at home, it does this instead and
-those locations never leave your home.
+those routing requests go to the server you configured, not public road services.
 
 Most families don't need this. It takes a computer that's always on, and some comfort with Docker. If you only want to stop
 the public lookups, turn on [Private mode](private-mode.md).
@@ -49,7 +49,7 @@ Check it: open `http://192.168.1.10:8002/status` in a browser, with your own add
 
 ## 2. Tell Clan Radar
 
-1. In Home Assistant go to **Settings → Devices & services → Clan Radar → Configure**.
+1. In Home Assistant go to **Settings → Devices & services → Clan Radar → Configure → Tracking settings**.
 2. Type your server's address in **Your own road server**, for example `http://192.168.1.10:8002`. If you have two, put a
    comma between them: the second is asked when the first can't help.
 3. Save, then refresh any Clan Radar map that's open.

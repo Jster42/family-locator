@@ -13,16 +13,17 @@
     "frontend",
     "http",
     "person",
-    "webhook"
+    "webhook",
+    "panel_custom"
   ],
-  "documentation": "https://github.com/hurrell87/clan-radar",
+  "documentation": "https://github.com/hurrell87/Clan-Radar",
   "integration_type": "service",
   "iot_class": "cloud_push",
-  "issue_tracker": "https://github.com/hurrell87/clan-radar/issues",
+  "issue_tracker": "https://github.com/hurrell87/Clan-Radar/issues",
   "requirements": [
     "PyNaCl>=1.5.0",
     "pyicloud>=2.3.0"
   ],
   "single_config_entry": true,
-  "version": "0.8.17"
+  "version": "0.8.18"
 }

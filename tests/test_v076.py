@@ -30,6 +30,8 @@ def test_clean_public_url(raw, want):
 async def test_setup_asks_for_public_address(hass: HomeAssistant):
     """No Nabu Casa and no Internet URL in Home Assistant: ask for it instead of stopping."""
     r = await hass.config_entries.flow.async_init(DOMAIN, context={"source": config_entries.SOURCE_USER})
+    assert r["type"] == data_entry_flow.FlowResultType.MENU
+    r = await hass.config_entries.flow.async_configure(r["flow_id"], {"next_step_id": "direct"})
     assert r["type"] == data_entry_flow.FlowResultType.FORM and r["step_id"] == "public_url"
     r = await hass.config_entries.flow.async_configure(r["flow_id"], {CONF_PUBLIC_URL: "http://192.168.1.5:8123"})
     assert r["type"] == data_entry_flow.FlowResultType.FORM and r["errors"] == {CONF_PUBLIC_URL: "bad_url"}
@@ -43,7 +45,7 @@ async def test_setup_asks_for_public_address(hass: HomeAssistant):
 
 
 async def test_phones_from_app_sign_in(hass: HomeAssistant):
-    """The person's tracker list only has Clan Radar; the app is found from the login."""
+    """The person's tracker list only has Family Locator; the app is found from the login."""
     from tests.test_findmy import _setup  # noqa: PLC0415
 
     await hass.config.async_update(external_url="https://family.example.com")

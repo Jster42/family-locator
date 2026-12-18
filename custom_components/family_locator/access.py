@@ -1,12 +1,12 @@
 """Who can see what: per-login permissions that only an admin can change.
 
 Admins always see everything. For every other Home Assistant login an admin can choose:
-  - see:     "all", or a list of the people they can see on the map (person.* or a Clan Radar tracker)
+  - see:     "all", or a list of the people they can see on the map (person.* or a Family Locator tracker)
   - history: "all" (trips of everyone they can see), "own" (only their own trips) or "none"
   - live:    whether tapping someone turns on live, high-accuracy tracking on that person's phone
 
 A login always sees itself. These rules are checked here, in Home Assistant, for every
-Clan Radar request, not just hidden in the card.
+Family Locator request, not just hidden in the card.
 """
 
 from __future__ import annotations
@@ -109,15 +109,6 @@ def can_see(fl: FamilyLocator, user: User | None, mid: str) -> bool:
     if p["see"] == "all" or is_own(fl, user, mid):
         return True
     return bool(member_keys(fl, mid) & set(p["see"]))
-
-
-def can_see_person(fl: FamilyLocator, user: User | None, person: str) -> bool:
-    """The same for a person entity Clan Radar doesn't track itself (say, someone on the Home Assistant app)."""
-    p = perms_for(fl, user)
-    if p["see"] == "all" or person in p["see"]:
-        return True
-    st = fl.hass.states.get(person)
-    return bool(user and st and st.attributes.get("user_id") == user.id)
 
 
 def can_history(fl: FamilyLocator, user: User | None, mid: str) -> bool:

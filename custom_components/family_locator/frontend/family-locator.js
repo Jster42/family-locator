@@ -1,36 +1,42 @@
-// Clan Radar card v2.28.1  https://github.com/hurrell87/clan-radar
+// ClanRadar card v2.28.3  https://github.com/hurrell87/Clan-Radar
 // custom:people-map-card -> live family map (Map / Satellite / 3D), trips, alerts, saved places, phones
 (() => {
   const ML_VER = '4.7.1';
-  const CARD_VER = '2.14.1';
+  const CARD_VER = '2.28.3';
+  const WEB_PORTAL = ['/relay/account','/account'].includes(location.pathname);
+  const ASSET_ROOT = WEB_PORTAL ? location.pathname + '/assets' : '/family_locator_static';
   // Served by the integration itself (no CDN): works without internet access to unpkg and can't be swapped out.
-  const ML_JS = `/family_locator_static/maplibre-gl.js?v=${ML_VER}`;
-  const ML_CSS = `/family_locator_static/maplibre-gl.css?v=${ML_VER}`;
+  const ML_JS = `${ASSET_ROOT}/maplibre-gl.js?v=${ML_VER}`;
+  const ML_CSS = `${ASSET_ROOT}/maplibre-gl.css?v=${ML_VER}`;
   const COLORS = ['#4fd1ff', '#ff6bd6', '#ffb020', '#3ddc84', '#a78bfa', '#ff7a59', '#f9f871'];
   const EMPTY = { type: 'FeatureCollection', features: [] };
   const STACK_BELOW = 700; // px of card width: narrower than this, the map goes on top and the lists underneath
   // Where a person's location comes from. Choosing a source per person is an idea from
-  // Family Map by woody4165 (github.com/VicB3C/family-map), a project derived from Clan Radar.
+  // Family Map by woody4165 (github.com/VicB3C/family-map), a project derived from the original Family Locator.
   const SRC_EN = { owntracks: 'OwnTracks', findmy: 'iPhone Find My', google: 'Google Maps', app: 'Home Assistant app', other: 'Other tracker' };
   const SRC = new Proxy(SRC_EN, { get: (o, k) => (o[k] == null ? undefined : tr(o[k])) });
   const SRC_ICON = { owntracks: 'mdi:lock', findmy: 'mdi:apple', google: 'mdi:google-maps', app: 'mdi:home-assistant', other: 'mdi:crosshairs-gps' };
-  const GMAPS_GUIDE = 'https://github.com/hurrell87/clan-radar/blob/main/docs/google-maps.md';
-  const GUIDE_URL = 'https://github.com/hurrell87/clan-radar/blob/main/docs/troubleshooting.md';
-  const ISSUES_URL = 'https://github.com/hurrell87/clan-radar/issues';
-  const RELEASES_URL = 'https://github.com/hurrell87/clan-radar/releases';
-  const NEW_VERSION = '0.8.17';
+  const GMAPS_GUIDE = 'https://github.com/hurrell87/Clan-Radar/blob/main/docs/google-maps.md';
+  const GUIDE_URL = 'https://github.com/hurrell87/Clan-Radar/blob/main/docs/troubleshooting.md';
+  const ISSUES_URL = 'https://github.com/hurrell87/Clan-Radar/issues';
+  const RELEASES_URL = 'https://github.com/hurrell87/Clan-Radar/releases';
+  const NEW_VERSION = '0.8.18';
   const NEW_IN = [
     'Everyone can have their own Home, and travel mode makes another saved place Home for up to 14 days. Tap yourself on the map to set it.',
     'If your own road or address server stops answering, admins get a push and a note at the top of the map. Nothing is sent to the public services instead.',
-    'Use your own road server (Valhalla) for trip lines and the drive home. Public road services are then never asked. Photon works for street names too. Settings \u2192 Devices & services \u2192 Clan Radar \u2192 Configure.',
-    'Private mode: your family\u2019s locations are never sent to the public road and address services. An admin turns it on under \u22ee \u2192 Settings.',
-    'Choose 24h, 3d or 7d on a person\u2019s page, right above their trips. It starts at the last 24 hours each time you open someone.',
-    'Family Locator is now called Clan Radar. Only the name changed: your people, history, alerts and setup links stay as they are.',
-    'Everyone shows when they arrived and how long they\u2019ve been there, like "Since 8:00 AM \u00b7 3 hr". It stays until they leave.',
+
+    "Use your own Photon address server and Valhalla road server, and import older locations from OwnTracks Recorder.",
+    "Trips can show recorded speeds in colour; tap a route to see the speed and time.",
+    "Hosted OwnTracks phone reports now require encryption.",
+    "Private mode: stop public road and address lookups in Settings.",
+    "Arrival times survive a quiet phone or Home Assistant restart.",
+    "Improved Find My sign-in recovery and driving detection.",
+    "Choose history duration from each person’s trips.",
+    'ClanRadar respects manually removed trackers, leaves Home Assistant administrator permissions alone, and changes only the saved place you selected.',
     'Alerts and Saved places fold up into one line each, so there\u2019s less to scroll past. Tap one to open it.',
     'The Home Assistant app can back up OwnTracks: if OwnTracks goes quiet, the app fills in and switches its GPS on. Phones → Change source.',
     'Switch between all movement and trips only right on a person\u2019s page, without going to Settings.',
-    'Use your own address lookup server (Nominatim) instead of the public one: Settings \u2192 Devices & services \u2192 Clan Radar \u2192 Configure.',
+    'Use your own address lookup server (Nominatim) instead of the public one: Settings \u2192 Devices & services \u2192 ClanRadar \u2192 Configure.',
     'Holiday decorations from December 1 to 26: Christmas lights, Santa hats, and a sleigh for whoever is driving. Turn them off in Settings.',
     'Find My can stay signed in: tick Keep me signed in on the Find My link, and Apple no longer signs it out every day.',
     'Play back a trip or a drive: a dot moves along the route with the time and speed, at 10× to 120×.',
@@ -39,7 +45,7 @@
     'When a new version is out, admins see it at the top of the map with an Update button.',
     'The overview map zooms and pans by itself to keep everyone in view (card option auto_zoom).',
     'Compact layout without the title bar (card option hide_header).',
-    'Tapping a crash alert or a Find My notice opens the Clan Radar map.',
+    'Tapping a crash alert or a Find My notice opens the ClanRadar map.',
     'Stop-and-go traffic stays Driving instead of flipping between Driving, Walking and Stopped.',
     'iPhones on Find My stay signed in: Apple\u2019s sign-in is renewed by itself instead of asking for a new link every day or two.',
     'In a driving report, tapping Speeding, Hard braking or Rapid accel now lists only the drives that had them.',
@@ -70,14 +76,13 @@
     ['Still "not allowed" after turning it on', 'Newer OwnTracks for iPhone (26.2.3 and later) turns Allow external configuration off again after an update. Check it is still on, also turn on Remote configuration if you see it, then open the setup link again.'],
   ];
   const FIXED = [
-    ['0.8.16', ['When your own address or road server was off, street names and road lines just went missing with no word why.']],
-    ['0.8.14', ['Someone added with the same name as a removed person could get things left over from them, such as who could see them.']],
-    ['0.8.13', ['Opening the map could put a tracker back on a person after you took it off.', 'Marking someone as a kid also took away their Administrator setting in Home Assistant. Now it tells you instead.', 'Editing or removing a saved place could change a different place with the same name.']],
-    ['0.8.12', ['The name at the top of the map was cut off on phones.']],
-    ['0.8.10', ['The address you gave a saved place was forgotten when Home Assistant restarted.', 'Following someone at a saved place showed the looked-up address instead of the one you gave it.', 'Drives could be missing from the driving report for someone on the Home Assistant app.']],
-    ['0.8.9', ['Find My could ask someone to sign in again within hours, even with Keep me signed in ticked.']],
-    ['0.8.8', ['People hidden by the card\u2019s exclude setting had nothing saying how to show them again.']],
-    ['0.8.7', ['Someone staying at school, at home or at a friend\u2019s switched to No signal, and their arrival time started over.']],
+    ['0.8.18', ['The update banner recognises both Clan Radar and Family Locator update entities.', 'Dashboards still named Family Locator now show Clan Radar; your own title stays as it was.']],
+    ["0.12.10", ["When your own address or road server is off, admins are told why street names or road lines are missing."]],
+    ["0.12.9", ["Private mode keeps your configured local road server working."]],
+    ['0.12.8', ['Hosted setup no longer sends saved-place coordinates in readable configuration.']],
+    ['0.12.7', ['Private mode blocks public road and address lookups; browser sharing permissions are unchanged.']],
+    ['0.12.6', ['Saved place addresses and Find My setup links could disappear on restart.', 'Driving reports missed some drives recorded by the Home Assistant app.', 'Find My session recovery could require another sign-in.']],
+    ['0.12.5', ['Opening the map could put a tracker back on a person after you took it off.', 'Marking someone as a kid also took away their Administrator setting in Home Assistant. Now it tells you instead.', 'Editing or removing a saved place could change a different place with the same name.']],
     ['0.8.6', ['Someone with both OwnTracks and the Home Assistant app could show as Home in Home Assistant after they had left.']],
     ['0.8.5', ['Dropdowns in Settings closed by themselves before you could choose.', 'A failed alert showed "[object Object]" instead of the reason.']],
     ['0.8.4', ['"Location off" never showed for iPhones, even when OwnTracks reported it.']],
@@ -150,7 +155,7 @@
     const req = { code };
     I18N.loading = req;
     I18N.waiting.add(onReady);
-    fetch(`/family_locator_static/i18n/${code}.json?v=${CARD_VER}`)
+    fetch(`${ASSET_ROOT}/i18n/${code}.json?v=${CARD_VER}`)
       .then((r) => (r.ok ? r.json() : {}))
       .catch(() => ({}))
       .then((d) => { if (I18N.loading === req) done(d); });
@@ -176,14 +181,14 @@
   const seenAt = (st) => (st && st.attributes && ((!FL_STATUS[st.attributes.status] && st.attributes.last_checked) || st.attributes.last_seen)) || (st && st.last_updated);
   const FL_STATUS_EN = { no_signal: 'No signal', phone_dead: 'Phone off or battery dead', location_off: 'Location turned off', waiting_for_phone: 'Waiting for phone to connect' };
   const FL_STATUS = new Proxy(FL_STATUS_EN, { get: (o, k) => (o[k] == null ? undefined : tr(o[k])) });
-  // A person with a Clan Radar phone is placed by that phone only. Without this, a second
+  // A person with a ClanRadar phone is placed by that phone only. Without this, a second
   // tracker (like the Home Assistant app still sharing location) makes them jump between spots.
-  // flOwners maps a Home Assistant person to their Clan Radar tracker, even when that tracker
+  // flOwners maps a Home Assistant person to their ClanRadar tracker, even when that tracker
   // was never added to the person in Home Assistant, so nobody shows up twice (#13).
   let flOwners = {}, flOwnersKey = '';
   let flCache = { src: null, key: null, out: null };
   // Trackers that wait because the person's other tracker moved more recently (device_tracker.py): their status
-  // attributes stand still, so the live ones come from Clan Radar's own list.
+  // attributes stand still, so the live ones come from ClanRadar's own list.
   let flHeld = {}, flHeldKey = '';
   const setFlHeld = (list) => {
     flHeld = {};
@@ -325,7 +330,7 @@
     }
     return age > 300 ? 'stop' : r.kind;
   }
-  // A tracker's "speed" in m/s, only from trackers known to report m/s: Clan Radar's own and the
+  // A tracker's "speed" in m/s, only from trackers known to report m/s: ClanRadar's own and the
   // Home Assistant app. Others (Traccar, car integrations...) use km/h, mph or knots, so a 44 km/h
   // reading would show as 99 mph. For those, speed is worked out from movement instead.
   const speedMs = (h, eid) => {
@@ -338,7 +343,7 @@
     return e && e.platform === 'mobile_app' ? v : null;
   };
   // Personal settings, per Home Assistant login (the ⋮ menu → Settings). 'auto' = follow Home Assistant / the card.
-  const PREF_DEFAULT = { units: 'auto', allMove: false, cDrive: '#4fd1ff', cWalk: '#ffffff', open: 'everyone', map: 'auto', clock: 'auto', lang: 'auto', holiday: true, holidayIntro: false, openAlerts: false, openPlaces: false };
+  const PREF_DEFAULT = { units: 'auto', allMove: false, speedZones: null, speedGradient: true, cDrive: '#4fd1ff', cWalk: '#ffffff', open: 'everyone', map: 'auto', clock: 'auto', lang: 'auto', holiday: true, holidayIntro: false, openAlerts: false, openPlaces: false };
   const PREF = Object.assign({}, PREF_DEFAULT);
   // Holiday decorations: December 1 to 26, every year, by the phone's own date. Nothing to release or undo.
   const HOLIDAY_SEASON = (d = new Date()) => d.getMonth() === 11 && d.getDate() <= 26;
@@ -521,6 +526,99 @@
     return Math.max(avgMph, ok.reduce((m, v) => Math.max(m, v), 0));
   }
 
+  function formatRouteSpeed(kmh) {
+    return (U.metric ? kmh : kmh / KM).toLocaleString(LOC(), { maximumFractionDigits: 1 });
+  }
+  function parseZones(value) {
+    if (value == null || value === false || String(value).trim() === '') return [];
+    const limits = String(value).trim().split(/[,; ]+/).map(Number);
+    return limits.length === 4 && limits.every((n,i) => Number.isInteger(n) && n > 0 && n <= 999 && (!i || n > limits[i-1])) ? limits : null;
+  }
+  function cardZones(config) {
+    const value = PREF.speedZones ?? config.speed_zones_kmh ?? [];
+    return parseZones(value) || [];
+  }
+  function routeScale(groups, limits = []) {
+    if (limits.length) {
+      const colors = ['#16bf66','#facc15','#ff851b','#ef3038','#a855f7'];
+      const color = p => {
+        if (!Number.isFinite(p.spd) || p.spd < 0) return '#94a3b8';
+        const i = limits.findIndex(n => p.spd * 3.6 <= n + 1e-9);
+        return colors[i < 0 ? 4 : i];
+      };
+      const labels = limits.map(n => '≤ ' + formatRouteSpeed(n));
+      labels.push('> ' + formatRouteSpeed(limits[3]), esc(tr('No speed data')));
+      const legend = spdU() + '<div style="display:grid;grid-template-columns:repeat(2,max-content);grid-template-rows:repeat(3,auto);grid-auto-flow:column;column-gap:10px;line-height:1.4;white-space:nowrap">' + labels.map((v,i) => '<div><span style="color:'+(colors[i] || '#94a3b8')+'">●</span> '+v+'</div>').join('') + '</div>';
+      return {color,legend};
+    }
+
+    let max = 0;
+    for (const pts of groups) for (const p of pts)
+      if (Number.isFinite(p.spd)) max = Math.max(max, p.spd * 3.6);
+    const fmt = formatRouteSpeed;
+    const stops = [[22,191,102],[250,204,21],[255,133,27],[239,48,56]];
+    const rgb = channels => 'rgb('+channels.join(',')+')';
+    function color(p) {
+      if (!Number.isFinite(p.spd) || p.spd < 0) return '#94a3b8';
+      const x = max ? Math.min(3,3*(p.spd*3.6/max)) : 0;
+      const i = Math.min(2,Math.floor(x));
+      return rgb(stops[i].map((v,k)=>Math.round(v+(stops[i+1][k]-v)*(x-i))));
+    }
+    const bar = max ? 'linear-gradient(90deg,'+stops.map(rgb).join(',')+')' : rgb(stops[0]);
+    const labels = max ? [0,max/2,max].map(v=>'<span>'+fmt(v)+'</span>').join('') : '0';
+    const legend = spdU()+'<div style="width:136px;height:7px;border-radius:4px;background:'+bar+'"></div>'
+      + '<div style="display:flex;justify-content:space-between">'+labels+'</div>'
+      + '<span style="color:#94a3b8">●</span> '+esc(tr('No speed data'));
+    return {legend,color};
+  }
+  function roadSpeed(p) {
+    return Number.isFinite(p.spd) && p.spd >= 0 ? p.spd * 3.6 : -1;
+  }
+  function nearestRoad(map,{x,y}) {
+    const features=map.queryRenderedFeatures([[x-12,y-12],[x+12,y+12]],{layers:['trip-line','trail']});
+    let best=144.001, hit=null;
+    for(const f of features) {
+      if(f.properties.kind!=='drive') continue;
+      const g=f.geometry;
+      for(const line of g.type==='MultiLineString'?g.coordinates:[g.coordinates]) {
+        for(let i=1;i<line.length;i++) {
+          const a=map.project(line[i-1]), b=map.project(line[i]), dx=b.x-a.x, dy=b.y-a.y;
+          const t=Math.max(0,Math.min(1,((x-a.x)*dx+(y-a.y)*dy)/(dx*dx+dy*dy||1)));
+          const px=a.x+t*dx, py=a.y+t*dy, d=(x-px)**2+(y-py)**2;
+          if(d<best) {
+            best=d;
+            hit={pos:map.unproject([px,py]),speed:f.properties.kmh,time:f.properties.fixTime};
+          }
+        }
+      }
+    }
+    return hit;
+  }
+  function speedLines(pts,line,roadColor) {
+    if (pts.length < 2 || line.length < 2) return [];
+    // Match snapped geometry to fixes by cumulative distance, not vertex count.
+    function distances(a) {
+      const d = [0];
+      for(let i=1;i<a.length;i++) d.push(d[i-1]+mi(a[i-1],a[i]));
+      return d;
+    }
+    const raw = distances(pts), path = distances(line.map(([lon,lat])=>({lon,lat})));
+    const ratio = path[path.length-1] / (raw[raw.length-1] || 1);
+    const out = [];
+    let j=1, last;
+    for(let i=1;i<line.length;i++) {
+      const mid=(path[i-1]+path[i])/2;
+      while(j<pts.length-1 && raw[j]*ratio<mid) j++;
+      const color=roadColor(pts[j]), kmh=roadSpeed(pts[j]), fixTime=pts[j].t;
+      if(!last || color!==last.properties.color || kmh!==last.properties.kmh || fixTime!==last.properties.fixTime) {
+        last={type:'Feature',properties:{color,kmh,fixTime,kind:'drive'},geometry:{type:'LineString',coordinates:[line[i-1]]}};
+        out.push(last);
+      }
+      last.geometry.coordinates.push(line[i]);
+    }
+    return out;
+  }
+
   // Stops = stayed within ~200 m for 8+ minutes. Trips = the movement between stops.
   function detectTrips(pts) {
     if (pts.length < 2) return [];
@@ -566,7 +664,7 @@
     return trips.reverse();
   }
 
-  /* ---------- road snapping (public OSRM servers; never used in private mode or with the family's own road server) ---------- */
+  /* ---------- road snapping (public OSRM servers; never used in private mode) ---------- */
   const SNAP_URL = {
     car: 'https://router.project-osrm.org/match/v1/driving/',
     foot: 'https://routing.openstreetmap.de/routed-foot/match/v1/driving/',
@@ -578,7 +676,7 @@
     const p = snapQ.then(async () => {
       const wait = lastSnapReq + 1100 - Date.now();
       if (wait > 0) await new Promise((r) => setTimeout(r, wait));
-      if (privateMode || ownRoads) throw new Error('no public services'); // changed while this one was waiting
+      if (WEB_PORTAL || privateMode || ownRoads) throw new Error('public road lookup disabled'); // policy changed while waiting
       lastSnapReq = Date.now();
       return fn();
     });
@@ -601,7 +699,10 @@
   // the road when the road path is not a big detour. Everything else is drawn exactly as recorded.
   const OFFROAD_M = 30;
   async function snapTrip(t) {
-    const key = snapKey(t);
+    if (WEB_PORTAL) return null; // no third-party precise trip uploads or persistent route cache
+    await geoReady;
+    if (privateMode && !ownRoads) return null;
+    const key = snapKey(t) + (ownRoads ? ".local" : ".public");
     const mem = snapMem.get(key);
     if (mem && mem.coords) return mem;
     if (mem && mem.fail && Date.now() - mem.fail < 5 * 60e3) return null;
@@ -613,24 +714,19 @@
     const pts = [];
     for (const p of t.pts) { const q = pts[pts.length - 1]; if (!q || mi(q, p) > 0.01) pts.push(p); }
     if (pts.length < 2) return null;
-    await geoReady;
     if (ownRoads) {
-      // The family's own road server, through Home Assistant. If it can't help, the trip is drawn as recorded: never on
-      // to the public service below. If it's down, the map says so (_downBanner).
       try {
-        const r = await geoWS({ type: 'family_locator/roads/match', foot: !!(t.maxMph && t.maxMph < 12), points: pts.map((p) => [+p.lat, +p.lon]) });
-        noteUp('roads');
-        if (!r || !(r.coordinates || []).length) throw new Error('no road there');
-        const val = { coords: r.coordinates, miles: r.miles, offroadMiles: r.offroad_miles };
+        const got = await geoWS({ type: 'family_locator/roads/match', points: pts.map(p => [p.lat, p.lon]), foot: !!(t.maxMph && t.maxMph < 12) });
+        if (!ownRoads) return null;
+        noteUp("roads");
+        if (!got || !got.coordinates) return null;
+        const val = { coords: got.coordinates, miles: got.miles, offroadMiles: got.offroad_miles };
         snapMem.set(key, val);
         if (!t.live) snapSave(key, val);
         return val;
-      } catch (e) {
-        snapMem.set(key, { fail: Date.now() });
-        return null;
-      }
+      } catch (e) { snapMem.set(key, { fail: Date.now() }); return null; }
     }
-    if (privateMode) return null; // the trip is drawn as recorded
+    if (privateMode) return null;
     const coords = [];
     const add = (c) => { const q = coords[coords.length - 1]; if (!q || q[0] !== c[0] || q[1] !== c[1]) coords.push(c); };
     let meters = 0, matched = false, offroad = 0;
@@ -682,12 +778,14 @@
   }
 
   async function driveHome(lat, lon, hLat, hLon, zone) {
+    if (WEB_PORTAL) throw new Error('browser road lookup disabled');
     await geoReady;
     if (ownRoads) {
-      const r = await geoWS({ type: 'family_locator/roads/home', lat: +lat, lon: +lon, ...(zone && zone !== 'zone.home' ? { zone } : {}) });
+      const got = await geoWS({ type: 'family_locator/roads/home', lat, lon, ...(zone && zone !== 'zone.home' ? { zone } : {}) });
+      if (!ownRoads) throw new Error('no route');
       noteUp('roads');
-      if (!r) throw new Error('no route');
-      return { mi: r.miles, min: r.minutes };
+      if (!got) throw new Error('no route');
+      return { mi: got.miles, min: got.minutes };
     }
     if (privateMode) throw new Error('private mode');
     const url = SNAP_URL.car.replace('/match/', '/route/') + lon.toFixed(5) + ',' + lat.toFixed(5) + ';' + hLon.toFixed(5) + ',' + hLat.toFixed(5) + '?overview=false';
@@ -698,10 +796,10 @@
 
   /* ---------- address + business names: the public OpenStreetMap lookup, or the family's own server ---------- */
   // null until Clan Radar says what may be used: nothing public is asked before that, so a family in private mode or
-  // with its own address or road server never has a coordinate sent to a public one.
+  // with its own address server never has a coordinate sent to a public one.
   let geoOwn = null, ownRoads = null, privateMode = null, geoWS = null, geoKnown;
   const geoReady = new Promise((r) => { geoKnown = r; });
-  const setGeo = (own, roads, priv, callWS) => { geoOwn = !!own; ownRoads = !!roads; privateMode = !!priv; geoWS = callWS; geoKnown(); };
+  const setGeo = (own, roads, priv, callWS) => { geoOwn = !!own; ownRoads = roads === true; privateMode = priv !== false || typeof roads !== "boolean"; geoWS = callWS; geoKnown(); };
   // The family's own road / address server is down: the map says so (see _downBanner). Only Clan Radar decides that
   // (one failed lookup is often just a blip); an answer here clears it straight away.
   const svcDown = { roads: false, geocoder: false };
@@ -724,6 +822,7 @@
   const geoMem = new Map();
   const geoKey = (lat, lon) => 'fl.geo.' + (+lat).toFixed(4) + ',' + (+lon).toFixed(4);
   function geoCached(lat, lon) {
+    if (WEB_PORTAL) return null;
     const k = geoKey(lat, lon);
     if (geoMem.has(k)) return geoMem.get(k);
     try {
@@ -741,6 +840,7 @@
     return { name: biz, addr, road: a.road || '', short: biz || street || town || addr };
   }
   function reverseGeo(lat, lon) {
+    if (WEB_PORTAL) return Promise.resolve(null);
     const k = geoKey(lat, lon);
     const c = geoCached(lat, lon);
     if (c !== undefined) return Promise.resolve(c);
@@ -791,9 +891,26 @@
     return s.map((d) => DAY_NAME[d]).join(', ');
   };
 
-  /* ---------------- Clan Radar page ---------------- */
+  /* ---------------- ClanRadar page ---------------- */
   const PM_CSS = `
   :host{display:block;height:100%}
+  :host([full-page]){height:auto;min-width:0;width:100%}
+  :host([full-page]) .wrap{height:var(--clanradar-page-height,calc(100dvh - 64px));min-height:340px;padding:12px;overflow:hidden}
+  :host([full-page]) .body{grid-template-columns:minmax(0,2fr) minmax(280px,1fr);grid-template-rows:minmax(0,1fr)}
+  :host([full-page]) .side{min-width:0;overscroll-behavior:contain}
+  :host([full-page]) .wrap.mobile{height:auto;min-height:0;overflow:visible;padding:10px 10px max(20px,env(safe-area-inset-bottom))}
+  :host([full-page]) .mobile .body{flex:none;gap:12px}
+  :host([full-page]) .mobile .mapbox{height:clamp(280px,58dvh,620px);flex:none}
+  :host([full-page]) .mobile .side{overflow:visible;min-width:0}
+  :host([full-page]) .mobile header{gap:4px;flex-wrap:wrap}
+  :host([full-page]) .mobile .ttl{font-size:15px;letter-spacing:.025em;gap:4px}
+  :host([full-page]) .mobile .ttlt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  :host([full-page]) .mobile .hours button{min-height:36px;padding:6px 8px}
+  :host([full-page]) .mobile .more{width:36px;height:40px}
+  :host([full-page]) .mobile .back{width:36px;height:36px}
+  :host([full-page]) .mobile .seg.modes button{min-height:36px}
+  :host([full-page]) .mobile .mapbox{border-radius:12px}
+  :host([full-page]) .mobile .maponly{height:auto}
   .wrap{height:100%;box-sizing:border-box;display:flex;flex-direction:column;gap:12px;padding:14px 16px 30px;color:#e8f4ff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
     background:radial-gradient(1200px 600px at 85% -10%,rgba(40,120,200,.28),transparent 60%),radial-gradient(900px 500px at -10% 110%,rgba(120,60,220,.22),transparent 60%),#070d18}
   header{display:flex;align-items:center;gap:10px;position:relative}
@@ -885,6 +1002,15 @@
   .mapnote.show{display:block}
   .tripcard{position:absolute;left:10px;right:10px;bottom:10px;z-index:4;display:none;padding:12px 14px;border-radius:16px;background:rgba(8,18,32,.88);border:1px solid rgba(79,209,255,.45);backdrop-filter:blur(10px);box-shadow:0 0 20px rgba(0,0,0,.4)}
   .tripcard.show{display:block}
+  .tripcard:has(> .stats){padding:8px 10px 5px;border-radius:13px}
+  .tripcard:has(> .stats) .route.big{margin:0;gap:4px;font-size:14px;line-height:1.2;overflow-wrap:anywhere}
+  .tripcard:has(> .stats) .sub{margin-top:2px;padding-right:30px;font-size:11px}
+  .tripcard:has(> .stats) .tclose{top:4px;right:5px}
+  .tripcard:has(> .stats) .stats{margin-top:5px;gap:0;background:rgba(255,255,255,.05);border-radius:8px;padding:4px 0;grid-template-columns:repeat(4,minmax(0,1fr))}
+  .tripcard:has(> .stats) .stats div{padding:0 2px;background:none;border-radius:0;line-height:1.15;overflow-wrap:anywhere}
+  .tripcard:has(> .stats) .stats div+div{border-left:1px solid rgba(255,255,255,.12)}
+  .tripcard:has(> .stats) .stats b{font-size:14px}
+  .tripcard:has(> .stats) .stats span{display:block;font-size:10px;letter-spacing:0}
   .tclose{all:unset;position:absolute;top:8px;right:8px;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;cursor:pointer;background:rgba(255,255,255,.08);color:#c5d6e6}
   .route{display:flex;align-items:center;gap:6px;font-size:14px;font-weight:600;color:#e8f4ff;min-width:0;flex-wrap:wrap;margin-top:4px}
   .route ha-icon{--mdc-icon-size:16px;color:#7fa3c2}
@@ -1085,6 +1211,7 @@
   class PeopleMapCard extends HTMLElement {
     setConfig(c) {
       this._config = Object.assign({ hours: 24 }, c || {});
+      this.toggleAttribute('full-page', this._config.full_page === true);
       this._root?.querySelector('.wrap')?.classList.toggle('compact-header', this._config.hide_header === true);
       this._hours = this._baseHours();
       let m = null;
@@ -1097,8 +1224,8 @@
       this._markers = {};
       this._pins = {};
       this._persons = [];
-      this._me = null;        // what this login may see and do (from Clan Radar)
-      this._hidden = [];      // people an admin hid from the map (from Clan Radar)
+      this._me = null;        // what this login may see and do (from ClanRadar)
+      this._hidden = [];      // people an admin hid from the map (from ClanRadar)
       this._meReady = false;
       this._followTrail = false;
       this._resetFrame();
@@ -1142,9 +1269,15 @@
     connectedCallback() {
       clearInterval(this._tick);
       this._tick = setInterval(() => { if (this._vis === false) return; this._sig = ''; this._update(); }, 30000);
-      if (this._mapObj) setTimeout(() => this._mapObj.resize(), 150);
+      if (this._mapObj) {
+        this._mapRO?.observe(this._root.querySelector('.mapbox'));
+        this._layoutRO?.observe(this);
+        setTimeout(() => { if (this.isConnected) { this._layout(); this._mapObj?.resize(); } }, 150);
+      }
     }
     disconnectedCallback() {
+      this._mapRO?.disconnect(); this._layoutRO?.disconnect();
+      if (WEB_PORTAL) { this._io?.disconnect(); clearTimeout(this._qt); clearTimeout(this._rdT); this._hist = {}; this._raw = this._hass = null; if (this._mapObj) { this._mapObj.remove(); this._mapObj = null; this._mapReady = false; } }
       this._playStop(true);
       clearTimeout(this._frameTimer);
       this._frameTimer = null; clearInterval(this._tick); }
@@ -1480,7 +1613,7 @@
       </style>
       <div class="bg"><div class="box" role="dialog" aria-modal="true" aria-labelledby="t">
         <h2 id="t">🎄 ${tr('A holiday update')}</h2>
-        <div>${tr('Every year from December 1 to December 26, Clan Radar dresses up for the holidays:')}</div>
+        <div>${tr('Every year from December 1 to December 26, ClanRadar dresses up for the holidays:')}</div>
         <ul><li>${tr('Christmas lights twinkle around the map.')}</li>
         <li>${tr('Everyone on the map wears a Santa hat.')}</li>
         <li>${tr("Whoever is driving turns into Santa's sleigh. Their name stays under it, so you always know who it is.")}</li>
@@ -1514,7 +1647,7 @@
       this._update();
     }
 
-    // A title still set to the old name (the old README's example had it) follows the new name too.
+    // Migrate only the old default; a family's custom dashboard title is theirs to keep.
     _title() {
       const t = this._config.title;
       return t && t !== 'Family Locator' ? t : tr('Clan Radar');
@@ -1527,7 +1660,7 @@
       return { installed: a.installed_version, latest: a.latest_version, update: st.state === 'on', url: a.release_url, summary: a.release_summary, entity: st.entity_id };
     }
 
-    // A new Clan Radar version is out: say so at the top of the map for the people who can install it
+    // A new ClanRadar version is out: say so at the top of the map for the people who can install it
     // (admins), with what's new and an Update button. "Later" hides it until the next version.
     _updateBanner() {
       if (!this._isAdmin()) return '';
@@ -1536,7 +1669,7 @@
       let later = null;
       try { later = localStorage.getItem('fl.update.later'); } catch (e) { /* private mode */ }
       if (later === u.latest) return '';
-      return `<div class="updbar"><ha-icon icon="mdi:arrow-up-circle"></ha-icon><div class="t"><b>${esc(tr('Clan Radar {v} is available', { v: String(u.latest).replace(/^v/, '') }))}</b>`
+      return `<div class="updbar"><ha-icon icon="mdi:arrow-up-circle"></ha-icon><div class="t"><b>${esc(tr('ClanRadar {v} is available', { v: String(u.latest).replace(/^v/, '') }))}</b>`
         + `<span>${esc(tr('You have {v}.', { v: String(u.installed || '').replace(/^v/, '') }))} <button class="lnk" data-act="upd-news">${esc(tr("What's new"))}</button></span></div>`
         + `<button class="btn small" data-act="upd-open">${esc(tr('Update'))}</button><button class="btn small ghost" data-act="upd-later">${esc(tr('Later'))}</button></div>`;
     }
@@ -1545,7 +1678,7 @@
     // for admins only (they can fix it; Home Assistant also sends them a push).
     _downNotes() {
       const out = [];
-      if (!this._isAdmin()) return out;
+      if (WEB_PORTAL || !this._isAdmin()) return out;
       if (ownRoads && isDown('roads')) {
         out.push([tr("Your road server isn't answering"), tr("Trips are drawn as recorded, with no drive home, until it's back. Nothing is sent to the public road services instead.")]);
       }
@@ -1569,6 +1702,8 @@
         ${row(tr('Units'), tr('Automatic uses the units your Home Assistant is set to.'), sel('units', [['auto', tr('Automatic')], ['imperial', tr('Miles and mph')], ['metric', tr('Kilometres and km/h')]]))}
         ${row(tr('Holiday decorations'), tr('December 1 to 26: Christmas lights around the map, Santa hats, and a sleigh for whoever is driving.'), `<input type="checkbox" data-pref="holiday" ${PREF.holiday !== false ? 'checked' : ''}>`)}
         ${row(tr('Show all movement'), tr('Draw every saved point as a line, walks included, not just trips. Handy for retracing steps.'), `<input type="checkbox" data-pref="allMove" ${PREF.allMove ? 'checked' : ''}>`)}
+        ${row(tr('Colour routes by speed'), '', `<input type="checkbox" data-pref="speedGradient" ${PREF.speedGradient ? 'checked' : ''}>`)}
+        ${row(tr('Driving')+' · km/h', '🟢 🟡 🟠 🔴 → 🟣<br>30, 55, 80, 130', `<input type="text" style="width:125px;padding:7px;border-radius:6px" data-pref="speedZones" aria-label="km/h" placeholder="${esc(tr('Automatic'))}" value="${cardZones(this._config).join(', ')}">`)}
         ${row(tr('Driving line colour'), '', `<input type="color" data-pref="cDrive" value="${esc(PREF.cDrive)}">`)}
         ${row(tr('Walking line colour'), '', `<input type="color" data-pref="cWalk" value="${esc(PREF.cWalk)}">`)}
         ${row(tr('Open on'), tr('Who the map shows when you open it.'), sel('open', [['everyone', tr('Everyone')], ...people]))}
@@ -1578,10 +1713,11 @@
         <div class="row" style="margin-top:14px"><button class="btn small ghost" data-act="pref-reset">${tr('Reset to defaults')}</button></div>
         ${this._privateHtml()}
         ${this._speedingHtml()}
-        ${this._isAdmin() ? `<div class="hint" style="margin-top:14px">${tr('Other family-wide settings (how long history is kept, the crash check, when phones switch to live tracking) are in Home Assistant: Settings → Devices & services → Clan Radar → Configure.')}</div>` : ''}`;
+        ${this._isAdmin() ? `<div class="hint" style="margin-top:14px">${tr('Other family-wide settings (how long history is kept, the crash check, when phones switch to live tracking) are in Home Assistant: Settings → Devices & services → ClanRadar → Configure.')}</div>` : ''}`;
     }
 
     _privateHtml() {
+      if (WEB_PORTAL) return ''; // browser views always skip precise public lookups
       const on = !!privateMode, admin = this._isAdmin();
       const ctl = admin ? `<input type="checkbox" data-private aria-label="${esc(tr('Private mode'))}" ${on ? 'checked' : ''}>` : `<b>${on ? tr('On') : tr('Off')}</b>`;
       return `<div class="sech" style="margin-top:18px"><div class="sec">${tr('Private mode (whole family)')}</div></div>
@@ -1608,8 +1744,7 @@
       <div class="bg"><div class="box" role="dialog" aria-modal="true" aria-labelledby="t">
         <h2 id="t">🔒 ${tr('Turn on private mode?')}</h2>
         <div>${tr("Clan Radar will stop sending your family's locations to the public services that draw trips along roads and look up addresses. This is for the whole family:")}</div>
-        <ul>${ownRoads ? `<li>${tr('Trip lines and the drive home keep working, because you use your own road server.')}</li>` : `<li>${tr('Trips are drawn as the phone recorded them, so corners can look cut off.')}</li>
-        <li>${tr("Drive time and miles home by road aren't shown.")}</li>`}
+        <ul>${ownRoads ? `<li>${tr("Trip lines and the drive home keep working, because you use your own road server.")}</li>` : `<li>${tr('Trips are drawn as the phone recorded them, so corners can look cut off.')}</li><li>${tr("Drive time and miles home by road aren't shown.")}</li>`}
         <li>${own ? tr('Street names keep working, because you use your own address server.') : tr("Street names aren't looked up, and you can't search for an address. Saved places still show their names.")}</li></ul>
         <div>${tr('Map pictures still come from public map companies, which can see the area you look at. Notifications still go through Apple or Google.')}</div>
         <div style="margin-top:8px">${tr('You can turn it off again here any time.')}</div>
@@ -1631,21 +1766,26 @@
     }
 
     async _privateSet(on) {
-      const before = privateMode;
+      if (WEB_PORTAL || !this._isAdmin() || this._privatePending) return;
+      this._privatePending = true;
+      this._flRevision = (this._flRevision || 0) + 1; // discard older policy responses
       if (on) privateMode = true; // stop asking right away, not when Home Assistant has answered
       this._privMsg = null;
       try {
-        privateMode = !!(await this._hass.callWS({ type: 'family_locator/settings/set', private_mode: on })).private_mode;
-        if (privateMode) this._drive = {};
+        privateMode = (await this._hass.callWS({ type: 'family_locator/settings/set', private_mode: on })).private_mode !== false;
+        if (privateMode && !ownRoads) this._drive = {};
         else { snapMem.clear(); for (const k of [...geoMem.keys()]) if (k.endsWith('f')) geoMem.delete(k); } // look up what was skipped
       } catch (e) {
-        privateMode = before;
+        privateMode = true; // unknown outcome: fail closed until the next confirmed policy
         this._privMsg = tr("Couldn't save: {err}", { err: ((e && e.message) || e) });
       }
+      this._privatePending = false;
+      this._flRevision = (this._flRevision || 0) + 1;
+      this._flAt = 0;
       this._userRender = true;
       this._sig = '';
       this._update();
-      if (!privateMode && this._person) this._refresh(true);
+      if ((!privateMode || ownRoads) && this._person) this._refresh(true);
     }
 
     // The family's speeding speed, in this login's units.
@@ -1664,7 +1804,7 @@
         <details class="faq" style="margin-top:6px"><summary>${tr('How speeding is checked')}</summary><div class="hint">
           <p>${tr('Each phone measures its own speed with GPS and sends it with every location. Nothing in the car is needed.')}</p>
           <p>${tr('It counts as speeding when someone drives at {speed} or faster for 10 seconds or more. Dropping under it for less than 30 seconds still counts as the same stretch, so one fast stretch is one event.', { speed: esc(this._speedingText()) })}</p>
-          <p>${tr('Clan Radar doesn’t know the speed limit of each road. It’s one speed for every road, so pick one that suits the roads your family drives: 70 mph (113 km/h) catches going well over a 55 or 65 mph highway, 80 mph (129 km/h) only very fast driving.')}</p>
+          <p>${tr('ClanRadar doesn’t know the speed limit of each road. It’s one speed for every road, so pick one that suits the roads your family drives: 70 mph (113 km/h) catches going well over a 55 or 65 mph highway, 80 mph (129 km/h) only very fast driving.')}</p>
           <p>${tr('Speeding is only checked while someone is driving, so a GPS glitch at home can’t count against anyone. While they drive, phones report about every 35 seconds or more often; a very short burst between two reports can be missed.')}</p>
           <p>${tr('Each speeding stretch shows in that person’s driving report, with a marker on the map where it happened, and sends a speeding alert to anyone who set one up (Alerts → New alert → Is speeding).')}</p>
           <p>${tr('Changing the speed applies to speeding alerts straight away, and to driving reports the next time they’re opened, older weeks included.')}</p>
@@ -1740,12 +1880,12 @@
         map.addControl(new ml.AttributionControl({ compact: true }), 'bottom-right');
         this._ml = ml;
         this._mapObj = map;
-        map.on('error', (e) => console.warn('Clan Radar map:', e && e.error ? e.error.message : e));
+        map.on('error', (e) => console.warn('ClanRadar map:', e && e.error ? e.error.message : e));
         map.on('load', () => {
           const lay = { 'line-join': 'round', 'line-cap': 'round' };
           map.addSource('zones', { type: 'geojson', data: EMPTY });
-          map.addSource('trails', { type: 'geojson', data: EMPTY });
-          map.addSource('trip', { type: 'geojson', data: EMPTY });
+          map.addSource('trails', { type: 'geojson', data: EMPTY, tolerance: 0 });
+          map.addSource('trip', { type: 'geojson', data: EMPTY, tolerance: 0 });
           map.addLayer({ id: 'zone-fill', type: 'fill', source: 'zones', paint: { 'fill-color': '#4fd1ff', 'fill-opacity': 0.12 } });
           map.addLayer({ id: 'zone-line', type: 'line', source: 'zones', paint: { 'line-color': '#4fd1ff', 'line-width': 1.6, 'line-opacity': 0.8, 'line-dasharray': [2, 2] } });
           map.addLayer({ id: 'trail-glow', type: 'line', source: 'trails', layout: lay, paint: { 'line-color': ['get', 'color'], 'line-width': 12, 'line-blur': 8, 'line-opacity': 0.35 } });
@@ -1756,14 +1896,29 @@
           map.addLayer({ id: 'trip-line', type: 'line', source: 'trip', layout: lay, paint: { 'line-color': ['get', 'color'], 'line-width': 5 } });
           map.addSource('filled', { type: 'geojson', data: EMPTY });
           map.addLayer({ id: 'filled-line', type: 'line', source: 'filled', layout: lay, paint: { 'line-color': '#ffffff', 'line-width': 3, 'line-dasharray': [0.5, 2], 'line-opacity': 0.95 } });
+          map.on('click', e => {
+            this._roadPopup?.remove();
+            const hit = nearestRoad(map,e.point);
+            if (!hit) return;
+            const badge = document.createElement('strong');
+            badge.style.cssText = 'color:#102137;background:white;font:700 15px/1.5 sans-serif;padding:0 10px';
+            badge.textContent = hit.speed >= 0 ? formatRouteSpeed(hit.speed)+' '+spdU() : tr('No speed data');
+            if (Number.isFinite(hit.time)) badge.textContent += ' · ' + fmtTime(hit.time);
+            this._roadPopup = new ml.Popup({offset:6,closeOnClick:false,closeButton:false})
+              .setLngLat(hit.pos).setDOMContent(badge).addTo(map);
+          });
           this._mapReady = true;
           this._applyMode(false);
           this._draw(true);
         });
-        new ResizeObserver(() => map.resize()).observe(this._root.querySelector('.mapbox'));
+        this._mapRO?.disconnect();
+        this._mapRO = new ResizeObserver(() => { if (this.isConnected && this._mapObj === map) map.resize(); });
+        this._mapRO.observe(this._root.querySelector('.mapbox'));
         // Map on top and lists underneath whenever the card itself is narrow (a dashboard column on a big screen,
         // a phone), not only when the whole window is a phone. layout: stacked / side forces one or the other.
-        new ResizeObserver(() => this._layout()).observe(this);
+        this._layoutRO?.disconnect();
+        this._layoutRO = new ResizeObserver(() => { if (this.isConnected) this._layout(); });
+        this._layoutRO.observe(this);
       } catch (e) {
         this._fallback(e);
       }
@@ -1780,7 +1935,7 @@
         const box = this._root.querySelector('.mapbox');
         const ratio = Math.max(20, Math.round((box.clientHeight / Math.max(1, box.clientWidth)) * 100));
         const ents = Object.keys(this._hass.states).filter((id) => id.startsWith('person.') || id.startsWith('zone.') || [].concat(this._config.trackers || []).includes(id)).map((e) => ({ entity: e }));
-        const el = await makeCard({ type: 'map', entities: ents, hours_to_show: this._hours, theme_mode: 'dark', aspect_ratio: ratio + '%', auto_fit: true }, this._hass);
+        const el = await makeCard({ type: 'map', entities: ents, hours_to_show: this._hoursOf(this._person), theme_mode: 'dark', aspect_ratio: ratio + '%', auto_fit: true }, this._hass);
         const host = this._root.querySelector('.map');
         host.innerHTML = '';
         host.appendChild(el);
@@ -1847,6 +2002,10 @@
       const trip = dsel ? dsel.trip : this._selTrip();
       const trail = [];
       const showTrail = !trip && this._person && (!this._follow || this._followTrail) && this._canHist(this._person);
+      const historyTrips = showTrail ? (this._hist[this._person]?.trips || []) : [];
+      const visibleTrips = this._follow ? historyTrips.filter(t=>t.live) : historyTrips;
+      const limits = cardZones(this._config);
+      let scale = routeScale(trip ? [trip.pts] : PREF.allMove ? [] : visibleTrips.map(t=>t.pts), limits);
       if (showTrail && PREF.allMove && !(this._follow && !this._followTrail)) {
         // Show all movement (#32): every saved point, driving and walking in their own colours.
         const rec = this._hist[this._person];
@@ -1855,13 +2014,16 @@
         if (a && a.latitude != null && !(this._range && this._range.pid === this._person)) pts.push({ t: Date.now(), lat: +a.latitude, lon: +a.longitude, spd: null });
         let cur = null;
         const lab = labelMotion(pts);   // stop-and-go traffic stays a drive (same rules as the status)
-        const flush = () => { if (cur && cur.coordinates.length > 1) trail.push({ type: 'Feature', properties: { color: cur.kind === 'drive' ? PREF.cDrive : PREF.cWalk, kind: cur.kind }, geometry: { type: 'LineString', coordinates: cur.coordinates } }); };
+        scale = routeScale([pts.filter((p,i)=>i && (lab[i]==='drive'||lab[i]==='drive_stopped'))], limits);
+        const flush = () => { if (cur && cur.coordinates.length > 1) trail.push({ type: 'Feature', properties: { color: cur.color, kind: cur.kind, kmh: cur.kmh, fixTime: cur.fixTime }, geometry: { type: 'LineString', coordinates: cur.coordinates } }); };
         for (let i = 1; i < pts.length; i++) {
           const q = pts[i - 1], p = pts[i];
           const dt = (p.t - q.t) / 3600e3, d = mi(q, p);
           if (dt * 60 > 30 && d > 1) { flush(); cur = null; continue; }   // a long gap far apart: don't draw a straight line across town
           const kind = lab[i] === 'drive' || lab[i] === 'drive_stopped' ? 'drive' : 'walk';
-          if (!cur || cur.kind !== kind) { flush(); cur = { kind, coordinates: [[q.lon, q.lat]] }; }
+          const color = kind === 'drive' ? (PREF.speedGradient ? scale.color(p) : PREF.cDrive) : PREF.cWalk;
+          const kmh = kind === 'drive' ? roadSpeed(p) : -1;
+          if (!cur || cur.kind !== kind || cur.color !== color || cur.kmh !== kmh || (kind === 'drive' && cur.fixTime !== p.t)) { flush(); cur = { kind, color, kmh, fixTime: p.t, coordinates: [[q.lon, q.lat]] }; }
           cur.coordinates.push([p.lon, p.lat]);
         }
         flush();
@@ -1871,10 +2033,15 @@
           const a = h.states[pid] && h.states[pid].attributes;
           const color = this._color(pid);
           if (rec && rec.trips && rec.trips.length) {
-            for (const t of (this._follow ? rec.trips.filter((x) => x.live) : rec.trips)) {
+            for (const t of visibleTrips) {
               const line = (t.snap || t.pts.map((p) => [p.lon, p.lat])).slice();
-              if (t.live && a && a.latitude != null) line.push([+a.longitude, +a.latitude]);
-              if (line.length > 1) trail.push({ type: 'Feature', properties: { color }, geometry: { type: 'LineString', coordinates: line } });
+              trail.push(...speedLines(t.pts,line,PREF.speedGradient ? scale.color : () => color));
+              if (t.live && a && a.latitude != null && line.length) {
+                const end = [+a.longitude, +a.latitude];
+                const last = line[line.length - 1];
+                if (Number.isFinite(end[0]) && Number.isFinite(end[1]) && (end[0] !== last[0] || end[1] !== last[1]))
+                  trail.push({type:'Feature',properties:{kind:'drive',color:PREF.speedGradient?'#94a3b8':color,kmh:-1},geometry:{type:'LineString',coordinates:[last,end]}});
+              }
             }
           } else {
             const pts = (rec && rec.pts ? rec.pts : []).slice();
@@ -1885,7 +2052,26 @@
       }
       map.getSource('trails').setData({ type: 'FeatureCollection', features: trail });
       this._playSync(trip);
-      map.getSource('trip').setData(trip ? { type: 'FeatureCollection', features: [{ type: 'Feature', properties: { color: this._color(dsel ? dsel.pid : this._person) }, geometry: { type: 'LineString', coordinates: trip.snap || trip.pts.map((p) => [p.lon, p.lat]) } }] } : EMPTY);
+      const roadContext = [dsel ? dsel.pid : this._person,trip?.pts[0]?.t,showTrail,this._range?.start,this._range?.end,I18N.lang,spdU(),PREF.speedGradient,limits.join(',')].join(':');
+      if (this._roadContext !== roadContext) this._roadPopup?.remove();
+      this._roadContext = roadContext;
+      const roads = trip ? speedLines(trip.pts,trip.snap || trip.pts.map(p=>[p.lon,p.lat]),PREF.speedGradient ? scale.color : () => this._color(dsel ? dsel.pid : this._person)) : [];
+      map.getSource('trip').setData({type:'FeatureCollection',features:roads});
+      const box = map.getContainer();
+      let key = box.querySelector('.road-key');
+      if (!key) {
+        key = document.createElement('div');
+        key.className = 'road-key';
+        key.style.cssText = 'position:absolute;top:10px;left:54px;z-index:2;background:#081220ed;color:white;border-radius:10px;padding:6px 8px;font:600 11px/1.6 sans-serif;pointer-events:none';
+        box.appendChild(key);
+      }
+      if (key.dataset.scale !== scale.legend) {
+        key.dataset.scale = scale.legend;
+        key.innerHTML = scale.legend;
+      }
+      const hasRoads = roads.length || trail.some(f=>f.properties.kind==='drive');
+      if (!hasRoads) this._roadPopup?.remove();
+      key.hidden = !PREF.speedGradient || !hasRoads;
       const fpts = trip ? trip.pts : showTrail && this._hist[this._person] ? this._hist[this._person].pts || [] : [];
       const fsegs = [];
       for (let i = 1; i < fpts.length; i++) if (fpts[i].bf) fsegs.push([[fpts[i - 1].lon, fpts[i - 1].lat], [fpts[i].lon, fpts[i].lat]]);
@@ -2100,19 +2286,20 @@
     }
 
     _flPoll() {
-      if (this._flBusy || !this._hass) return;
+      if (this._flBusy || this._privatePending || !this._hass) return;
       const h = this._hass;
       if (!this._flPresent()) return;
       if (this._flAt && Date.now() - this._flAt < 30000) return;
       this._flBusy = true;
-      // Admins: tell Clan Radar which page the card is on, so tapped notifications open it.
+      const revision = this._flRevision || 0;
+      // Admins: tell ClanRadar which page the card is on, so tapped notifications open it.
       const page = h.user && h.user.is_admin ? (location.pathname || '').split('?')[0] : '';
-      h.callWS(page.length > 1 ? { type: 'family_locator/members', page } : { type: 'family_locator/members' }).then((r) => { setGeo(r.own_geocoder, r.own_roads, r.private_mode, (m) => this._hass.callWS(m)); setDown(r.down); this._personHomes = r.person_homes || {}; this._fl = r.members || []; setFlHeld(this._fl); this._flOk = true; this._me = r.me || null; this._hidden = r.hidden || []; this._things = r.things || []; this._settings = r.settings || this._settings || null; this._ownPhones = r.my_phones || []; this._places = r.places || {}; this._flOwners(); })
-        .catch(() => { this._flOk = false; })
-        .finally(() => { this._flBusy = false; this._meReady = true; this._flAt = Date.now(); this._sig = ''; this._update(); });
+      h.callWS(page.length > 1 ? { type: 'family_locator/members', page } : { type: 'family_locator/members' }).then((r) => { if (revision !== (this._flRevision || 0)) return; setGeo(r.own_geocoder, r.own_roads, r.private_mode, (m) => this._hass.callWS(m)); if (privateMode && !ownRoads) this._drive = {}; if (!WEB_PORTAL) setDown(r.down); else setDown([]); this._personHomes = WEB_PORTAL ? {} : r.person_homes || {}; this._fl = r.members || []; setFlHeld(this._fl); this._flOk = true; this._me = r.me || null; this._hidden = r.hidden || []; this._things = r.things || []; this._settings = r.settings || this._settings || null; this._ownPhones = r.my_phones || []; this._places = r.places || {}; this._flOwners(); })
+        .catch(() => { this._flOk = false; privateMode = true; ownRoads = false; setDown([]); this._personHomes = {}; })
+        .finally(() => { this._flBusy = false; this._meReady = true; this._flAt = revision === (this._flRevision || 0) ? Date.now() : 0; this._sig = ''; this._update(); });
     }
 
-    /* ---------- permissions (an admin sets them per login; Clan Radar enforces them too) ---------- */
+    /* ---------- permissions (an admin sets them per login; ClanRadar enforces them too) ---------- */
     _uid() { return this._hass.user && this._hass.user.id; }
     _realAdmin() { return !!(this._hass.user && this._hass.user.is_admin); }
     _isOwn(pid) {
@@ -2154,7 +2341,7 @@
       if (mid) this._hass.callWS({ type: 'family_locator/watch', member: mid, minutes: 15 }).catch(() => {});
     }
 
-    // The Clan Radar tracker of a member. Found by its member_id, since Home Assistant may have
+    // The ClanRadar tracker of a member. Found by its member_id, since Home Assistant may have
     // given it a different entity id (for example _2 after a person was removed and added again).
     _flTrkOf(mid) {
       const st = (this._raw || this._hass).states;
@@ -2162,7 +2349,7 @@
       return 'device_tracker.family_locator_' + mid;
     }
 
-    // Which Home Assistant person each Clan Radar phone belongs to, so a person and their phone
+    // Which Home Assistant person each ClanRadar phone belongs to, so a person and their phone
     // show up once, not twice (#13). Uses the profile chosen when they were added. For phones added
     // without one, a person with the same first name counts, if exactly one matches.
     _flOwners() {
@@ -2253,17 +2440,17 @@
     }
 
     _ensureDrive(pid) {
-      if (this._lite()) return;
+      if (WEB_PORTAL || (privateMode && !ownRoads) || this._lite()) return;
       const h = this._hass, s = h.states[pid], a = s.attributes, zone = this._homeOf(pid), home = h.states[zone];
       if (!home || home.attributes.latitude == null || a.latitude == null || this._statusOf(pid).atHome) return;
       const ft = h.states[this._trk(pid)];
-      if (ft && ft.attributes.member_id) return; // Clan Radar works this out on the server
+      if (ft && ft.attributes.member_id) return; // ClanRadar works this out on the server
       this._drive = this._drive || {};
-      const key = zone + ':' + (+a.latitude).toFixed(3) + ',' + (+a.longitude).toFixed(3);
+      const key = zone + ':' + home.attributes.latitude + ',' + home.attributes.longitude + ':' + (+a.latitude).toFixed(3) + ',' + (+a.longitude).toFixed(3);
       const cur = this._drive[pid];
-      const same = cur && cur.zone === zone;  // a new Home starts over
+      const same = cur && cur.zone === zone && cur.homeLat === home.attributes.latitude && cur.homeLon === home.attributes.longitude;
       if (same && (cur.loading || (cur.key === key && cur.ok) || Date.now() - cur.at < 120000)) return;
-      const rec = { key, zone, loading: true, at: Date.now(), mi: same ? cur.mi : null, min: same ? cur.min : null };
+      const rec = { key, zone, homeLat: home.attributes.latitude, homeLon: home.attributes.longitude, loading: true, at: Date.now(), mi: same ? cur.mi : null, min: same ? cur.min : null };
       this._drive[pid] = rec;
       driveHome(+a.latitude, +a.longitude, +home.attributes.latitude, +home.attributes.longitude, zone)
         .then((r) => { rec.mi = r.mi; rec.min = r.min; rec.ok = true; })
@@ -2292,14 +2479,15 @@
       if (end) msg.end = end;
       let r = await this._hass.callWS(msg);
       const out = { fields: r.fields, points: r.points.slice() };
-      for (let pages = 1; r.more && r.next_start != null && pages < 15; pages++) {
+      for (let pages = 1; r.more && r.next_start != null && pages < (WEB_PORTAL ? 75 : 15); pages++) {
         r = await this._hass.callWS({ ...msg, start: r.next_start });
         for (const row of r.points) out.points.push(row);
       }
+      if (WEB_PORTAL && r.more) throw new Error('History is too large; choose a shorter date range.');
       return out;
     }
 
-    // Clan Radar phones: points stored by the time the phone recorded them (offline stretches backfill).
+    // ClanRadar phones: points stored by the time the phone recorded them (offline stretches backfill).
     async _fetchHist(trk, pid) {
       const h = this._hass, st = h.states[trk];
       if (!st || !st.attributes.member_id) return this._fetchRec(trk, this._hoursOf(pid));
@@ -2321,7 +2509,7 @@
         }
         fl.push(p);
       }
-      // Before this phone joined Clan Radar, use the person's older tracker for the rest of the window.
+      // Before this phone joined ClanRadar, use the person's older tracker for the rest of the window.
       let old = { pts: [], geo: [] };
       const a = pid && h.states[pid] ? h.states[pid].attributes : {};
       const prev = (a.device_trackers || []).find((t) => t !== trk && h.states[t] && h.states[t].attributes.source_type === 'gps');
@@ -2425,7 +2613,17 @@
       for (const id of [].concat(this._config.trackers || [], (this._things || []).map((t) => t.entity_id))) {
         if (typeof id === 'string' && id.startsWith('device_tracker.') && h.states[id] && !linked.has(id) && !all.includes(id)) all.push(id);
       }
-      const everyone = all.filter((p) => !this._isHidden(p));
+      const activeFl = new Set((this._fl || []).map((m) => m.id));
+      const staleFl = (id) => {
+        const st = h.states[id];
+        return id.startsWith('device_tracker.family_locator_') && this._flOk &&
+          !activeFl.has(st && st.attributes.member_id);
+      };
+      const everyone = all.filter((p) => {
+        if (this._isHidden(p) || staleFl(p)) return false;
+        const trackers = h.states[p].attributes.device_trackers || [];
+        return !p.startsWith('person.') || trackers.some((t) => h.states[t] && !staleFl(t));
+      });
       // Open on one person: the card's focus option, a ?person= link, or ⋮ → Settings → Open on (#30)
       if (this._focusWanted && this._mapReady && h.states[this._focusWanted] && this._panel === 'people') {
         const w = this._focusWanted;
@@ -2505,7 +2703,7 @@
       if (l === 'side') return false;
       if (this._config.mobile) return true;
       const w = this.getBoundingClientRect().width;
-      return w > 0 && w < STACK_BELOW;
+      return w > 0 && w < (this._config.full_page ? 780 : STACK_BELOW);
     }
 
     _layout() {
@@ -2735,7 +2933,7 @@
       const conditions = [];
       let mode = 'single';
       if (r.type === 'speeding') {
-        // Fired by Clan Radar once per speeding stretch (see "How speeding is checked" in ⋮ → Settings).
+        // Fired by ClanRadar once per speeding stretch (see "How speeding is checked" in ⋮ → Settings).
         triggers = [{ trigger: 'event', event_type: 'family_locator_driving_event', event_data: { kind: 'speeding' } }];
         // Read the event's data defensively: a manual test run (Run actions) has no event (#46).
         const EVD = "(trigger.get('event').data if trigger.get('event') else {})";
@@ -2773,7 +2971,7 @@
       const open = r.open || (location.pathname || '/').split('?')[0] || '/';
       const send = (message) => phones.map((svc) => ({
         action: 'notify.' + svc,
-        data: { title: 'Clan Radar', message, data: { tag: id, clickAction: open, url: open, priority: 'high', ttl: 0, channel: 'Clan Radar alerts' } },
+        data: { title: 'ClanRadar', message, data: { tag: id, clickAction: open, url: open, priority: 'high', ttl: 0, channel: 'ClanRadar alerts' } },
       }));
       const actions = perPerson
         ? [{ repeat: { for_each: people, sequence: [{ condition: 'template', value_template: perPerson.there }, ...send(perPerson.msg)] } }]
@@ -2781,7 +2979,7 @@
       return {
         id,
         alias: 'Family Alert: ' + this._ruleText(r),
-        description: 'Made on the Clan Radar page. Only notifies the phones picked by the person who set it up.',
+        description: 'Made on the ClanRadar page. Only notifies the phones picked by the person who set it up.',
         mode,
         variables: { fl_rule: r },
         triggers,
@@ -2909,7 +3107,12 @@
       if (t.dataset && t.dataset.pref) {
         if (e.type === 'input' && t.type !== 'color') return;
         const k = t.dataset.pref;
-        PREF[k] = t.type === 'checkbox' ? t.checked : t.value;
+        if (k === 'speedZones') {
+          const values = parseZones(t.value);
+          t.setCustomValidity(values ? '' : '0 < 🟢 < 🟡 < 🟠 < 🔴 ≤ 999 km/h');
+          if (!values) { t.reportValidity(); return; }
+          PREF[k] = values.join(',');
+        } else PREF[k] = t.type === 'checkbox' ? t.checked : t.value;
         this._savePrefs();
         if (e.type === 'input') {
           // Dragging in a colour picker: show it on the map as it changes, but keep the picker open.
@@ -2928,6 +3131,7 @@
         return;
       }
       if (t.dataset && t.dataset.home) {
+        if (WEB_PORTAL) return;
         if (e.type !== 'change') return;
         this._hass.callWS({ type: 'family_locator/home/set', member: t.dataset.home, zone: t.value === 'zone.home' ? null : t.value })
           .then(() => { this._flash = tr('Home is saved.'); this._homeRefresh(); })
@@ -2951,6 +3155,7 @@
     }
 
     async _placeSearch() {
+      if (WEB_PORTAL) return;
       const f = this._form;
       if (!f || !f.q || !f.q.trim()) return;
       f.searching = true;
@@ -3106,7 +3311,7 @@
         try {
           const r = await h.callWS({ type: 'family_locator/findmy_link', member: m.id, mode: el.dataset.mode || 'backup' });
           this._flAt = 0;
-          this._form = { kind: 'fmlink', name: m.name, url: r.url, expires: r.expires };
+          this._form = { kind: 'fmlink', name: m.name, url: r.url, expires: r.expires, fmUrl: r.findmy_url };
         } catch (e) { this._flash = tr("Couldn't create the link: {err}", { err: ((e && e.message) || e) }); }
         return this._showForm();
       }
@@ -3177,7 +3382,7 @@
             const r = await h.callWS({ type: 'family_locator/add', name: f.name, kid: f.kid2, person: f.person, source: 'findmy' });
             const note = f.person ? await this._flAttach(f.person, r.member.id) : null;
             this._flAt = 0;
-            this._form = { kind: 'fmlink', note, name: r.member.name, url: r.invite.url, expires: r.invite.expires };
+            this._form = { kind: 'fmlink', note, name: r.member.name, url: r.invite.url, expires: r.invite.expires, fmUrl: r.invite.findmy_url };
             return this._showForm();
           } else if (f.mode === 'set' && f.src === 'findmy' && !f.ready) {
             // Find My isn't set up for them yet: they sign in on a link, and it switches once they're done.
@@ -3252,8 +3457,29 @@
         this._confirm = null;
         try {
           if (act === 'fl-del') {
-            if (m.person) await this._flLinkPerson(m.person, this._flTrkOf(m.id), false);
-            await h.callWS({ type: 'family_locator/remove', member: m.id });
+            const trk = this._flTrkOf(m.id);
+            const raw = this._raw || h;
+            const linked = Object.keys(raw.states).filter((pid) => pid.startsWith('person.') &&
+              (raw.states[pid].attributes.device_trackers || []).includes(trk));
+            if (m.person && !linked.includes(m.person)) linked.push(m.person);
+            const result = await h.callWS({ type: 'family_locator/remove', member: m.id });
+            this._flRevision = (this._flRevision || 0) + 1;
+            this._fl = (this._fl || []).filter((member) => member.id !== m.id);
+            this._hidden = result.hidden || this._hidden;
+            setFlHeld(this._fl);
+            this._flOwners();
+            for (const pid of [trk, ...linked]) {
+              delete this._hist[pid];
+              if (this._drive) delete this._drive[pid];
+              if (this._markers[pid]) { this._markers[pid].remove(); delete this._markers[pid]; }
+            }
+            this._flAt = 0;
+            this._sig = '';
+            this._update();
+            // Detach only the deleted FL tracker; preserve the HA person and all other trackers.
+            for (const pid of linked) {
+              try { await this._flLinkPerson(pid, trk, false); } catch (e) { /* hidden server-side even if HA cannot edit this person */ }
+            }
           } else {
             const r = await h.callWS({ type: 'family_locator/invite', member: m.id });
             this._form = { kind: 'fllink', name: m.name, url: r.url, expires: r.expires };
@@ -3265,14 +3491,18 @@
         this._sig = '';
         return this._update();
       }
-      if (act === 'fl-copy' && f) {
-        f.copied = await copyText(f.url);
+      if (['fl-copy','fm-copy','fl-share','fm-share'].includes(act) && f) {
+        const url = act.startsWith('fm-') ? f.fmUrl : f.url;
+        if (!url) return;
+        if (act.endsWith('share') && typeof navigator.share === 'function') {
+          try {
+            await navigator.share({ title: tr('Join ClanRadar'), url });
+            return;
+          } catch (e) { if (e && e.name === 'AbortError') return; }
+        }
+        f.copied = await copyText(url);
         f.copyFailed = !f.copied;
         return this._showForm();
-      }
-      if (act === 'fl-share' && f) {
-        try { await navigator.share({ title: tr('Join Clan Radar'), text: tr('Hi {name}! Tap this link on your phone to join our Clan Radar:', { name: f.name.split(' ')[0] }), url: f.url }); } catch (e) { /* cancelled */ }
-        return;
       }
       if (act === 'place-edit') {
         const z = el.dataset.id, a = (h.states[z] || {}).attributes || {};
@@ -3423,11 +3653,13 @@
         return this._update();
       }
       if (act === 'travel-open') {
+        if (WEB_PORTAL) return;
         const pid = el.dataset.pid, zones = this._homeZones().filter((z) => z !== this._homeOf(pid));
         this._form = { kind: 'travel', mid: el.dataset.id, pid, zone: zones[0] || 'zone.home', hours: '72', until: '' };
         return this._showForm();
       }
       if (act === 'travel-save' && f && f.kind === 'travel' && !f.saving) {
+        if (WEB_PORTAL) return;
         const msg = { type: 'family_locator/travel/set', member: f.mid, zone: f.zone };
         if (f.until) {
           const until = new Date(f.until).getTime();
@@ -3444,6 +3676,7 @@
         return this._showForm();
       }
       if (act === 'travel-end') {
+        if (WEB_PORTAL) return;
         try {
           await h.callWS({ type: 'family_locator/travel/end', member: el.dataset.id });
           this._flash = tr('Travel mode is off.');
@@ -3549,7 +3782,7 @@
       else {
         const admin = this._isAdmin();
         if (this._flash && !this._flashT) this._flashT = setTimeout(() => { this._flash = null; this._flashT = null; this._sig = ''; this._update(); }, 10000);
-        const greet = this._holidayOn() ? `<div class="xmasline">🎄 <span>${tr('Happy Holidays from Clan Radar!')}</span><button class="lnk" data-act="holiday-off">${tr('Turn off')}</button></div>` : '';
+        const greet = this._holidayOn() ? `<div class="xmasline">🎄 <span>${tr('Happy Holidays from ClanRadar!')}</span><button class="lnk" data-act="holiday-off">${tr('Turn off')}</button></div>` : '';
         side.innerHTML = this._downBanner() + this._updateBanner() + greet + `<div class="sec people-heading">${tr('People')}</div>${this._peopleHtml()}${admin ? this._hiddenHtml() : ''}`
           + (this._flash ? `<div class="msg flashmsg">${esc(this._flash)}</div>` : '')
           + (admin ? this._foldHtml('openAlerts', tr('Alerts'), this._alertsSum(), () => {
@@ -3579,24 +3812,26 @@
     }
 
     _peopleHtml() {
-      const h = this._hass, home = h.states['zone.home'];
+      const h = this._hass;
       if (!this._persons.length) return `<div class="empty">${tr('No people yet. Add them in Settings → People.')}</div>`;
       return this._persons.map((id) => {
         const s = h.states[id], a = s.attributes;
         const name = a.friendly_name || id;
         const { status, cls, fls, has, trk, tState, since, atHome, travel } = this._statusOf(id);
+        const home = h.states[this._homeOf(id)];
         const ts = tState || s;
         const ageMin = (Date.now() - new Date(seenAt(ts)).getTime()) / 60000;
         const chips = [];
         if (travel) chips.push(`<span class="chip"><ha-icon icon="mdi:bag-suitcase-outline"></ha-icon>${esc(tr('Travel · {place}', { place: this._zoneName(travel.zone) }))}</span>`);
+
         if (since) chips.push(`<span class="chip"><ha-icon icon="mdi:clock-outline"></ha-icon>${esc(tr('Since {time}', { time: sinceTime(since) }))} · ${fmtDur(Date.now() - since)}</span>`);
         const ms = tState ? speedMs(h, trk) : null;
         if (has && ms != null && ageMin < 15) {
           const mph = +ms * 2.23694;
           chips.push(`<span class="chip ${mph >= 5 ? 'moving' : ''}"><ha-icon icon="${mph >= 5 ? 'mdi:speedometer' : 'mdi:map-marker'}"></ha-icon>${mph >= 1 ? spd(mph) + ' ' + spdU() : tr('Stopped')}</span>`);
         }
-        if (has && home && !atHome && home.attributes.latitude != null) {
-          // Distance home by road: from Clan Radar when it has it, else worked out here. Never a straight line.
+        if (!WEB_PORTAL && !(privateMode && !ownRoads) && has && home && !atHome && home.attributes.latitude != null) {
+          // Distance home by road: from ClanRadar when it has it, else worked out here. Never a straight line.
           const fa = tState && tState.attributes;
           const dr = fa && fa.drive_home_miles != null ? { mi: +fa.drive_home_miles, min: +fa.drive_home_minutes } : this._drive && this._drive[id];
           if (dr && dr.mi != null) chips.push(`<span class="chip"><ha-icon icon="mdi:car"></ha-icon>${tr('{dist} · {time} from home', { dist: dist(dr.mi), time: fmtDur(dr.min * 60000) })}</span>`);
@@ -3630,7 +3865,7 @@
         const addr = addrTxt ? `<div class="addr"><ha-icon icon="mdi:map-marker-outline"></ha-icon><span>${esc(addrTxt)}</span></div>` : '';
         const flm = tState && tState.attributes.member_id;
         const help = flm ? (tState.attributes.status === 'waiting_for_phone' ? `<div class="help">${tr('Waiting for their phone to connect. Send them a setup link from the Phones section below.')}</div>` : '')
-          : has ? '' : '<div class="help">' + tr("Location isn't on for this phone yet. Send them a Clan Radar setup link from the Phones section below.")
+          : has ? '' : '<div class="help">' + tr("Location isn't on for this phone yet. Send them a ClanRadar setup link from the Phones section below.")
             + (this._isAdmin() && this._flOk ? ' ' + tr('Not someone you track? Tap them and choose Hide from map.') : '') + '</div>';
         return `<button class="person ${cls}" data-person="${esc(id)}">${this._avatar(id)}<div class="info"><div class="row1"><span class="nm">${esc(name)}</span><span class="st">${esc(status)}</span></div>${addr}<div class="chips">${chips.join('')}</div>${help}</div></button>`;
       }).join('');
@@ -3663,19 +3898,22 @@
       const myHome = this._homeOf(id), travel = this._travelOf(id);
       const atHome = has && (myHome === 'zone.home' ? s.state === 'home' : this._zoneIdAt(+a.latitude, +a.longitude) === myHome);
       if (!fls && has && myHome !== 'zone.home') {
-        if (atHome) { status = travel ? tr('Home ({place})', { place: this._zoneName(myHome) }) : tr('Home'); cls = 'home'; }
+        if (atHome) { moving = false; status = travel ? tr('Home ({place})', { place: this._zoneName(myHome) }) : tr('Home'); cls = 'home'; }
         else if (s.state === 'home') { status = (h.states['zone.home'] && h.states['zone.home'].attributes.friendly_name) || tr('Home'); cls = 'zone'; }
       }
       if (fls) cls = 'off';
       else if (moving) cls = 'drive';
-      // When they arrived, from Clan Radar: it doesn't start over when the phone goes quiet or Home Assistant restarts.
-      const at = !fls && !moving && tState && tState.attributes.since;
-      return { status, cls, fls, has, moving, mph, trk, tState, atHome, travel, since: at ? new Date(at).getTime() : null };
+      // When they arrived, from Family Locator: it doesn't start over when the phone goes quiet or Home Assistant restarts.
+      const webMember = WEB_PORTAL && (this._fl || []).find((m) => m.id === this._flMemberOf(id));
+      const at = !fls && !moving && ((tState && tState.attributes.since) || (webMember && webMember.since));
+      const arrival = typeof at === 'number' ? at * 1000 : (at ? new Date(at).getTime() : null);
+      return { status, cls, fls, has, moving, mph, trk, tState, atHome, travel, since: Number.isFinite(arrival) ? arrival : null };
     }
 
     // The place that counts as Home for someone (their own, or travel mode's), from their Clan Radar tracker.
     // People Clan Radar doesn't track (say, with the Home Assistant app) have theirs kept under their person.
     _homeOf(id) {
+      if (WEB_PORTAL) return 'zone.home';
       const t = this._trk(id), st = t && this._hass.states[t];
       const ph = (this._personHomes || {})[id];
       const tv = this._travelOf(id);
@@ -3684,6 +3922,7 @@
     }
 
     _travelOf(id) {
+      if (WEB_PORTAL) return null;
       const t = this._trk(id), st = t && this._hass.states[t], a = st && st.attributes;
       let zone, until;
       if (a && a.member_id) { zone = a.travel_zone; until = zone && new Date(a.travel_until).getTime(); }
@@ -3831,7 +4070,7 @@
         <select class="in" name="history">${hist.map(([v, l]) => `<option value="${v}" ${f.history === v ? 'selected' : ''}>${l}</option>`).join('')}</select>
         <label class="chk"><input type="checkbox" name="live" ${f.live ? 'checked' : ''}>${tr('Can follow people live')}</label>
         <div class="hint">${tr('Following someone live switches their phone to high-accuracy tracking for 15 minutes. Without this, {name} still sees where people are, just not the faster updates.', { name: esc(title) })}</div>
-        <div class="hint">${tr("Clan Radar blocks any trip history or live tracking that isn't allowed here. Home Assistant itself still lets every login see where people are right now (for example on its own Map and History pages), so this is right for a friend's kid or a guest, but it isn't a locked door.")}</div>
+        <div class="hint">${tr("ClanRadar blocks any trip history or live tracking that isn't allowed here. Home Assistant itself still lets every login see where people are right now (for example on its own Map and History pages), so this is right for a friend's kid or a guest, but it isn't a locked door.")}</div>
         ${f.err ? `<div class="msg">${esc(f.err)}</div>` : ''}
         <div class="row">${cancel}<button class="btn" data-act="acc-save">${f.saving ? tr('Saving…') : tr('Save')}</button></div>
       </div>`;
@@ -3923,7 +4162,7 @@
         ${f.note ? `<div class="msg">${esc(f.note)}</div>` : ''}
         <input class="in" readonly value="${esc(f.url)}">
         ${f.copied ? `<div class="sub">${tr('Copied.')}</div>` : f.copyFailed ? `<div class="msg">${tr("Couldn't copy it here. Press and hold the link above to copy it, or use Share.")}</div>` : ''}
-        <div class="row">${navigator.share ? `<button class="btn" data-act="fl-share">${tr('Share…')}</button>` : ''}<button class="btn ghost" data-act="fl-copy">${tr('Copy link')}</button></div>
+        <div class="row"><button class="btn" data-act="fl-share"><ha-icon icon="mdi:share-variant"></ha-icon> ${tr('Share…')}</button><button class="btn ghost" data-act="fl-copy">${tr('Copy link')}</button></div>
         <div class="row"><button class="btn ghost" data-act="cancel">${tr('Done')}</button></div>
       </div>`;
     }
@@ -3946,7 +4185,7 @@
         const apps = f.list.filter((c) => c.kind === 'app');
         if (f.current === 'owntracks') {
           rows += `<div class="fh" style="margin-top:14px;font-size:15px"><ha-icon icon="mdi:lifebuoy"></ha-icon> ${tr('Backup when OwnTracks goes quiet')}</div>
-            <div class="sub">${tr("If OwnTracks stops reporting for 15 minutes, {name}'s Home Assistant app fills in. Once it shows them moving, Clan Radar tells the app to switch its GPS on and keeps asking it where they are until OwnTracks is back. Not end-to-end encrypted, and no crash check while it fills in.", { name: first })}</div>`;
+            <div class="sub">${tr("If OwnTracks stops reporting for 15 minutes, {name}'s Home Assistant app fills in. Once it shows them moving, ClanRadar tells the app to switch its GPS on and keeps asking it where they are until OwnTracks is back. Not end-to-end encrypted, and no crash check while it fills in.", { name: first })}</div>`;
           if (!apps.length) rows += `<div class="hint">${tr("{name} doesn't have the Home Assistant app on this person yet. Install it on their phone, sign in with their login, and allow location all the time.", { name: first })}</div>`;
           if (apps.some((c) => c.id === f.backup)) rows += `<div class="hint">${tr('Tap it again to turn the backup off.')}</div>`;
           for (const c of apps) {
@@ -3985,7 +4224,7 @@
         item('mdi:map-marker-off-outline', amber, 'Less often.', 'The app reports when it decides to, so trips are rougher and following live is slower.'),
         item('mdi:car-emergency', amber, 'No crash check.', 'It needs OwnTracks\' frequent reports.'),
       ] : [
-        item('mdi:lock-open-variant-outline', red, 'Not encrypted by Clan Radar.', 'How private it is depends on that tracker.'),
+        item('mdi:lock-open-variant-outline', red, 'Not encrypted by ClanRadar.', 'How private it is depends on that tracker.'),
         item('mdi:map-marker-off-outline', amber, 'Accuracy varies.', 'How often it reports and how exact it is depend on that tracker.'),
         item('mdi:car-emergency', amber, 'No crash check.', 'It needs OwnTracks\' frequent reports.'),
       ];
@@ -4009,7 +4248,7 @@
 
     // Their own Home and travel mode (#116), on their page. They change it themselves (kids can't); admins for anyone.
     _homeBoxHtml(pid) {
-      if (!this._flOk || !pid.startsWith('person.')) return '';
+      if (WEB_PORTAL || !this._flOk || !pid.startsWith('person.')) return '';
       const fm = this._flMemberOf(pid);
       const mid = fm || pid;  // Clan Radar keeps it on their member, or under their person
       const m = fm ? (this._fl || []).find((x) => x.id === fm) : (this._personHomes || {})[pid] || {};
@@ -4054,7 +4293,8 @@
         ${f.note ? `<div class="msg">${esc(f.note)}</div>` : ''}
         <input class="in" readonly value="${esc(f.url)}">
         ${f.copied ? `<div class="sub">${tr('Copied.')}</div>` : f.copyFailed ? `<div class="msg">${tr("Couldn't copy it here. Press and hold the link above to copy it, or use Share.")}</div>` : ''}
-        <div class="row">${navigator.share ? `<button class="btn" data-act="fl-share">${tr('Share…')}</button>` : ''}<button class="btn ghost" data-act="fl-copy">${tr('Copy link')}</button></div>
+        <div class="row"><button class="btn" data-act="fl-share"><ha-icon icon="mdi:share-variant"></ha-icon> ${tr('Share…')}</button><button class="btn ghost" data-act="fl-copy">${tr('Copy link')}</button></div>
+        ${f.fmUrl ? `<div class="sub">Find My backup — share this separate direct Home Assistant link. The phone must be able to reach that HTTPS address.</div><input class="in" readonly value="${esc(f.fmUrl)}"><div class="row"><button class="btn" data-act="fm-share"><ha-icon icon="mdi:share-variant"></ha-icon> Share Find My…</button><button class="btn ghost" data-act="fm-copy">Copy Find My link</button></div>` : ''}
         <div class="row"><button class="btn ghost" data-act="cancel">${tr('Done')}</button></div>
       </div>`;
     }
@@ -4100,7 +4340,7 @@
           <div class="hint">${tr('Every saved point is drawn on the map: driving and walking in their own colours. Pick a time to look back at.')}</div>
           <div class="rg"><label>${tr('From')}<input type="datetime-local" name="rgfrom" value="${loc(f)}"></label><label>${tr('To')}<input type="datetime-local" name="rgto" value="${loc(t)}"></label></div>
           <div class="row"><button class="btn small" data-act="range-show">${tr('Show this time')}</button>${rg ? `<button class="btn small ghost" data-act="range-clear">${tr('Back to {range}', { range: tr({ 24: 'last 24 hours', 72: 'last 3 days', 168: 'last 7 days' }[this._hours] || 'last 24 hours') })}</button>` : ''}<button class="btn small ghost" data-act="move-off">${tr('Trips only')}</button></div>
-          <div class="legend"><span><i style="background:${esc(PREF.cDrive)}"></i>${tr('Driving')}</span><span><i style="background:${esc(PREF.cWalk)};box-shadow:0 0 0 2px #07101d inset"></i>${tr('Walking')}</span></div></div>`;
+          <div class="legend"><span><i style="background:${PREF.speedGradient ? "linear-gradient(90deg,#16bf66,#facc15,#ff851b,#ef3038)" : esc(PREF.cDrive)}"></i>${tr('Driving')}</span><span><i style="background:${esc(PREF.cWalk)};box-shadow:0 0 0 2px #07101d inset"></i>${tr('Walking')}</span></div></div>`;
       } else if (this._trk(pid)) {
         html += `<div class="row"><button class="btn small ghost" data-act="move-on"><ha-icon icon="mdi:map-marker-path"></ha-icon>${tr('Show all movement')}</button></div>`;
       }
@@ -4326,7 +4566,7 @@
 
     // How someone is moving right now, from the phone's own latest speed. The people list, the pins and the
     // live view all use this, so they always agree. null when the tracker gives no speed.
-    // Current speed in m/s: the tracker's own speed where it's known to be m/s (Clan Radar, the Home
+    // Current speed in m/s: the tracker's own speed where it's known to be m/s (ClanRadar, the Home
     // Assistant app), otherwise worked out from its last two positions, so other trackers (Traccar, GPS
     // Logger, a car...) don't sit at 0 and "Stopped" while they drive (#47).
     _speedNowMs(pid) {
@@ -4354,7 +4594,7 @@
     }
 
     // drive, drive_stopped, walk or stop right now, with stop-and-go traffic kept as driving.
-    // Clan Radar's tracker carries the server's answer (movement.py); other trackers are worked out
+    // ClanRadar's tracker carries the server's answer (movement.py); other trackers are worked out
     // here from their recent points with the same rules.
     _motion(pid) {
       const h = this._hass, trk = this._trk(pid);
@@ -4420,9 +4660,16 @@
     }
   }
 
-  if (!customElements.get('people-map-card')) customElements.define('people-map-card', PeopleMapCard);
+  // Home Assistant swaps the custom-element registry while it starts up; anything defined before that is lost,
+  // which left the map blank on about half of fresh page loads (#121). Define the card once Home Assistant is ready.
+  const defineCard = () => { if (!customElements.get('people-map-card')) customElements.define('people-map-card', PeopleMapCard); };
+  if (WEB_PORTAL || customElements.get('home-assistant')) defineCard();  // the hosted browser view has no home-assistant element
+  else {
+    const wait = setInterval(() => { if (customElements.get('home-assistant')) { clearInterval(wait); defineCard(); } }, 50);
+    setTimeout(() => { clearInterval(wait); defineCard(); }, 15000);
+  }
   window.customCards = window.customCards || [];
   window.customCards.push(
-    { type: 'people-map-card', name: 'Clan Radar', description: 'Private family locator: live map, trips, alerts, crash check and phone setup links' }
+    { type: 'people-map-card', name: 'ClanRadar', description: 'Private family locator: live map, trips, alerts, crash check and phone setup links' }
   );
 })();

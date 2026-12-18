@@ -1,108 +1,15 @@
 # Changelog
 
-## 0.8.17
-- **Everyone can have their own Home** ([guide](docs/own-home.md)). Tap yourself on the map and pick one of your saved
-  places. It's what counts as Home for you: "Home" and "since" on the map, and the drive time home. Anyone who doesn't
-  pick one keeps the family's Home, so nothing changes until you do. Kids can't change theirs; an admin can do it for them.
-  It works for people located by the Home Assistant app or another tracker too.
-- **Travel mode.** Make another saved place your Home for 1 hour up to 14 days, or until a date and time. Your row says
-  **Travel · Cabin**, and you're **Home (Cabin)** while you're there. It ends on its own, or with **End travel mode**.
-- Home Assistant's own Home / Away for a person doesn't change: it still means the family's Home, so automations like
-  "everyone left" work as before. Alerts set on Home also still mean the family's Home.
-
-## 0.8.16
-- **Admins are told when your own server is off.** If your own [road server](docs/valhalla.md) or
-  [address server](docs/address-server.md) stops answering for about two minutes, admins get a push on their phone and a
-  yellow note at the top of the map (and in **⋮ → Troubleshooting**). Another push says when it's answering again. A
-  single slow or failed lookup is only checked again, so a blip doesn't send a push. Before, street names or road lines
-  just went missing. Everyone else's map stays as it was, and nothing is sent to the public services instead.
-
-## 0.8.15
-- **Use your own road server.** If you run [Valhalla](docs/valhalla.md) at home, it can draw trips along the roads and
-  work out the drive home. Once it's set, the public road services are never asked, even if yours is off. It works with
-  **Private mode**, and anywhere in the world your server has a map for.
-- **Photon works for street names.** Your [own address server](docs/address-server.md) can now be Photon as well as
-  Nominatim.
-- **Bring in older history.** If you used an OwnTracks Recorder, you can [copy its locations](docs/import-owntracks.md)
-  into Clan Radar.
-- All of it is optional and off until you set it up. Thanks to @Jster42 for the idea and the first version (#106).
-
-## 0.8.14
-- **New: Private mode.** Your family's locations are never sent to the public road and address services. Trips are drawn
-  as the phone recorded them, and there's no drive time home or looked-up street names. It's off until an
-  admin turns it on under **⋮ → Settings** on the map, which first explains what changes.
-- **Want street names too?** Private mode works with [your own address server](docs/address-server.md).
-- Map pictures still come from public map services, which see the area being viewed. See
-  [the guide](docs/private-mode.md).
-- **A new person no longer gets anything from someone removed with the same name**, such as who could see them, this
-  week's driving totals or a Find My link nobody had used. Thanks to @neilbrencode for finding and fixing this (#107).
-
-## 0.8.13
-Clan Radar now leaves your own Home Assistant setup alone unless you ask it to change something. Thanks to Frenck from
-HACS for the review.
-- **A tracker you take off a person stays off.** Opening the map used to put it back. Now a phone is only put on a person
-  when you add them and pick that person. If that doesn't work, you're told how to do it yourself.
-- **Marking someone as a kid no longer changes their Home Assistant login.** It used to turn off **Administrator** for
-  them. Now their page tells you if a kid's login is an administrator, and you decide in **Settings → People**.
-- **Only the place you picked is edited or removed.** If Clan Radar couldn't find it, it could pick another place with
-  the same name. Places set up in Home Assistant's files can't be removed from the map, and it now says so.
-- Already marked an administrator as a kid? Their login stays as it is now. To make them an administrator again, go to
-  **Settings → People**.
-
-## 0.8.12
-- **24h / 3d / 7d moved to each person's page.** Tap someone, then pick how far back to look, right above their trips.
-- **It always starts at 24h.** Each time you open someone you see their last 24 hours, whatever you picked before. (If
-  your card has its own `hours:` setting, it starts there instead.)
-- **The name fits at the top of the map.** With the buttons gone from the top, phones have room for the whole name.
-
-## 0.8.11
-- **Family Locator is now called Clan Radar.** It's the same project with a new name. Update as usual, then restart Home
-  Assistant.
-- **Nothing to set up again.** Your people, phones, setup links, history, places, alerts and permissions stay as they are.
-- **Your automations keep working.** Behind the scenes, entities and actions still start with `family_locator`, for
-  example `device_tracker.family_locator_sam`, so nothing you built breaks.
-- Alerts you made earlier may still have the old name as their notification title. To change it, edit the title under
-  **Settings → Automations & scenes**.
-
-## 0.8.10
-- **Your own address for a saved place now stays.** If you gave Home or another place its own address, it was forgotten
-  when Home Assistant restarted, and the looked-up one (sometimes a neighbor's) came back. **Type it in once more after
-  this update:** **Saved places** → **Edit**, then save. After that it stays.
-- **It also shows when you follow someone.** Tapping a person at a saved place still showed the looked-up address.
-- **Find My setup links survive a restart.** A link you had just sent stopped working if Home Assistant restarted before
-  it was used.
-- **Drives no longer go missing for someone on the Home Assistant app.** That app checks in less often than OwnTracks.
-  If it only caught them moving slowly, the whole drive was left out of the driving report. Past drives come back too,
-  wherever their locations were saved. If they connect through a VPN such as Tailscale, see
-  [No driving history for someone](docs/troubleshooting.md#no-driving-history-for-someone-on-the-home-assistant-app).
-
-## 0.8.9
-- **Find My stays signed in better.** Someone who ticked **Keep me signed in** could still be asked to sign in again
-  within hours: Apple accepted their saved sign-in, but Find My didn't. Family Locator now signs them back in with
-  their saved password before asking. Thanks to @lewisfab for finding this and fixing it (#89).
-- **"Working again" now means it.** A person's Find My only shows as working again once Find My really answers.
-- Nothing to change after updating. Anyone who didn't tick **Keep me signed in** will still be asked to sign in again:
-  tap **Reconnect Find My**, send them the new link, and have them tick it this time.
-
-## 0.8.8
-- **Hidden people now come with directions.** If someone says **Hidden by this card's exclude setting** at the bottom of
-  the People list, the card now tells you how to show them again: edit your dashboard, tap **Edit** on the card, delete
-  their names under `exclude:`, then save. The steps are in the troubleshooting guide too.
-
-## 0.8.7
-- **No more "No signal" while someone is just staying put.** A phone that isn't moving has nothing to report, so after
-  a while people at school, at home or at a friend's house switched to **No signal**. Now they keep the status they
-  had when they got there until they're seen moving again.
-- **The arrival time no longer starts over.** "At School since 8:00 AM" stays 8:00 AM all day. Walking around the
-  building or yard, a GPS jump, a quiet phone or a Home Assistant restart doesn't change it. It works away from saved
-  places too.
-- **See how long they've been there.** The People list shows "Since 8:00 AM · 3 hr", and the pins count from when they
-  arrived.
-- You can still tell when a phone is quiet: the People list says "last seen 2 hr ago", and **Phones** shows
-  **No signal** or **Phone off**, marked as needing attention after 12 hours.
-- **No signal** still shows when someone was last heard driving. **Location off** still shows right away.
-- If you have an automation that waits for a tracker's `status` to become `no_signal` or `phone_dead`: while someone is
-  staying somewhere, that is now in the new `quiet` attribute. The new `since` attribute has their arrival time.
+## 0.8.18
+- **Everyone can set their own Home**, and **travel mode** borrows another saved place as Home for up to 14 days. Tap yourself on the map to set it.
+- **Server outage notices.** If your own road or address server stops answering, admins get a push and a note at the top of the map. Nothing is sent to the public services instead.
+- **Optional hosted connection.** Phones can reach your Home Assistant through clanradar.net, as an alternative to Nabu Casa, Cloudflare or Tailscale. It's opt-in, web sharing is off by default, and it still uses the free OwnTracks app.
+- **Speed-coloured trip routes.** See recorded driving speed in colour; tap a route for its speed and time.
+- **Private mode**, plus support for your own Photon address server, Valhalla road server, and OwnTracks Recorder import.
+- **Fixed:** the map could come up blank on a fresh page open.
+- **Fixed:** trips could fail at random on large replies from your own road server (#119).
+- **Fixed:** a malformed frame from the hosted connection could stop phones from reaching home.
+- Restored the project README.
 
 ## 0.8.6
 - **Less scrolling.** Alerts and Saved places are now one line each under the People list, like Phones. Tap one to

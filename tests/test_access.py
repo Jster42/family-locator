@@ -1,4 +1,4 @@
-"""Per-login permissions: checked in Home Assistant for every Clan Radar request."""
+"""Per-login permissions: checked in Home Assistant for every Family Locator request."""
 
 from __future__ import annotations
 

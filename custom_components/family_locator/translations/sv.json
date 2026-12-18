@@ -2,19 +2,19 @@
   "config": {
     "step": {
       "user": {
-        "title": "Clan Radar",
-        "description": "Familjens telefoner skickar sin plats till den här Home Assistant via: {via}.\n\nEfter installationen lägger du till personer från Clan Radar-kartan och skickar var och en sin installationslänk."
+        "title": "Family Locator",
+        "description": "Familjens telefoner skickar sin plats till den här Home Assistant via: {via}.\n\nEfter installationen lägger du till personer från Family Locator-kartan och skickar var och en sin installationslänk."
       }
     },
     "abort": {
-      "already_configured": "Clan Radar är redan konfigurerat.",
-      "no_remote_access": "Clan Radar behöver att din Home Assistant går att nå utanför hemmet, så att telefoner på mobildata kan skicka sin plats.\n\nEnklast: slå på fjärråtkomst i Home Assistant Cloud (Nabu Casa). Gratis alternativ: en Cloudflare Tunnel med en egen domän, eller Tailscale. Se installationsguiden: {guide_url}\n\nLägg sedan till Clan Radar igen."
+      "already_configured": "Family Locator är redan konfigurerat.",
+      "no_remote_access": "Family Locator behöver att din Home Assistant går att nå utanför hemmet, så att telefoner på mobildata kan skicka sin plats.\n\nEnklast: slå på fjärråtkomst i Home Assistant Cloud (Nabu Casa). Gratis alternativ: en Cloudflare Tunnel med en egen domän, eller Tailscale. Se installationsguiden: {guide_url}\n\nLägg sedan till Family Locator igen."
     }
   },
   "options": {
     "step": {
       "init": {
-        "title": "Alternativ för Clan Radar",
+        "title": "Alternativ för Family Locator",
         "data": {
           "retention_days": "Spara platshistorik i (dagar)",
           "move_speed_mph": "Växla telefoner till livespårning över denna hastighet (mph; 15 mph är cirka 24 km/h)",
@@ -30,7 +30,7 @@
       "fields": {
         "member": {
           "name": "Medlem",
-          "description": "Clan Radar-medlemmens id"
+          "description": "Family Locator-medlemmens id"
         },
         "minutes": {
           "name": "Minuter",
@@ -44,7 +44,7 @@
       "fields": {
         "member": {
           "name": "Medlem",
-          "description": "Clan Radar-medlemmens id"
+          "description": "Family Locator-medlemmens id"
         }
       }
     }

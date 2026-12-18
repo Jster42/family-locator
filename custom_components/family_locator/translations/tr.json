@@ -2,19 +2,19 @@
   "config": {
     "step": {
       "user": {
-        "title": "Clan Radar",
-        "description": "Aile telefonları konumlarını bu Home Assistant'a şu yolla gönderecek: {via}.\n\nKurulumdan sonra Clan Radar haritasından kişileri ekle ve her birine kurulum bağlantısını gönder."
+        "title": "Family Locator",
+        "description": "Aile telefonları konumlarını bu Home Assistant'a şu yolla gönderecek: {via}.\n\nKurulumdan sonra Family Locator haritasından kişileri ekle ve her birine kurulum bağlantısını gönder."
       }
     },
     "abort": {
-      "already_configured": "Clan Radar zaten kurulu.",
-      "no_remote_access": "Clan Radar'ın çalışması için Home Assistant'ının evin dışından erişilebilir olması gerekir; böylece mobil veri kullanan telefonlar konumlarını gönderebilir.\n\nEn kolayı: Home Assistant Cloud (Nabu Casa) uzaktan erişimini aç. Ücretsiz alternatifler: kendi alan adınla bir Cloudflare Tunnel veya Tailscale. Kurulum kılavuzuna bak: {guide_url}\n\nSonra Clan Radar'ı tekrar ekle."
+      "already_configured": "Family Locator zaten kurulu.",
+      "no_remote_access": "Family Locator'ın çalışması için Home Assistant'ının evin dışından erişilebilir olması gerekir; böylece mobil veri kullanan telefonlar konumlarını gönderebilir.\n\nEn kolayı: Home Assistant Cloud (Nabu Casa) uzaktan erişimini aç. Ücretsiz alternatifler: kendi alan adınla bir Cloudflare Tunnel veya Tailscale. Kurulum kılavuzuna bak: {guide_url}\n\nSonra Family Locator'ı tekrar ekle."
     }
   },
   "options": {
     "step": {
       "init": {
-        "title": "Clan Radar seçenekleri",
+        "title": "Family Locator seçenekleri",
         "data": {
           "retention_days": "Konum geçmişini sakla (gün)",
           "move_speed_mph": "Bu hızın üzerinde telefonları canlı takibe geçir (mph; 15 mph yaklaşık 24 km/s)",
@@ -31,7 +31,7 @@
       "fields": {
         "member": {
           "name": "Üye",
-          "description": "Kişinin Clan Radar takip cihazı (device_tracker.family_locator_…). Yalnızca üye kimliği de çalışır."
+          "description": "Kişinin Family Locator takip cihazı (device_tracker.family_locator_…). Yalnızca üye kimliği de çalışır."
         },
         "minutes": {
           "name": "Dakika",
@@ -45,7 +45,7 @@
       "fields": {
         "member": {
           "name": "Üye",
-          "description": "Kişinin Clan Radar takip cihazı (device_tracker.family_locator_…). Yalnızca üye kimliği de çalışır."
+          "description": "Kişinin Family Locator takip cihazı (device_tracker.family_locator_…). Yalnızca üye kimliği de çalışır."
         }
       }
     }
