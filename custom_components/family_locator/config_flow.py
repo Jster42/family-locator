@@ -21,6 +21,11 @@ from homeassistant.helpers.network import NoURLAvailableError, get_url
 from .const import (
     CONF_CRASH_CHECK,
     CONF_GEOCODER_URL,
+    CONF_GEOCODER_BACKEND,
+    CONF_RECORDER_URL,
+    CONF_VALHALLA_URLS,
+    GEOCODER_BACKEND_NOMINATIM,
+    GEOCODER_BACKEND_PHOTON,
     CONF_PUBLIC_URL,
     CONF_MOVE_SPEED_MPH,
     CONF_RETENTION_DAYS,
@@ -31,7 +36,8 @@ from .const import (
     DEFAULT_SPEEDING_MPH,
     DOMAIN,
 )
-from .geocoder import clean_geocoder_url
+from .geocoder import clean_geocoder_backend, clean_geocoder_url
+from .valhalla import clean_home_url, clean_urls
 
 
 def clean_public_url(value: str) -> str | None:
@@ -309,6 +315,14 @@ class FamilyLocatorOptions(OptionsFlow):
             else:
                 user_input = {**user_input, CONF_GEOCODER_URL: ""}  # empty: the public OpenStreetMap lookup
             previous = {**self.config_entry.data, **self.config_entry.options}
+            for key, clean in ((CONF_VALHALLA_URLS, clean_urls), (CONF_RECORDER_URL, clean_home_url)):
+                raw = str(user_input.get(key) or "")
+                if not raw.strip():
+                    user_input[key] = ""
+                elif (url := clean(raw)) is None:
+                    errors[key] = "not_home"
+                else:
+                    user_input[key] = url
             fl = self.hass.data.get(DOMAIN)
             selected = user_input.get("web_view_members", [])
             user_input["web_view_members"] = [mid for mid in selected if fl and mid in fl.members]
@@ -334,6 +348,10 @@ class FamilyLocatorOptions(OptionsFlow):
                     vol.All(vol.Coerce(int), vol.Range(min=30, max=120)),
                 vol.Optional(CONF_PUBLIC_URL, description={"suggested_value": o.get(CONF_PUBLIC_URL, self.config_entry.data.get(CONF_PUBLIC_URL, ""))}): str,
                 vol.Optional(CONF_GEOCODER_URL, description={"suggested_value": (user_input or o).get(CONF_GEOCODER_URL, "")}): str,
+                vol.Required(CONF_GEOCODER_BACKEND, default=clean_geocoder_backend((user_input or o).get(CONF_GEOCODER_BACKEND))):
+                    vol.In({GEOCODER_BACKEND_NOMINATIM: "Nominatim", GEOCODER_BACKEND_PHOTON: "Photon"}),
+                vol.Optional(CONF_VALHALLA_URLS, description={"suggested_value": (user_input or o).get(CONF_VALHALLA_URLS, "")}): str,
+                vol.Optional(CONF_RECORDER_URL, description={"suggested_value": (user_input or o).get(CONF_RECORDER_URL, "")}): str,
             }),
             errors=errors,
             description_placeholders={"example": EXAMPLE_URL},

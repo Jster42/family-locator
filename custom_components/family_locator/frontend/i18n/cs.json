@@ -25,6 +25,7 @@
  "Clan Radar will stop sending your family's locations to the public services that draw trips along roads and look up addresses. This is for the whole family:": "Clan Radar přestane posílat polohy tvé rodiny veřejným službám, které kreslí jízdy podle silnic a vyhledávají adresy. Platí to pro celou rodinu:",
  "Trips are drawn as the phone recorded them, so corners can look cut off.": "Jízdy se kreslí tak, jak je zaznamenal telefon, takže zatáčky mohou vypadat useknutě.",
  "Drive time and miles home by road aren't shown.": "Doba jízdy a vzdálenost domů po silnici se nezobrazují.",
+ "Trip lines and the drive home keep working, because you use your own road server.": "Čáry jízd a cesta domů fungují dál, protože používáš vlastní silniční server.",
  "Street names keep working, because you use your own address server.": "Názvy ulic fungují dál, protože používáš vlastní adresní server.",
  "Street names aren't looked up, and you can't search for an address. Saved places still show their names.": "Názvy ulic se nevyhledávají a nemůžeš hledat adresu. Uložená místa dál ukazují svůj název.",
  "Map pictures still come from public map companies, which can see the area you look at. Notifications still go through Apple or Google.": "Mapové podklady dál pocházejí od veřejných mapových služeb, které vidí oblast, na kterou se díváš. Oznámení dál chodí přes Apple nebo Google.",

@@ -19,13 +19,13 @@ another phone or tablet can take a moment to follow (the map polls approximately
 
 ## What changes
 
-- **Trips** are drawn exactly as the phone recorded them, so corners can look cut off.
-- **Drive time and miles home by road** aren't shown.
+- **Trips** are drawn exactly as the phone recorded them, so corners can look cut off, unless you configure [your own Valhalla road server](valhalla.md).
+- **Drive time and miles home by road** aren't shown without your own Valhalla server.
 - **Street names** aren't looked up. Your saved places still show their names. To keep street names, use
   [your own address lookup server](address-server.md): private mode works with it.
 - **Typing an address** to add a place is off, unless you have your own address server. Move the map to the spot instead.
 
-Trip lines and street names a phone or browser already looked up are kept on that device and still show.
+Previously cached street names and trip lines may remain on your device. Refresh the map to apply the current routing policy.
 
 ## Hosted relay and browser access
 

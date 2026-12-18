@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.12.9
+- **Your own road server.** Use Valhalla to match trip lines to roads and estimate the drive home, even in Private mode. No fallback to public routing if configured.
+- **Photon support.** Choose Photon or Nominatim for your own street address server.
+- **Import OwnTracks history.** Configure your local Recorder, then import a member’s previous locations without adding duplicates or exceeding your history retention.
+- Existing hosted connection, browser-sharing restrictions and speed colours are unchanged. Ported from upstream PR #114.
+
 ## 0.12.8
 - **Speed-coloured routes.** See recorded driving speed in colour, tap a route segment for its speed and time, and choose automatic colours or your own speed bands in Settings. Grey means no recorded speed. This does not show posted speed limits. Based on upstream PR #96 by Xento.
 - **Hosted phone encryption required.** ClanRadar refuses unencrypted phone reports through its hosted connection. Phones already sending encrypted reports keep working; reconnect older unencrypted phones with a new setup link. Direct Home Assistant connections retain existing behaviour.

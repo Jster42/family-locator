@@ -13,7 +13,13 @@ CONF_RETENTION_DAYS = "retention_days"
 CONF_MOVE_SPEED_MPH = "move_speed_mph"
 CONF_CRASH_CHECK = "crash_check"
 CONF_SPEEDING_MPH = "speeding_mph"
-CONF_GEOCODER_URL = "geocoder_url"  # your own Nominatim-style address lookup (#78)
+CONF_GEOCODER_URL = "geocoder_url"  # your own address lookup (#78)
+CONF_GEOCODER_BACKEND = "geocoder_backend"  # what that server is (#103)
+GEOCODER_BACKEND_NOMINATIM = "nominatim"
+GEOCODER_BACKEND_PHOTON = "photon"
+DEFAULT_GEOCODER_BACKEND = GEOCODER_BACKEND_NOMINATIM
+CONF_VALHALLA_URLS = "valhalla_urls"  # your own road server (#100). Set = the public ones are never asked
+CONF_RECORDER_URL = "owntracks_recorder_url"  # where import_owntracks reads older locations
 CONF_PRIVATE_MODE = "private_mode"  # no road or address lookups at public services
 CONF_PUBLIC_URL = "public_url"
 DEFAULT_RETENTION_DAYS = 90

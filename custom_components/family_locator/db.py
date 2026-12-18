@@ -60,6 +60,18 @@ class PointDB:
             self._db().commit()
             return cur.rowcount > 0
 
+    def add_many(self, member: str, rows: list[dict[str, Any]]) -> int:
+        """Insert many points at once; returns how many were new."""
+        with self._lock:
+            db = self._db()
+            before = db.total_changes
+            db.executemany(
+                "INSERT OR IGNORE INTO points (member," + ",".join(FIELDS) + ") VALUES (?" + ",?" * len(FIELDS) + ")",
+                [(member, *(p.get(f) for f in FIELDS)) for p in rows],
+            )
+            db.commit()
+            return db.total_changes - before
+
     def track(self, member: str, start: int, end: int, limit: int = 20000) -> list[list]:
         with self._lock:
             rows = self._db().execute(
