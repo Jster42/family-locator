@@ -418,3 +418,9 @@ In ClanRadar → Configure → Tracking settings, select the members who consent
 
 ## Browser dashboard (0.12.0)
 The household web account uses the same ClanRadar map card as Home Assistant, with a read-only connection adapter. Choose consenting members in Tracking settings. Trip history and driving reports require the separate web history option (off by default). The browser displays shared members only; no arbitrary Home Assistant access. Street, satellite and 3D maps use the existing map providers (map tile requests disclose viewed areas). Browser-only views skip external precise route matching and address lookup. Management, alerts and saved places remain in Home Assistant. The hosted service can read authorized current locations and history while forwarding them to the browser; this is not end-to-end encrypted. The integration cannot verify the hosted service’s logging or retention. Individual web logins are not yet available.
+
+### Speed-coloured trips
+
+Tap a trip and see its recorded speeds in colour, or tap a section for the recorded speed and time. See [route speeds](docs/route-speeds.md). Posted road speed limits are not looked up.
+
+Hosted OwnTracks reports now require encryption; if an older phone stops reporting through the hosted connection, issue a new setup link. Direct connections and the opt-in browser view are unchanged.
