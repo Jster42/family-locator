@@ -1,12 +1,12 @@
 {
   "domain": "family_locator",
-  "name": "ClanRadar",
+  "name": "Clan Radar",
   "after_dependencies": [
     "cloud",
     "zone"
   ],
   "codeowners": [
-    "@Tasumin"
+    "@hurrell87"
   ],
   "config_flow": true,
   "dependencies": [
