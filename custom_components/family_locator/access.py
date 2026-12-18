@@ -111,6 +111,15 @@ def can_see(fl: FamilyLocator, user: User | None, mid: str) -> bool:
     return bool(member_keys(fl, mid) & set(p["see"]))
 
 
+def can_see_person(fl: FamilyLocator, user: User | None, person: str) -> bool:
+    """The same for a person entity Clan Radar doesn't track itself (say, someone on the Home Assistant app)."""
+    p = perms_for(fl, user)
+    if p["see"] == "all" or person in p["see"]:
+        return True
+    st = fl.hass.states.get(person)
+    return bool(user and st and st.attributes.get("user_id") == user.id)
+
+
 def can_history(fl: FamilyLocator, user: User | None, mid: str) -> bool:
     p = perms_for(fl, user)
     if is_own(fl, user, mid):

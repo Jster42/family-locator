@@ -289,3 +289,20 @@ async def test_the_drive_home_can_go_to_their_own_home(hass, hass_ws_client, has
     assert (await _call(admin, type="family_locator/roads/home", lat=43.0, lon=-84.0))["success"]
     assert (await _call(admin, type="family_locator/roads/home", lat=43.0, lon=-84.0, zone="zone.gma"))["success"]
     assert asked == [(41.0, -82.0), (42.0, -83.0)]
+
+
+async def test_homes_follow_permissions(hass, hass_ws_client, hass_admin_user, hass_read_only_user):
+    """A login limited to certain people doesn't get someone else's Home or travel mode."""
+    fl = await _setup(hass)
+    user = hass_read_only_user
+    hass.states.async_set("person.mom", "not_home", {"friendly_name": "Mom"})
+    hass.states.async_set("person.guest", "home", {"friendly_name": "Guest", "user_id": user.id})
+    await fl.async_set_travel("person.mom", "zone.cabin", time.time() + 86400)
+    await fl.async_set_home("person.guest", "zone.gma")
+    ws = await _client(hass, hass_ws_client, user)
+    for see, expected in (([], {"person.guest"}), (["person.mom"], {"person.mom", "person.guest"}), ("all", {"person.mom", "person.guest"})):
+        fl.data.setdefault("access", {})[user.id] = {"see": see, "history": "own", "live": False}
+        assert set((await _call(ws, type="family_locator/members"))["result"]["person_homes"]) == expected
+    fl.data["access"][user.id] = {"see": [], "history": "own", "live": False}
+    admin = await _client(hass, hass_ws_client, hass_admin_user)
+    assert set((await _call(admin, type="family_locator/members"))["result"]["person_homes"]) == {"person.mom", "person.guest"}
