@@ -9,9 +9,12 @@ import voluptuous as vol
 
 from homeassistant.components import websocket_api
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers.dispatcher import async_dispatcher_send
 
 from . import access, geocoder
-from .const import CONF_SPEEDING_MPH, DOMAIN, INVITE_HOURS, SOURCE_FINDMY, SOURCE_OWNTRACKS, WATCH_DEFAULT_MINUTES
+from .const import (
+    CONF_PRIVATE_MODE, CONF_SPEEDING_MPH, DOMAIN, INVITE_HOURS, SIGNAL_MEMBER_UPDATED, SOURCE_FINDMY, SOURCE_OWNTRACKS, WATCH_DEFAULT_MINUTES,
+)
 
 
 def _fl(hass: HomeAssistant):
@@ -55,6 +58,7 @@ def ws_members(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
         "things": fl.data.get("things", []),
         "places": fl.data.get("places", {}),
         "settings": {"speeding_mph": round(fl.speeding_mph)},
+        "private_mode": fl.private_mode,
         "own_geocoder": bool(fl.geocoder_url),  # the address itself stays here: it can hold a key
         "my_phones": fl.notify_services_for(connection.user.id if connection.user else None),
     })
@@ -428,21 +432,28 @@ async def ws_findmy_stop(hass: HomeAssistant, connection, msg: dict[str, Any]) -
 
 @websocket_api.websocket_command({
     vol.Required("type"): "family_locator/settings/set",
-    vol.Required("speeding_mph"): vol.All(vol.Coerce(int), vol.Range(min=30, max=120)),
+    vol.Optional("speeding_mph"): vol.All(vol.Coerce(int), vol.Range(min=30, max=120)),
+    vol.Optional("private_mode"): bool,
 })
 @websocket_api.require_admin
 @websocket_api.async_response
 async def ws_settings_set(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
     """Family-wide settings an admin can change from the card. The speeding speed is read live by the
-    driving report and the driving alerts, so it takes effect without restarting the integration."""
+    driving report and the driving alerts, and private mode before every lookup, so they take effect without
+    restarting the integration."""
     fl = _fl(hass)
     if fl is None:
         return _not_ready(connection, msg)
-    opts = {**fl.entry.options, CONF_SPEEDING_MPH: msg["speeding_mph"]}
+    opts = {**fl.entry.options, **{k: msg[k] for k in (CONF_SPEEDING_MPH, CONF_PRIVATE_MODE) if k in msg}}
     if opts != dict(fl.entry.options):
         fl.skip_reload = True
         hass.config_entries.async_update_entry(fl.entry, options=opts)
-    connection.send_result(msg["id"], {"speeding_mph": round(fl.speeding_mph)})
+    if fl.private_mode and fl.drive:
+        gone = list(fl.drive)
+        fl.drive.clear()  # the drive home came from a public service: don't keep showing an old one
+        for mid in gone:
+            async_dispatcher_send(hass, SIGNAL_MEMBER_UPDATED.format(mid))
+    connection.send_result(msg["id"], {"speeding_mph": round(fl.speeding_mph), "private_mode": fl.private_mode})
 
 
 @websocket_api.websocket_command({

@@ -137,5 +137,5 @@ def test_the_card_waits_before_using_the_public_service():
     rev = src[src.index("function reverseGeo") : src.index("/* ---------- alert rules")]
     assert re.search(r"Promise\.all\(\[geoQ, geoReady\]\).*?if \(geoOwn\) return.*?fetch\(`\$\{GEO_URL\}", rev, re.S)
     find = src[src.index("async _placeSearch()") : src.index("async _act(act, el)")]
-    assert re.search(r"await geoReady;\s*if \(geoOwn\) .*?else \{\s*const r = await fetch\('https://nominatim", find, re.S)
+    assert re.search(r"await geoReady;\s*if \(geoOwn\) .*?else if \(privateMode\).*?else \{\s*const r = await fetch\('https://nominatim", find, re.S)
     assert src.count("nominatim.openstreetmap.org") == 2

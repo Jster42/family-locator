@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.12.7
+- **Private mode.** An administrator can turn it on in the map’s Settings to stop public road and address lookups. It is off until enabled; your own address server still works.
+- Optional hosted relay and browser-sharing permissions are unchanged. The household browser skips precise public address, road-matching and drive-home lookups regardless of this setting.
+- Map imagery and enabled sharing still disclose the viewed map area or authorized locations respectively. See [Private mode](docs/private-mode.md).
+- Ported from upstream Clan Radar PR #113; upstream v0.8.15 self-hosted routing and import are separate.
+
 ## 0.12.6
 - Ported member-removal privacy fixes from upstream (#107): retained history reserves member IDs, removed members lose permissions and cached state, and incomplete Find My enrollment is cleaned up. Hosted sharing selections are revoked for the removed member without changing other settings; late history responses from a replaced member are rejected.
 - The optional sidebar no longer blocks setup on Home Assistant 2025.1, and it leaves an existing panel alone.

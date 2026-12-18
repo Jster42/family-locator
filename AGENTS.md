@@ -92,6 +92,8 @@ of the buttons as they appear in the card.
 
 ## Handoff log
 
+- 2026-12-18: Ported upstream #113 Private Mode on branch private-mode-v0.12.7, preserving household selections and member-removal guards. Backend routing and frontend public lookups respect the setting; browser views always skip precise public lookups. Hosted relay response carries private_mode; older adapters may omit it and the card fails closed. Upstream Valhalla/Photon/import not included. Review tests before merge.
+
 - 2026-12-18: Added hosted privacy opt-in and corrected README canonical links and SECURITY.md on the v0.12.6 PR. Do not claim hosted logging or storage behavior without checking the hosted server.
 
 - 2026-12-18: Ported upstream member-removal safeguards (#107) to PR #2, including hosted allowlist cleanup, late history response checks, serialized point writes during removal and regression tests. Existing relay and all-member opt-in behavior remain. Review tests before merge. Upstream Private Mode (#113) is separate and not included.
