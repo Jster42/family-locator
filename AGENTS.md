@@ -104,6 +104,15 @@ of the buttons as they appear in the card.
 When you stop, add a short entry at the top of this list. Say what you did, which branch or pull request it's
 on, what's unfinished, and anything the next agent must know.
 
+- 2026-12-18 (for Jster42): 0.8.16 on branch road-fallback-warnings: admins are told when the family's own road or
+  address server isn't answering: `fl.note_down` / `note_up` push to every HA administrator's companion app (kids skipped,
+  tag `fl_down_<what>`, once per outage plus a back-up push) and log; the card's `_downNotes` banner and Troubleshooting
+  entries are admin-only. Still no public fallback. `valhalla.drive` now raises `ValhallaDown` (no road there stays `None`);
+  `geocoder.GeocoderDown` (unreachable or non-200) gives websocket code `geocoder_down`. `family_locator/members` sends
+  `down`. #110, #111 and #112 still need new version numbers.
+  Later the same day: one failed request no longer counts as down (it flapped on a live install). `note_down` starts
+  `_check_down`, which asks `/status` every `DOWN_PROBE_SECONDS`; only after `DOWN_CONFIRM_SECONDS` without an answer is
+  it in `_down` and pushed. The card no longer marks a server down itself; it trusts `members.down`.
 - 2026-12-18 (Claude): 0.8.15 on branch local-roads, built on Jster42's #106 (its commits are included): own Valhalla, Photon
   and OwnTracks Recorder import. Left out of his version on purpose: the fallback to public OSRM and the fixed Massachusetts
   area. With `valhalla_urls` set nothing may reach ROUTERS or SNAP_URL. #110, #111 and #112 need new version numbers.

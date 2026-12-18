@@ -23,6 +23,8 @@ GEOCODER_BACKEND_NOMINATIM = "nominatim"
 GEOCODER_BACKEND_PHOTON = "photon"
 DEFAULT_GEOCODER_BACKEND = GEOCODER_BACKEND_NOMINATIM
 CONF_VALHALLA_URLS = "valhalla_urls"  # your own road server (#100). Set = the public ones are never asked
+DOWN_CONFIRM_SECONDS = 120  # a road / address server has to stay unreachable this long before admins hear about it
+DOWN_PROBE_SECONDS = 30  # how often its /status is checked once a request to it failed
 CONF_RECORDER_URL = "owntracks_recorder_url"  # where import_owntracks reads older locations
 CONF_PRIVATE_MODE = "private_mode"  # no road or address lookups at public services
 CONF_PUBLIC_URL = "public_url"

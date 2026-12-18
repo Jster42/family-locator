@@ -11,6 +11,10 @@ the public lookups, turn on [Private mode](private-mode.md).
 
 - **Nothing falls back to the public road services.** Once your server is set, they're never asked. If your server is off or
   has no map of the area, trips are drawn as the phone recorded them and there's no drive time home.
+- **Admins are told when it's off.** Once it hasn't answered its `/status` for about two minutes, Home Assistant
+  administrators get a push, **Your road server isn't answering**, and
+  a yellow note at the top of the map and in **⋮ → Troubleshooting** until it's back. Another push says when it's
+  answering again.
 - **Private mode works with it.** You keep trip lines and the drive home.
 - **It only knows the map you give it.** A trip to another state needs that state's map too.
 - Your phones never talk to it. Home Assistant does, so it works away from home too.

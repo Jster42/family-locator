@@ -61,6 +61,7 @@ def ws_members(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
         "private_mode": fl.private_mode,
         "own_roads": bool(fl.valhalla_urls),
         "own_geocoder": bool(fl.geocoder_url),  # the address itself stays here: it can hold a key
+        "down": fl.down_now(),  # own servers that aren't answering right now: the card warns
         "my_phones": fl.notify_services_for(connection.user.id if connection.user else None),
     })
 
@@ -112,8 +113,13 @@ async def ws_geocode(hass: HomeAssistant, connection, msg: dict[str, Any]) -> No
             result: Any = await geocoder.search(hass, base, msg["q"], hass.config.country, fl.geocoder_backend)
         else:
             result = await geocoder.reverse(hass, base, msg["lat"], msg["lon"], fl.geocoder_backend)
+    except geocoder.GeocoderDown as err:
+        fl.note_down("geocoder")
+        return connection.send_error(msg["id"], "geocoder_down", str(err))
     except geocoder.GeocoderError as err:
+        fl.note_up("geocoder")
         return connection.send_error(msg["id"], "geocoder", str(err))
+    fl.note_up("geocoder")
     connection.send_result(msg["id"], {"result": result})
 
 
@@ -136,7 +142,9 @@ async def ws_roads_match(hass: HomeAssistant, connection, msg: dict[str, Any]) -
     try:
         got = await valhalla.match(hass, urls, [(a, b) for a, b in msg["points"]], msg["foot"])
     except valhalla.ValhallaDown:
+        fl.note_down("roads")
         return connection.send_error(msg["id"], "roads", "The road server couldn't be reached")
+    fl.note_up("roads")
     connection.send_result(msg["id"], got)
 
 
@@ -153,7 +161,13 @@ async def ws_roads_home(hass: HomeAssistant, connection, msg: dict[str, Any]) ->
     if not fl.valhalla_urls or home is None or home.attributes.get("latitude") is None:
         return connection.send_error(msg["id"], "not_set", "No road server or home is set")
     end = (home.attributes["latitude"], home.attributes["longitude"])
-    connection.send_result(msg["id"], await valhalla.drive(hass, fl.valhalla_urls, (msg["lat"], msg["lon"]), end))
+    try:
+        got = await valhalla.drive(hass, fl.valhalla_urls, (msg["lat"], msg["lon"]), end)
+    except valhalla.ValhallaDown:
+        fl.note_down("roads")
+        return connection.send_error(msg["id"], "roads", "The road server couldn't be reached")
+    fl.note_up("roads")
+    connection.send_result(msg["id"], got)
 
 
 TRACK_PAGE = 20000  # points per page of family_locator/track
