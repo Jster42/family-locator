@@ -375,7 +375,7 @@ See the **[troubleshooting and setup guide](docs/troubleshooting.md)**. The most
 
 ## Map services used
 
-The map library (MapLibre) ships with the integration. The map uses free public services: Esri and OpenFreeMap map tiles, OpenStreetMap Nominatim for street names, and OSRM for road matching and drive times. They receive coordinates but no names. Please use them fairly. Details are in [SECURITY.md](SECURITY.md). You can also [use your own Photon or Nominatim address lookup server](docs/address-server.md), [Valhalla road server](docs/valhalla.md), and [import history from OwnTracks Recorder](docs/import-owntracks.md). Turn on [Private mode](docs/private-mode.md) in the map settings to stop public road and address lookups for the whole family.
+The map library (MapLibre) ships with the integration. The map uses free public services: Esri and OpenFreeMap map tiles, OpenStreetMap Nominatim for street names, and OSRM for road matching and drive times. They receive coordinates but no names. Please use them fairly. Details are in [SECURITY.md](SECURITY.md). You can also [use your own Photon or Nominatim address lookup server](docs/address-server.md), [Valhalla road server](docs/valhalla.md), and [import history from OwnTracks Recorder](docs/import-owntracks.md). Admins are notified if their own road or address server stays unavailable. [Individual homes and Travel mode](docs/own-home.md) let each person select a permanent or temporary saved place as Home. Turn on [Private mode](docs/private-mode.md) in the map settings to stop public road and address lookups for the whole family.
 
 ## Credits
 

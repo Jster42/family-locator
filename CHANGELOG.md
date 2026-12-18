@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.12.10
+- **Server outage notices.** Administrators get a phone notification and map warning when their own Valhalla or Photon/Nominatim server remains unreachable, and a recovery notification when it answers again. No public fallback.
+- **Everyone can have their own Home.** Pick a saved place as home; drive-home estimates and status use that place. Existing Home Assistant Home/Away automations are unchanged.
+- **Travel mode.** Temporarily make a saved place Home for up to 14 days; the usual Home returns automatically. Kids cannot change their own Home or travel settings.
+- Existing hosted relay, read-only browser access and speed-coloured routes are preserved. Home and travel settings are available in the Home Assistant card, not the hosted browser portal. Based on upstream PRs #115 and #117.
+
 ## 0.12.9
 - **Your own road server.** Use Valhalla to match trip lines to roads and estimate the drive home, even in Private mode. No fallback to public routing if configured.
 - **Photon support.** Choose Photon or Nominatim for your own street address server.

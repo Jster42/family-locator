@@ -13,7 +13,8 @@ from homeassistant.helpers.dispatcher import async_dispatcher_send
 
 from . import access, geocoder, valhalla
 from .const import (
-    CONF_PRIVATE_MODE, CONF_SPEEDING_MPH, DOMAIN, INVITE_HOURS, SIGNAL_MEMBER_UPDATED, SOURCE_FINDMY, SOURCE_OWNTRACKS, WATCH_DEFAULT_MINUTES,
+    CONF_PRIVATE_MODE, CONF_SPEEDING_MPH, DOMAIN, INVITE_HOURS, SIGNAL_MEMBER_UPDATED, SOURCE_FINDMY, SOURCE_OWNTRACKS,
+    TRAVEL_MAX_HOURS, WATCH_DEFAULT_MINUTES,
 )
 
 
@@ -27,6 +28,7 @@ def async_register_websocket(hass: HomeAssistant) -> None:
         ws_members, ws_track, ws_driving, ws_add, ws_update, ws_remove, ws_invite, ws_revoke, ws_watch,
         ws_access_list, ws_access_set, ws_hidden_set, ws_things_set, ws_sources, ws_set_source, ws_set_app_backup, ws_findmy_link, ws_findmy_stop,
         ws_settings_set, ws_places_set, ws_geocode, ws_roads_match, ws_roads_home,
+        ws_home_set, ws_travel_set, ws_travel_end,
     ):
         websocket_api.async_register_command(hass, cmd)
 
@@ -49,11 +51,13 @@ def ws_members(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
     if msg.get("page") and user and user.is_admin:
         # Where the card is, so a tapped notification (crash alert, Find My, OwnTracks stopped) opens it.
         hass.async_create_task(fl.async_set_card_page(msg["page"]))
+    perms = access.perms_for(fl, user)
+    see = perms["see"]
     connection.send_result(msg["id"], {
         "members": [fl.member_info(mid) for mid in fl.members if access.can_see(fl, user, mid)],
         "now": int(time.time()),
         "admin": bool(user and user.is_admin),
-        "me": access.perms_for(fl, user),
+        "me": perms,
         "hidden": sorted(fl.data.get("hidden", [])),
         "things": fl.data.get("things", []),
         "places": fl.data.get("places", {}),
@@ -61,6 +65,8 @@ def ws_members(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
         "private_mode": fl.private_mode,
         "own_roads": bool(fl.valhalla_urls),
         "own_geocoder": bool(fl.geocoder_url),  # the address itself stays here: it can hold a key
+        "down": fl.down_now() if user and user.is_admin else [],
+        "person_homes": {p: fl.home_info(p) for p in fl.data.get("person_homes", {}) if (st := fl.hass.states.get(p)) and user and (user.is_admin or user.id == st.attributes.get("user_id") or see == "all" or p in see)},
         "my_phones": fl.notify_services_for(connection.user.id if connection.user else None),
     })
 
@@ -112,8 +118,13 @@ async def ws_geocode(hass: HomeAssistant, connection, msg: dict[str, Any]) -> No
             result: Any = await geocoder.search(hass, base, msg["q"], hass.config.country, fl.geocoder_backend)
         else:
             result = await geocoder.reverse(hass, base, msg["lat"], msg["lon"], fl.geocoder_backend)
+    except geocoder.GeocoderDown as err:
+        fl.note_down("geocoder")
+        return connection.send_error(msg["id"], "geocoder_down", str(err))
     except geocoder.GeocoderError as err:
+        fl.note_up("geocoder")
         return connection.send_error(msg["id"], "geocoder", str(err))
+    fl.note_up("geocoder")
     connection.send_result(msg["id"], {"result": result})
 
 
@@ -136,24 +147,34 @@ async def ws_roads_match(hass: HomeAssistant, connection, msg: dict[str, Any]) -
     try:
         got = await valhalla.match(hass, urls, [(a, b) for a, b in msg["points"]], msg["foot"])
     except valhalla.ValhallaDown:
+        fl.note_down("roads")
         return connection.send_error(msg["id"], "roads", "The road server couldn't be reached")
+    fl.note_up("roads")
     connection.send_result(msg["id"], got)
 
 
 @websocket_api.websocket_command({
     vol.Required("type"): "family_locator/roads/home", vol.Required("lat"): _LAT, vol.Required("lon"): _LON,
+    vol.Optional("zone"): str,  # their own Home (#116), else zone.home
 })
 @websocket_api.async_response
 async def ws_roads_home(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
     """The drive home from a spot, for someone located by another tracker. Own road server only."""
     fl = _fl(hass)
-    home = hass.states.get("zone.home")
+    zone = msg.get("zone") or "zone.home"
+    home = hass.states.get(zone) if zone.startswith("zone.") else None
     if fl is None:
         return _not_ready(connection, msg)
     if not fl.valhalla_urls or home is None or home.attributes.get("latitude") is None:
         return connection.send_error(msg["id"], "not_set", "No road server or home is set")
     end = (home.attributes["latitude"], home.attributes["longitude"])
-    connection.send_result(msg["id"], await valhalla.drive(hass, fl.valhalla_urls, (msg["lat"], msg["lon"]), end))
+    try:
+        got = await valhalla.drive(hass, fl.valhalla_urls, (msg["lat"], msg["lon"]), end)
+    except valhalla.ValhallaDown:
+        fl.note_down("roads")
+        return connection.send_error(msg["id"], "roads", "The road server couldn't be reached")
+    fl.note_up("roads")
+    connection.send_result(msg["id"], got)
 
 
 TRACK_PAGE = 20000  # points per page of family_locator/track
@@ -518,3 +539,62 @@ async def ws_places_set(hass: HomeAssistant, connection, msg: dict[str, Any]) ->
     fl.data["places"] = places
     await fl.async_save()
     connection.send_result(msg["id"], {"places": places})
+
+
+# ---------- each person's own Home, and travel mode (#116) ----------
+def _may_change_home(fl, user, who: str) -> bool:
+    """Admins for anyone; everyone else only for themselves, and kids not at all."""
+    if user is None:
+        return False
+    if user.is_admin:
+        return True
+    if who in fl.members:
+        own = access.is_own(fl, user, who)
+    else:
+        st = fl.hass.states.get(who)
+        own = bool(st and st.attributes.get("user_id") == user.id)
+    return own and not fl.is_kid(who)
+
+
+async def _home_change(hass: HomeAssistant, connection, msg: dict[str, Any], change) -> None:
+    fl = _fl(hass)
+    if fl is None:
+        return _not_ready(connection, msg)
+    if not fl.can_have_home(msg["member"]):
+        return connection.send_error(msg["id"], "not_found", "Unknown member")
+    if not _may_change_home(fl, connection.user, msg["member"]):
+        return _not_allowed(connection, msg)
+    try:
+        await change(fl)
+    except ValueError as err:
+        return connection.send_error(msg["id"], "invalid", str(err))
+    connection.send_result(msg["id"], fl.home_info(msg["member"]))
+
+
+@websocket_api.websocket_command({
+    vol.Required("type"): "family_locator/home/set",
+    vol.Required("member"): str,  # a member, or the person entity of someone Clan Radar doesn't track
+    vol.Required("zone"): vol.Any(None, str),  # None: back to the family's Home (zone.home)
+})
+@websocket_api.async_response
+async def ws_home_set(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
+    await _home_change(hass, connection, msg, lambda fl: fl.async_set_home(msg["member"], msg["zone"]))
+
+
+@websocket_api.websocket_command({
+    vol.Required("type"): "family_locator/travel/set",
+    vol.Required("member"): str,
+    vol.Required("zone"): str,
+    vol.Exclusive("hours", "end"): vol.All(vol.Coerce(int), vol.Range(1, TRAVEL_MAX_HOURS)),
+    vol.Exclusive("until", "end"): vol.Coerce(int),  # unix time
+})
+@websocket_api.async_response
+async def ws_travel_set(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
+    until = msg.get("until") or time.time() + msg.get("hours", 72) * 3600
+    await _home_change(hass, connection, msg, lambda fl: fl.async_set_travel(msg["member"], msg["zone"], until))
+
+
+@websocket_api.websocket_command({vol.Required("type"): "family_locator/travel/end", vol.Required("member"): str})
+@websocket_api.async_response
+async def ws_travel_end(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
+    await _home_change(hass, connection, msg, lambda fl: fl.async_end_travel(msg["member"]))

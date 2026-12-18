@@ -305,7 +305,7 @@ class FindMyService:
         if len(pts) >= 2 and pts[-1]["tst"] - pts[-2]["tst"] < 15 * 60 and _meters(pts[-1], pts[-2]) > 150:
             return MOVING_EVERY, True
         last = self.fl.last.get(mid)
-        home = self.hass.states.get("zone.home")
+        home = self.hass.states.get(self.fl.home_of(mid))
         if last and home and home.attributes.get("latitude") is not None:
             d = _meters(last, {"lat": home.attributes["latitude"], "lon": home.attributes["longitude"]})
             if d <= float(home.attributes.get("radius", 100)) + 100:
