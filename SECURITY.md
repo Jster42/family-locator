@@ -60,8 +60,8 @@ phone, limit it under **Phones → Permissions for wall displays and other login
 
 **What this can't do:** Home Assistant shows every login the current state of every device tracker, and it keeps a
 short location history of its own (10 days by default) that any login can open on its Map and History pages. Home
-Assistant has no way to hide one person's entities from another non-admin login. So these permissions block Family
-Locator's 90-day trip history and live tracking, and tidy up what the map shows, but someone who goes looking in
+Assistant has no way to hide one person's entities from another non-admin login. So these permissions block Clan
+Radar's 90-day trip history and live tracking, and tidy up what the map shows, but someone who goes looking in
 Home Assistant's own pages can still find where a person is right now. Only give Home Assistant logins to people
 you trust with that.
 
