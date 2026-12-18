@@ -1,8 +1,8 @@
-// ClanRadar card v2.21.6  https://github.com/Tasumin/family-locator
+// ClanRadar card v2.21.7  https://github.com/Tasumin/family-locator
 // custom:people-map-card -> live family map (Map / Satellite / 3D), trips, alerts, saved places, phones
 (() => {
   const ML_VER = '4.7.1';
-  const CARD_VER = '2.21.6';
+  const CARD_VER = '2.21.7';
   const WEB_PORTAL = ['/relay/account','/account'].includes(location.pathname);
   const ASSET_ROOT = WEB_PORTAL ? location.pathname + '/assets' : '/family_locator_static';
   // Served by the integration itself (no CDN): works without internet access to unpkg and can't be swapped out.
@@ -20,8 +20,9 @@
   const GUIDE_URL = 'https://github.com/Tasumin/family-locator/blob/main/docs/troubleshooting.md';
   const ISSUES_URL = 'https://github.com/Tasumin/family-locator/issues';
   const RELEASES_URL = 'https://github.com/Tasumin/family-locator/releases';
-  const NEW_VERSION = '0.12.8';
+  const NEW_VERSION = '0.12.9';
   const NEW_IN = [
+    "Use your own Photon address server and Valhalla road server, and import older locations from OwnTracks Recorder.",
     "Trips can show recorded speeds in colour; tap a route to see the speed and time.",
     "Hosted OwnTracks phone reports now require encryption.",
     "Private mode: stop public road and address lookups in Settings.",
@@ -72,6 +73,7 @@
     ['Still "not allowed" after turning it on', 'Newer OwnTracks for iPhone (26.2.3 and later) turns Allow external configuration off again after an update. Check it is still on, also turn on Remote configuration if you see it, then open the setup link again.'],
   ];
   const FIXED = [
+    ["0.12.9", ["Private mode keeps your configured local road server working."]],
     ['0.12.8', ['Hosted setup no longer sends saved-place coordinates in readable configuration.']],
     ['0.12.7', ['Private mode blocks public road and address lookups; browser sharing permissions are unchanged.']],
     ['0.12.6', ['Saved place addresses and Find My setup links could disappear on restart.', 'Driving reports missed some drives recorded by the Home Assistant app.', 'Find My session recovery could require another sign-in.']],
@@ -669,7 +671,7 @@
     const p = snapQ.then(async () => {
       const wait = lastSnapReq + 1100 - Date.now();
       if (wait > 0) await new Promise((r) => setTimeout(r, wait));
-      if (privateMode) throw new Error('private mode'); // turned on while this one was waiting
+      if (WEB_PORTAL || privateMode || ownRoads) throw new Error('public road lookup disabled'); // policy changed while waiting
       lastSnapReq = Date.now();
       return fn();
     });
@@ -693,7 +695,9 @@
   const OFFROAD_M = 30;
   async function snapTrip(t) {
     if (WEB_PORTAL) return null; // no third-party precise trip uploads or persistent route cache
-    const key = snapKey(t);
+    await geoReady;
+    if (privateMode && !ownRoads) return null;
+    const key = snapKey(t) + (ownRoads ? ".local" : ".public");
     const mem = snapMem.get(key);
     if (mem && mem.coords) return mem;
     if (mem && mem.fail && Date.now() - mem.fail < 5 * 60e3) return null;
@@ -705,8 +709,17 @@
     const pts = [];
     for (const p of t.pts) { const q = pts[pts.length - 1]; if (!q || mi(q, p) > 0.01) pts.push(p); }
     if (pts.length < 2) return null;
-    await geoReady;
-    if (privateMode) return null; // the trip is drawn as recorded
+    if (ownRoads) {
+      try {
+        const got = await geoWS({ type: 'family_locator/roads/match', points: pts.map(p => [p.lat, p.lon]), foot: !!(t.maxMph && t.maxMph < 12) });
+        if (!ownRoads || !got || !got.coordinates) return null;
+        const val = { coords: got.coordinates, miles: got.miles, offroadMiles: got.offroad_miles };
+        snapMem.set(key, val);
+        if (!t.live) snapSave(key, val);
+        return val;
+      } catch (e) { snapMem.set(key, { fail: Date.now() }); return null; }
+    }
+    if (privateMode) return null;
     const coords = [];
     const add = (c) => { const q = coords[coords.length - 1]; if (!q || q[0] !== c[0] || q[1] !== c[1]) coords.push(c); };
     let meters = 0, matched = false, offroad = 0;
@@ -760,6 +773,11 @@
   async function driveHome(lat, lon, hLat, hLon) {
     if (WEB_PORTAL) throw new Error('browser road lookup disabled');
     await geoReady;
+    if (ownRoads) {
+      const got = await geoWS({ type: 'family_locator/roads/home', lat, lon });
+      if (!ownRoads || !got) throw new Error('no route');
+      return { mi: got.miles, min: got.minutes };
+    }
     if (privateMode) throw new Error('private mode');
     const url = SNAP_URL.car.replace('/match/', '/route/') + lon.toFixed(5) + ',' + lat.toFixed(5) + ';' + hLon.toFixed(5) + ',' + hLat.toFixed(5) + '?overview=false';
     const res = await snapQueued(() => fetch(url).then((r) => r.json()));
@@ -770,9 +788,9 @@
   /* ---------- address + business names: the public OpenStreetMap lookup, or the family's own server ---------- */
   // null until Clan Radar says what may be used: nothing public is asked before that, so a family in private mode or
   // with its own address server never has a coordinate sent to a public one.
-  let geoOwn = null, privateMode = null, geoWS = null, geoKnown;
+  let geoOwn = null, ownRoads = null, privateMode = null, geoWS = null, geoKnown;
   const geoReady = new Promise((r) => { geoKnown = r; });
-  const setGeo = (own, priv, callWS) => { geoOwn = !!own; privateMode = priv !== false; geoWS = callWS; geoKnown(); };
+  const setGeo = (own, roads, priv, callWS) => { geoOwn = !!own; ownRoads = roads === true; privateMode = priv !== false || typeof roads !== "boolean"; geoWS = callWS; geoKnown(); };
   const GEO_URL = 'https://nominatim.openstreetmap.org/reverse?format=jsonv2&addressdetails=1&zoom=18';
   let geoQ = Promise.resolve();
   let lastGeoReq = 0;
@@ -1675,8 +1693,7 @@
       <div class="bg"><div class="box" role="dialog" aria-modal="true" aria-labelledby="t">
         <h2 id="t">🔒 ${tr('Turn on private mode?')}</h2>
         <div>${tr("Clan Radar will stop sending your family's locations to the public services that draw trips along roads and look up addresses. This is for the whole family:")}</div>
-        <ul><li>${tr('Trips are drawn as the phone recorded them, so corners can look cut off.')}</li>
-        <li>${tr("Drive time and miles home by road aren't shown.")}</li>
+        <ul>${ownRoads ? `<li>${tr("Trip lines and the drive home keep working, because you use your own road server.")}</li>` : `<li>${tr('Trips are drawn as the phone recorded them, so corners can look cut off.')}</li><li>${tr("Drive time and miles home by road aren't shown.")}</li>`}
         <li>${own ? tr('Street names keep working, because you use your own address server.') : tr("Street names aren't looked up, and you can't search for an address. Saved places still show their names.")}</li></ul>
         <div>${tr('Map pictures still come from public map companies, which can see the area you look at. Notifications still go through Apple or Google.')}</div>
         <div style="margin-top:8px">${tr('You can turn it off again here any time.')}</div>
@@ -1705,7 +1722,7 @@
       this._privMsg = null;
       try {
         privateMode = (await this._hass.callWS({ type: 'family_locator/settings/set', private_mode: on })).private_mode !== false;
-        if (privateMode) this._drive = {};
+        if (privateMode && !ownRoads) this._drive = {};
         else { snapMem.clear(); for (const k of [...geoMem.keys()]) if (k.endsWith('f')) geoMem.delete(k); } // look up what was skipped
       } catch (e) {
         privateMode = true; // unknown outcome: fail closed until the next confirmed policy
@@ -1717,7 +1734,7 @@
       this._userRender = true;
       this._sig = '';
       this._update();
-      if (!privateMode && this._person) this._refresh(true);
+      if ((!privateMode || ownRoads) && this._person) this._refresh(true);
     }
 
     // The family's speeding speed, in this login's units.
@@ -2225,8 +2242,8 @@
       const revision = this._flRevision || 0;
       // Admins: tell ClanRadar which page the card is on, so tapped notifications open it.
       const page = h.user && h.user.is_admin ? (location.pathname || '').split('?')[0] : '';
-      h.callWS(page.length > 1 ? { type: 'family_locator/members', page } : { type: 'family_locator/members' }).then((r) => { if (revision !== (this._flRevision || 0)) return; setGeo(r.own_geocoder, r.private_mode, (m) => this._hass.callWS(m)); if (privateMode) this._drive = {}; this._fl = r.members || []; setFlHeld(this._fl); this._flOk = true; this._me = r.me || null; this._hidden = r.hidden || []; this._things = r.things || []; this._settings = r.settings || this._settings || null; this._ownPhones = r.my_phones || []; this._places = r.places || {}; this._flOwners(); })
-        .catch(() => { this._flOk = false; privateMode = true; })
+      h.callWS(page.length > 1 ? { type: 'family_locator/members', page } : { type: 'family_locator/members' }).then((r) => { if (revision !== (this._flRevision || 0)) return; setGeo(r.own_geocoder, r.own_roads, r.private_mode, (m) => this._hass.callWS(m)); if (privateMode && !ownRoads) this._drive = {}; this._fl = r.members || []; setFlHeld(this._fl); this._flOk = true; this._me = r.me || null; this._hidden = r.hidden || []; this._things = r.things || []; this._settings = r.settings || this._settings || null; this._ownPhones = r.my_phones || []; this._places = r.places || {}; this._flOwners(); })
+        .catch(() => { this._flOk = false; privateMode = true; ownRoads = false; })
         .finally(() => { this._flBusy = false; this._meReady = true; this._flAt = revision === (this._flRevision || 0) ? Date.now() : 0; this._sig = ''; this._update(); });
     }
 
@@ -2371,7 +2388,7 @@
     }
 
     _ensureDrive(pid) {
-      if (WEB_PORTAL || privateMode || this._lite()) return;
+      if (WEB_PORTAL || (privateMode && !ownRoads) || this._lite()) return;
       const h = this._hass, s = h.states[pid], a = s.attributes, home = h.states['zone.home'];
       if (!home || home.attributes.latitude == null || a.latitude == null || s.state === 'home') return;
       const ft = h.states[this._trk(pid)];

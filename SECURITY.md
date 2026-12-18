@@ -36,7 +36,7 @@ This page explains exactly where location data goes, who could see it, and what 
 - Removing a member immediately excludes them from new hosted requests and clears their explicit sharing selection. A new member with the same name must be selected again unless all current and future members were explicitly enabled. Retained history reserves the former member ID and is not assigned to a replacement. Previously downloaded data cannot be recalled.
 - The hosted service can read the authorized browser response (including name, coordinates, timestamps, battery, speed and permitted trip/driving data). HTTPS/WSS protects it during transport, but it is not end-to-end encrypted against the service. Coordinates are fetched on demand from Home Assistant; this repository cannot independently verify hosted-service logs, caching, retention, backups or deletion. Keep the household account and Home Assistant backups private.
 - The browser card avoids public precise route matching, drive-home lookup and address lookup regardless of the Private mode setting; map providers still receive the viewed map area.
-- **Private mode** (off by default) is an administrator-controlled setting that disables public road and address lookups in Home Assistant. It does not disable configured private geocoders, optional hosted connectivity or consented browser sharing. See [Private mode](docs/private-mode.md). Open cards refresh policy periodically; already sent requests and cached results cannot be recalled.
+- **Private mode** (off by default) is an administrator-controlled setting that disables public road and address lookups in Home Assistant. It does not disable configured private geocoders or Valhalla routing, optional hosted connectivity or consented browser sharing. See [Private mode](docs/private-mode.md). Open cards refresh policy periodically; already sent requests and cached results cannot be recalled.
 
 ## Who can see a family member's location
 
@@ -94,7 +94,7 @@ the coordinates they are asked about:
 | Trip lines that follow the roads, and the drive time home | OSRM (project-osrm.org, routing.openstreetmap.de) | The trip's points / the start and home coordinates |
 | "Are you OK?" and alert notifications | The Home Assistant app's push service (Google Firebase on Android, Apple on iPhone) | The notification text |
 
-You can use your own Nominatim server for street addresses, with no fallback to the public one: see
+You can use your own Nominatim or Photon server for street addresses, with no fallback to the public one: see
 [docs/address-server.md](docs/address-server.md). Using your own OSRM is on the wish list for a future version.
 
 The map library itself (MapLibre GL, BSD-3 licence) ships inside the integration and is served by your own Home
@@ -148,3 +148,5 @@ Home Assistant keeps Apple's session in `.storage/family_locator_findmy/<person>
 Home Assistant files could misuse it while it's valid. Each setup link allows 5 wrong passwords or codes, then stops
 working. **Stop Find My** deletes the session. Find My locations are not end-to-end encrypted by Family Locator.
 
+
+Configured [Valhalla](docs/valhalla.md) routing never falls back to public road services. [OwnTracks Recorder](docs/import-owntracks.md) imports are administrator-only and intended for local-network servers.

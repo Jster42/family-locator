@@ -135,7 +135,7 @@ class C { _showForm() {} """ + search + """ }
 const pts = [{ t: 1e6, lat: 41, lon: -82 }, { t: 2e6, lat: 41.1, lon: -82.1 }];
 const c = new C(); c._form = { q: 'Maple Street' }; c._hass = { config: { country: 'US' } };
 const set = SET;
-if (set[0] !== null) setGeo(set[0], set[1], async () => { ws++; return { result: [] }; });
+if (set[0] !== null) setGeo(set[0], false, set[1], async () => { ws++; return { result: [] }; });
 const all = [snapTrip({ t0: 1e6, t1: 2e6, pts, to: pts[1], maxMph: 40 }), driveHome(41.1, -82.1, 41, -82), reverseGeo(41, -82), c._placeSearch()];
 Promise.race([Promise.allSettled(all), new Promise((r) => setTimeout(r, 6000))]).then(() => {
   console.log(JSON.stringify({ asked: [...new Set(asked)].sort(), ws })); process.exit(0);
@@ -149,4 +149,4 @@ def test_no_other_public_lookups():
     """A new public service in the card or the server must be added to private mode, the guide and this list."""
     assert CARD.count("nominatim.openstreetmap.org") == 2
     assert CARD.count("router.project-osrm.org") == 1 and CARD.count("routing.openstreetmap.de") == 1
-    assert CARD.count("setGeo(r.own_geocoder, r.private_mode,") == 1
+    assert CARD.count("setGeo(r.own_geocoder, r.own_roads, r.private_mode,") == 1

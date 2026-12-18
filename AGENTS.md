@@ -92,6 +92,8 @@ of the buttons as they appear in the card.
 
 ## Handoff log
 
+- 2026-12-18: v0.12.9 branch local-services-v0.12.9 ports upstream PR #114 (Photon, Valhalla, Recorder import). Preserves Tasumin Tracking settings menu, browser restrictions, speed-coloured routes and member removal locking. Import responses retain admin authorization on HA 2025.1. No public road fallback with Valhalla configured. Actual local servers and live browser not tested; Chromium executable is missing. Review CI before merging.
+
 - 2026-12-18: v0.12.8 branch hosted-encryption-speed-v0.12.8 ports PR #96 (Xento) and enforces encrypted hosted phone requests at the HA connector, omitting saved places from hosted setup and delivering them encrypted. Browser APIs unchanged. Hosted edge itself is not changed; do not claim it never receives malformed plaintext. Posted limits not implemented. Local HA suite: 276 test bodies passed; one teardown thread error. Node route tests passed; live browser unavailable because Chromium binary is missing.
 
 - 2026-12-18: Ported upstream #113 Private Mode on branch private-mode-v0.12.7, preserving household selections and member-removal guards. Backend routing and frontend public lookups respect the setting; browser views always skip precise public lookups. Hosted relay response carries private_mode; older adapters may omit it and the card fails closed. Upstream Valhalla/Photon/import not included. Review tests before merge.

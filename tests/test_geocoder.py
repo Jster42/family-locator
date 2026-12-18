@@ -12,8 +12,20 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.setup import async_setup_component
 
-from custom_components.family_locator.const import CONF_GEOCODER_URL, DOMAIN
-from custom_components.family_locator.geocoder import GeocoderError, clean_geocoder_url, reverse, search
+from custom_components.family_locator.const import (
+    CONF_GEOCODER_BACKEND,
+    CONF_GEOCODER_URL,
+    DOMAIN,
+    GEOCODER_BACKEND_PHOTON,
+)
+from custom_components.family_locator.geocoder import (
+    GeocoderError,
+    _photon_feature_to_nominatim,
+    clean_geocoder_backend,
+    clean_geocoder_url,
+    reverse,
+    search,
+)
 
 CARD = Path(__file__).parents[1] / "custom_components/family_locator/frontend/family-locator.js"
 ADDRESS = {"address": {"house_number": "12", "road": "Maple Street", "city": "Exampleville"}}
@@ -26,6 +38,7 @@ ADDRESS = {"address": {"house_number": "12", "road": "Maple Street", "city": "Ex
     ("https://geo.example.com/nominatim/search", "https://geo.example.com/nominatim"),
     ("https://geo.example.com/v1/reverse?key=abc", "https://geo.example.com/v1?key=abc"),
     ("http://[fd00::1]:8080/reverse", "http://[fd00::1]:8080"),
+    ("http://192.168.1.10:2322/api", "http://192.168.1.10:2322"),
     ("ftp://geo.example.com", None),
     ("http://", None),
     ("http://geo:99999999", None),
@@ -33,6 +46,42 @@ ADDRESS = {"address": {"house_number": "12", "road": "Maple Street", "city": "Ex
 ])
 def test_address_is_tidied(typed, kept):
     assert clean_geocoder_url(typed) == kept
+
+
+@pytest.mark.parametrize(("typed", "kept"), [
+    ("photon", "photon"),
+    ("PHOTON", "photon"),
+    ("nominatim", "nominatim"),
+    ("", "nominatim"),
+    ("nope", "nominatim"),
+])
+def test_backend_is_tidied(typed, kept):
+    assert clean_geocoder_backend(typed) == kept
+
+
+def test_photon_feature_maps_like_nominatim():
+    feat = {
+        "type": "Feature",
+        "geometry": {"type": "Point", "coordinates": [-82.65432, 41.12345]},
+        "properties": {
+            "name": "Maple Diner",
+            "street": "Maple Street",
+            "housenumber": "12",
+            "city": "Exampleville",
+            "state": "OH",
+            "postcode": "44000",
+            "country": "United States",
+            "countrycode": "US",
+            "osm_key": "amenity",
+            "osm_value": "restaurant",
+        },
+    }
+    j = _photon_feature_to_nominatim(feat)
+    assert j["lat"] == 41.12345 and j["lon"] == -82.65432
+    assert j["address"]["house_number"] == "12" and j["address"]["road"] == "Maple Street"
+    assert j["address"]["city"] == "Exampleville" and j["address"]["country_code"] == "us"
+    assert j["name"] == "Maple Diner" and j["category"] == "amenity"
+    assert "Maple Street" in j["display_name"]
 
 
 @pytest.fixture
@@ -54,11 +103,40 @@ async def server(aiohttp_server, socket_enabled):
     async def _text(request):
         return web.Response(text="not json")
 
+    async def _photon_reverse(request):
+        asked.append(request)
+        return web.json_response({
+            "type": "FeatureCollection",
+            "features": [{
+                "type": "Feature",
+                "geometry": {"type": "Point", "coordinates": [-82.1, 41.1]},
+                "properties": {
+                    "street": "Maple Street",
+                    "housenumber": "12",
+                    "city": "Exampleville",
+                    "countrycode": "US",
+                },
+            }],
+        })
+
+    async def _photon_api(request):
+        asked.append(request)
+        return web.json_response({
+            "type": "FeatureCollection",
+            "features": [{
+                "type": "Feature",
+                "geometry": {"type": "Point", "coordinates": [-82.1, 41.1]},
+                "properties": {"name": "Maple Street", "city": "Exampleville"},
+            }] * 9,
+        })
+
     app = web.Application()
     app.router.add_get("/reverse", _reverse)
     app.router.add_get("/search", _search)
     app.router.add_get("/moved/reverse", _moved)
     app.router.add_get("/text/reverse", _text)
+    app.router.add_get("/photon/reverse", _photon_reverse)
+    app.router.add_get("/photon/api", _photon_api)
     s = await aiohttp_server(app)
     s.asked = asked
     return s
@@ -72,6 +150,16 @@ async def test_reverse_and_search(hass: HomeAssistant, server):
     assert len(await search(hass, base, "Maple & 1st", "US")) == 5
     q = server.asked[-1].query
     assert q["q"] == "Maple & 1st" and q["countrycodes"] == "us"
+
+
+async def test_photon_reverse_and_search(hass: HomeAssistant, server):
+    base = str(server.make_url("/photon")).rstrip("/")
+    j = await reverse(hass, base, 41.123456, -82.654321, backend=GEOCODER_BACKEND_PHOTON)
+    assert j["address"]["road"] == "Maple Street" and j["address"]["house_number"] == "12"
+    assert "format" not in server.asked[-1].query
+    found = await search(hass, base, "Maple", backend=GEOCODER_BACKEND_PHOTON)
+    assert len(found) == 5 and found[0]["name"] == "Maple Street"
+    assert server.asked[-1].path.endswith("/api")
 
 
 @pytest.mark.parametrize("path", ["/moved", "/text", "/missing"])
@@ -126,9 +214,25 @@ async def test_options_form(hass):
     r = await hass.config_entries.options.async_configure(r["flow_id"], {"next_step_id": "settings"})
     r = await hass.config_entries.options.async_configure(r["flow_id"], {**base, CONF_GEOCODER_URL: "ftp://nope"})
     assert r["errors"] == {CONF_GEOCODER_URL: "bad_geocoder"}
-    r = await hass.config_entries.options.async_configure(r["flow_id"], {**base, CONF_GEOCODER_URL: "http://geo:8080/reverse"})
+    r = await hass.config_entries.options.async_configure(r["flow_id"], {**base, CONF_GEOCODER_URL: "http://geo:8080/reverse", CONF_GEOCODER_BACKEND: "photon"})
     assert r["type"] == "create_entry" and r["data"][CONF_GEOCODER_URL] == "http://geo:8080"
+    assert r["data"][CONF_GEOCODER_BACKEND] == "photon"
     await hass.async_block_till_done()
+
+
+async def test_the_card_asks_home_assistant_via_photon(hass, hass_ws_client, server):
+    base = str(server.make_url("/photon")).rstrip("/")
+    await _entry(hass, {CONF_GEOCODER_URL: base, CONF_GEOCODER_BACKEND: GEOCODER_BACKEND_PHOTON})
+    ws = await hass_ws_client(hass)
+
+    async def ask(**msg):
+        await ws.send_json_auto_id(msg)
+        return await ws.receive_json()
+
+    r = await ask(type="family_locator/geocode", lat=41.0, lon=-82.0)
+    assert r["result"]["result"]["address"]["road"] == "Maple Street"
+    r = await ask(type="family_locator/geocode", q="Maple")
+    assert len(r["result"]["result"]) == 5
 
 
 def test_the_card_waits_before_using_the_public_service():

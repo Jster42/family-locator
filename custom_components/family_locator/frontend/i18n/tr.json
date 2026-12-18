@@ -25,6 +25,7 @@
  "Clan Radar will stop sending your family's locations to the public services that draw trips along roads and look up addresses. This is for the whole family:": "Clan Radar, ailenin konumlarını yolculukları yollara göre çizen ve adresleri arayan herkese açık hizmetlere göndermeyi bırakır. Bu tüm aile için geçerlidir:",
  "Trips are drawn as the phone recorded them, so corners can look cut off.": "Yolculuklar telefonun kaydettiği gibi çizilir, bu yüzden virajlar kesik görünebilir.",
  "Drive time and miles home by road aren't shown.": "Eve karayoluyla süre ve mesafe gösterilmez.",
+ "Trip lines and the drive home keep working, because you use your own road server.": "Kendi yol sunucunu kullandığın için yolculuk çizgileri ve eve dönüş bilgisi çalışmaya devam eder.",
  "Street names keep working, because you use your own address server.": "Kendi adres sunucunu kullandığın için sokak adları çalışmaya devam eder.",
  "Street names aren't looked up, and you can't search for an address. Saved places still show their names.": "Sokak adları aranmaz ve adres araması yapamazsın. Kayıtlı yerler adlarını göstermeye devam eder.",
  "Map pictures still come from public map companies, which can see the area you look at. Notifications still go through Apple or Google.": "Harita görüntüleri yine baktığın alanı görebilen herkese açık harita hizmetlerinden gelir. Bildirimler yine Apple veya Google üzerinden gider.",
