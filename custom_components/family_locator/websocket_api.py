@@ -11,7 +11,7 @@ from homeassistant.components import websocket_api
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 
-from . import access, geocoder
+from . import access, geocoder, valhalla
 from .const import (
     CONF_PRIVATE_MODE, CONF_SPEEDING_MPH, DOMAIN, INVITE_HOURS, SIGNAL_MEMBER_UPDATED, SOURCE_FINDMY, SOURCE_OWNTRACKS, WATCH_DEFAULT_MINUTES,
 )
@@ -26,7 +26,7 @@ def async_register_websocket(hass: HomeAssistant) -> None:
     for cmd in (
         ws_members, ws_track, ws_driving, ws_add, ws_update, ws_remove, ws_invite, ws_revoke, ws_watch,
         ws_access_list, ws_access_set, ws_hidden_set, ws_things_set, ws_sources, ws_set_source, ws_set_app_backup, ws_findmy_link, ws_findmy_stop,
-        ws_settings_set, ws_places_set, ws_geocode,
+        ws_settings_set, ws_places_set, ws_geocode, ws_roads_match, ws_roads_home,
     ):
         websocket_api.async_register_command(hass, cmd)
 
@@ -59,6 +59,7 @@ def ws_members(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
         "places": fl.data.get("places", {}),
         "settings": {"speeding_mph": round(fl.speeding_mph)},
         "private_mode": fl.private_mode,
+        "own_roads": bool(fl.valhalla_urls),
         "own_geocoder": bool(fl.geocoder_url),  # the address itself stays here: it can hold a key
         "my_phones": fl.notify_services_for(connection.user.id if connection.user else None),
     })
@@ -108,12 +109,51 @@ async def ws_geocode(hass: HomeAssistant, connection, msg: dict[str, Any]) -> No
         return connection.send_error(msg["id"], websocket_api.ERR_INVALID_FORMAT, "Send lat and lon, or q")
     try:
         if "q" in msg:
-            result: Any = await geocoder.search(hass, base, msg["q"], hass.config.country)
+            result: Any = await geocoder.search(hass, base, msg["q"], hass.config.country, fl.geocoder_backend)
         else:
-            result = await geocoder.reverse(hass, base, msg["lat"], msg["lon"])
+            result = await geocoder.reverse(hass, base, msg["lat"], msg["lon"], fl.geocoder_backend)
     except geocoder.GeocoderError as err:
         return connection.send_error(msg["id"], "geocoder", str(err))
     connection.send_result(msg["id"], {"result": result})
+
+
+_LAT, _LON = vol.All(vol.Coerce(float), vol.Range(-90, 90)), vol.All(vol.Coerce(float), vol.Range(-180, 180))
+
+
+@websocket_api.websocket_command({
+    vol.Required("type"): "family_locator/roads/match",
+    vol.Required("points"): vol.All([vol.ExactSequence([_LAT, _LON])], vol.Length(min=2, max=20000)),
+    vol.Optional("foot", default=False): bool,
+})
+@websocket_api.async_response
+async def ws_roads_match(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
+    """Draw a trip along the roads with the family's own road server. Never asks a public one."""
+    fl = _fl(hass)
+    if fl is None:
+        return _not_ready(connection, msg)
+    if not (urls := fl.valhalla_urls):
+        return connection.send_error(msg["id"], "not_set", "No road server is set")
+    try:
+        got = await valhalla.match(hass, urls, [(a, b) for a, b in msg["points"]], msg["foot"])
+    except valhalla.ValhallaDown:
+        return connection.send_error(msg["id"], "roads", "The road server couldn't be reached")
+    connection.send_result(msg["id"], got)
+
+
+@websocket_api.websocket_command({
+    vol.Required("type"): "family_locator/roads/home", vol.Required("lat"): _LAT, vol.Required("lon"): _LON,
+})
+@websocket_api.async_response
+async def ws_roads_home(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
+    """The drive home from a spot, for someone located by another tracker. Own road server only."""
+    fl = _fl(hass)
+    home = hass.states.get("zone.home")
+    if fl is None:
+        return _not_ready(connection, msg)
+    if not fl.valhalla_urls or home is None or home.attributes.get("latitude") is None:
+        return connection.send_error(msg["id"], "not_set", "No road server or home is set")
+    end = (home.attributes["latitude"], home.attributes["longitude"])
+    connection.send_result(msg["id"], await valhalla.drive(hass, fl.valhalla_urls, (msg["lat"], msg["lon"]), end))
 
 
 TRACK_PAGE = 20000  # points per page of family_locator/track

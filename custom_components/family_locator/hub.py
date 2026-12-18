@@ -33,7 +33,7 @@ from homeassistant.helpers.network import NoURLAvailableError, get_url
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util, slugify
 
-from . import access, driving, movement
+from . import access, driving, import_otr, movement, valhalla
 from .access import async_grandfather
 from .const import (
     APP_MOVED_M,
@@ -45,6 +45,9 @@ from .const import (
     CONF_GEOCODER_URL,
     CONF_PRIVATE_MODE,
     CONF_PUBLIC_URL,
+    CONF_GEOCODER_BACKEND,
+    CONF_RECORDER_URL,
+    CONF_VALHALLA_URLS,
     CONF_MOVE_SPEED_MPH,
     CONF_RETENTION_DAYS,
     CONF_SPEEDING_MPH,
@@ -85,6 +88,7 @@ from .const import (
 from .crypto import decrypt_payload, encrypt_payload, new_key
 from .db import PointDB
 from .findmy_service import FindMyService
+from .geocoder import clean_geocoder_backend
 from .i18n import from_accept_language
 from .page import render_page
 from .stay import StayTracker, Zone, replay
@@ -184,6 +188,15 @@ class FamilyLocator:
     def geocoder_url(self) -> str:
         """The family's own address lookup server, or empty for the public one."""
         return str(self.entry.options.get(CONF_GEOCODER_URL) or "")
+
+    @property
+    def geocoder_backend(self) -> str:
+        return clean_geocoder_backend(self.entry.options.get(CONF_GEOCODER_BACKEND))
+
+    @property
+    def valhalla_urls(self) -> tuple[str, ...]:
+        """The family's own road servers. With one set, the public road services are never asked, whatever happens."""
+        return valhalla.split_urls(self.entry.options.get(CONF_VALHALLA_URLS))
 
     @property
     def private_mode(self) -> bool:
@@ -482,8 +495,8 @@ class FamilyLocator:
     @callback
     def _maybe_drive_home(self, mid: str, now: float) -> None:
         """Keep a by-road distance and time home for anyone who isn't home."""
-        if self.private_mode:
-            return  # the road services are public: they would get this position and the home address
+        if self.private_mode and not self.valhalla_urls:
+            return  # the other road services are public: they would get this position and the home address
         p = self.last.get(mid)
         home = self.hass.states.get("zone.home")
         if not p or home is None or mid in self._driving_q:
@@ -505,9 +518,22 @@ class FamilyLocator:
         self.hass.async_create_task(self._drive_home(mid, dict(p), hlat, hlon))
 
     async def _drive_home(self, mid: str, p: dict[str, Any], hlat: float, hlon: float) -> None:
-        session = async_get_clientsession(self.hass)
         who = self.members.get(mid)  # an answer that arrives after they were removed isn't for the next "Sam"
         try:
+            if urls := self.valhalla_urls:
+                got = await valhalla.drive(self.hass, urls, (p["lat"], p["lon"]), (hlat, hlon))
+                if self.members.get(mid) is not who:
+                    return
+                if got:
+                    self.drive[mid] = {
+                        "lat": p["lat"], "lon": p["lon"], "at": time.time(),
+                        "miles": round(got["miles"], 1), "minutes": round(got["minutes"]),
+                    }
+                elif self.drive.pop(mid, None) is None:
+                    return
+                async_dispatcher_send(self.hass, SIGNAL_MEMBER_UPDATED.format(mid))
+                return  # never on to the public services below
+            session = async_get_clientsession(self.hass)
             for base in self.ROUTERS:
                 if self.private_mode:
                     return  # turned on since this lookup was planned
@@ -536,6 +562,20 @@ class FamilyLocator:
         finally:
             if self.members.get(mid) is who:  # the next "Sam" may have a lookup of their own running
                 self._driving_q.discard(mid)
+
+    async def async_import_owntracks(self, mid: str, days: int | None = None, user: str | None = None) -> dict[str, int]:
+        """Copy someone's older locations from the family's OwnTracks Recorder. Running it again adds nothing twice."""
+        base = str(self.entry.options.get(CONF_RECORDER_URL) or "")
+        if not base:
+            raise import_otr.RecorderError("No OwnTracks Recorder is set. Add its address in Clan Radar's options first.")
+        m = self.members[mid]
+        days = min(days or self.retention_days, self.retention_days)  # anything older would be deleted tonight
+        rows = await import_otr.fetch_points(self.hass, base, user or (m.get("person") or mid).split(".", 1)[-1], days)
+        if self.members.get(mid) is not m or mid in self._removing:
+            raise import_otr.RecorderError("They were removed from Clan Radar while this was running.")
+        added = await self.hass.async_add_executor_job(self.db.add_many, mid, rows)
+        self._stats_dirty.add(mid)
+        return {"found": len(rows), "added": added}
 
     async def async_prune(self) -> None:
         removed = await self.hass.async_add_executor_job(self.db.prune, self.retention_days)

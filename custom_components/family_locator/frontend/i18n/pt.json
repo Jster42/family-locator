@@ -25,6 +25,7 @@
  "Clan Radar will stop sending your family's locations to the public services that draw trips along roads and look up addresses. This is for the whole family:": "O Clan Radar vai parar de enviar as localizações da sua família aos serviços públicos que desenham as viagens pelas ruas e buscam endereços. Vale para toda a família:",
  "Trips are drawn as the phone recorded them, so corners can look cut off.": "As viagens são desenhadas como o celular as registrou, então as curvas podem parecer cortadas.",
  "Drive time and miles home by road aren't shown.": "O tempo e a distância até em casa pelas ruas não aparecem.",
+ "Trip lines and the drive home keep working, because you use your own road server.": "As linhas das viagens e o trajeto para casa continuam funcionando, porque você usa seu próprio servidor de ruas.",
  "Street names keep working, because you use your own address server.": "Os nomes das ruas continuam funcionando, porque você usa seu próprio servidor de endereços.",
  "Street names aren't looked up, and you can't search for an address. Saved places still show their names.": "Os nomes das ruas não são buscados e você não pode procurar um endereço. Os lugares salvos ainda mostram seus nomes.",
  "Map pictures still come from public map companies, which can see the area you look at. Notifications still go through Apple or Google.": "As imagens do mapa ainda vêm de empresas públicas de mapas, que podem ver a área que você olha. As notificações ainda passam pela Apple ou pelo Google.",

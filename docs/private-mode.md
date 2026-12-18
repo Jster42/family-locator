@@ -21,6 +21,7 @@ another phone or tablet can take a moment to follow. Refresh it to be sure.
 
 - **Trips** are drawn exactly as the phone recorded them, so corners can look cut off.
 - **Drive time and miles home by road** aren't shown.
+- If you have [your own road server](valhalla.md), both keep working: private mode works with it.
 - **Street names** aren't looked up. Your saved places still show their names. To keep street names, use
   [your own address lookup server](address-server.md): private mode works with it.
 - **Typing an address** to add a place is off, unless you have your own address server. Move the map to the spot instead.

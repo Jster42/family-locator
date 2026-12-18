@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.8.15
+- **Use your own road server.** If you run [Valhalla](docs/valhalla.md) at home, it can draw trips along the roads and
+  work out the drive home. Once it's set, the public road services are never asked, even if yours is off. It works with
+  **Private mode**, and anywhere in the world your server has a map for.
+- **Photon works for street names.** Your [own address server](docs/address-server.md) can now be Photon as well as
+  Nominatim.
+- **Bring in older history.** If you used an OwnTracks Recorder, you can [copy its locations](docs/import-owntracks.md)
+  into Clan Radar.
+- All of it is optional and off until you set it up. Thanks to @Jster42 for the idea and the first version (#106).
+
 ## 0.8.14
 - **New: Private mode.** Your family's locations are never sent to the public road and address services. Trips are drawn
   as the phone recorded them, and there's no drive time home or looked-up street names. It's off until an

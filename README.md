@@ -366,7 +366,7 @@ See the **[troubleshooting and setup guide](docs/troubleshooting.md)**. The most
 
 ## Map services used
 
-The map library (MapLibre) ships with the integration. The map uses free public services: Esri and OpenFreeMap map tiles, OpenStreetMap Nominatim for street names, and OSRM for road matching and drive times. They receive coordinates but no names. Please use them fairly. Details are in [SECURITY.md](SECURITY.md). You can turn these lookups off with [Private mode](docs/private-mode.md), or [use your own address lookup server](docs/address-server.md).
+The map library (MapLibre) ships with the integration. The map uses free public services: Esri and OpenFreeMap map tiles, OpenStreetMap Nominatim for street names, and OSRM for road matching and drive times. They receive coordinates but no names. Please use them fairly. Details are in [SECURITY.md](SECURITY.md). You can turn these lookups off with [Private mode](docs/private-mode.md), or use your own [address server](docs/address-server.md) and [road server](docs/valhalla.md).
 
 ## Credits
 

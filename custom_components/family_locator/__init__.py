@@ -11,8 +11,8 @@ from homeassistant.components.frontend import add_extra_js_url
 from homeassistant.components.http import StaticPathConfig
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
-from homeassistant.core import HomeAssistant, ServiceCall
-from homeassistant.exceptions import ServiceValidationError
+from homeassistant.core import HomeAssistant, ServiceCall, SupportsResponse
+from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.service import async_register_admin_service
@@ -20,6 +20,7 @@ from homeassistant.helpers.service import async_register_admin_service
 from . import i18n
 from .const import DOMAIN, NAME, OLD_NAME, WATCH_DEFAULT_MINUTES
 from .hub import FamilyLocator
+from .import_otr import RecorderError
 from .websocket_api import async_register_websocket
 
 PLATFORMS = [Platform.BINARY_SENSOR, Platform.DEVICE_TRACKER, Platform.SENSOR]
@@ -28,7 +29,7 @@ CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 # The map card ships inside the integration and loads on every dashboard by itself:
 # no manual dashboard resource needed. Bump CARD_VERSION when the card changes so browsers reload it.
 CARD_URL = "/family_locator_static/family-locator.js"
-CARD_VERSION = "2.25.0"
+CARD_VERSION = "2.26.0"
 # The map library (MapLibre GL 4.7.1, BSD-3 licence) ships with the integration instead of coming from a CDN.
 # The card asks for it with its version in the URL, so browsers may cache these files for a long time.
 FRONTEND = Path(__file__).parent / "frontend"
@@ -72,7 +73,21 @@ async def async_setup(hass: HomeAssistant, config: dict) -> bool:
             raise ServiceValidationError("The crash check isn't running.")
         fl.safety.test(mid)
 
+    async def _import(call: ServiceCall) -> dict[str, int]:
+        fl, mid = _member(call)
+        try:
+            return await fl.async_import_owntracks(mid, call.data.get("days"), call.data.get("user"))
+        except RecorderError as err:
+            raise HomeAssistantError(str(err)) from err
+
     # Admin-only when a person calls them (automations and scripts still can).
+    async_register_admin_service(
+        hass, DOMAIN, "import_owntracks", _import, supports_response=SupportsResponse.OPTIONAL,
+        schema=vol.Schema({
+            vol.Required("member"): cv.string, vol.Optional("user"): vol.All(cv.string, vol.Length(min=1, max=100)),
+            vol.Optional("days"): vol.All(vol.Coerce(int), vol.Range(1, 3650)),
+        }),
+    )
     async_register_admin_service(
         hass, DOMAIN, "test_crash_alert", _test_crash, schema=vol.Schema({vol.Required("member"): cv.string})
     )

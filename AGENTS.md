@@ -47,11 +47,13 @@ on the family's own Home Assistant.
   - `stay.py`: where someone is staying and since when, from their saved points (pure Python). The arrival time always
     comes from here, never from when a status changed.
   - `driving.py`: drives, speeding, hard braking, rapid acceleration (pure Python).
+  - `valhalla.py`: trip lines and the drive home from the family's own road server. **Never add a public fallback.**
+  - `import_otr.py`: copies older locations from the family's OwnTracks Recorder (action `import_owntracks`).
   - `safety.py`: crash detection.
   - `findmy.py`: Apple sign-in through the pyicloud library, session renewal, kept password.
   - `findmy_service.py`: the Find My setup link and polling.
   - `page.py`: the setup pages people open from their links.
-  - `geocoder.py`: address lookups through the family's own server, when one is set.
+  - `geocoder.py`: address lookups through the family's own server (Nominatim or Photon backend), when one is set.
   - `crypto.py`: OwnTracks end-to-end encryption.
   - `i18n.py`: server-side translations.
   - `frontend/family-locator.js`: the whole map card, in one file. MapLibre is bundled next to it. At the top are
@@ -102,6 +104,9 @@ of the buttons as they appear in the card.
 When you stop, add a short entry at the top of this list. Say what you did, which branch or pull request it's
 on, what's unfinished, and anything the next agent must know.
 
+- 2026-12-18 (Claude): 0.8.15 on branch local-roads, built on Jster42's #106 (its commits are included): own Valhalla, Photon
+  and OwnTracks Recorder import. Left out of his version on purpose: the fallback to public OSRM and the fixed Massachusetts
+  area. With `valhalla_urls` set nothing may reach ROUTERS or SNAP_URL. #110, #111 and #112 need new version numbers.
 - 2026-12-18 (Claude): 0.8.14 on branch private-mode: Private mode (option `private_mode`, off by default, changed
   only in the card's Settings, which explains it first; saving Configure keeps it). The card's `geoReady`
   now also guards `snapTrip` and `driveHome`, so nothing public is asked before Clan Radar answers. Any new public lookup must
