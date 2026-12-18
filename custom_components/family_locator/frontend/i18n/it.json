@@ -18,6 +18,7 @@
  "Add {name}": "Aggiungi {name}",
  "Add {name} with {source}?": "Aggiungere {name} con {source}?",
  "Adding…": "Aggiunta in corso…",
+ "Address search is off in private mode. Move the map to the spot and use the middle of the map instead.": "La ricerca degli indirizzi è disattivata in modalità privata. Sposta la mappa sul punto e usa il centro della mappa.",
  "Address search isn't available right now. Move the map to the spot and use the middle of the map instead.": "La ricerca degli indirizzi non è disponibile al momento. Sposta la mappa sul punto e usa il centro della mappa.",
  "Alert me when they…": "Avvisami quando…",
  "Allow <b>notifications</b> (Android needs this to keep tracking in the background).": "Consenti le <b>notifiche</b> (Android ne ha bisogno per continuare a localizzare in background).",

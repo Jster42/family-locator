@@ -13,6 +13,7 @@ from homeassistant.helpers.network import NoURLAvailableError, get_url
 from .const import (
     CONF_CRASH_CHECK,
     CONF_GEOCODER_URL,
+    CONF_PRIVATE_MODE,
     CONF_PUBLIC_URL,
     CONF_MOVE_SPEED_MPH,
     CONF_RETENTION_DAYS,
@@ -141,6 +142,7 @@ class FamilyLocatorOptions(OptionsFlow):
                 vol.Required(CONF_SPEEDING_MPH, default=o.get(CONF_SPEEDING_MPH, DEFAULT_SPEEDING_MPH)):
                     vol.All(vol.Coerce(int), vol.Range(min=30, max=120)),
                 vol.Optional(CONF_PUBLIC_URL, description={"suggested_value": o.get(CONF_PUBLIC_URL, self.config_entry.data.get(CONF_PUBLIC_URL, ""))}): str,
+                vol.Required(CONF_PRIVATE_MODE, default=(user_input or o).get(CONF_PRIVATE_MODE, False)): bool,
                 vol.Optional(CONF_GEOCODER_URL, description={"suggested_value": (user_input or o).get(CONF_GEOCODER_URL, "")}): str,
             }),
             errors=errors,

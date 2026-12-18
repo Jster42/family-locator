@@ -18,6 +18,7 @@
  "Add {name}": "{name} toevoegen",
  "Add {name} with {source}?": "{name} toevoegen met {source}?",
  "Adding…": "Toevoegen…",
+ "Address search is off in private mode. Move the map to the spot and use the middle of the map instead.": "Adressen zoeken staat uit in de privémodus. Verschuif de kaart naar de plek en gebruik in plaats daarvan het midden van de kaart.",
  "Address search isn't available right now. Move the map to the spot and use the middle of the map instead.": "Adres zoeken lukt nu even niet. Verschuif de kaart naar de plek en gebruik in plaats daarvan het midden van de kaart.",
  "Alert me when they…": "Stuur me een melding als diegene…",
  "Allow <b>notifications</b> (Android needs this to keep tracking in the background).": "Sta <b>meldingen</b> toe (Android heeft dit nodig om op de achtergrond te blijven volgen).",

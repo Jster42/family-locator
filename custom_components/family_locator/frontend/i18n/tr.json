@@ -18,6 +18,7 @@
  "Add {name}": "{name} ekle",
  "Add {name} with {source}?": "{name}, {source} ile eklensin mi?",
  "Adding…": "Ekleniyor…",
+ "Address search is off in private mode. Move the map to the spot and use the middle of the map instead.": "Adres arama özel modda kapalı. Haritayı o noktaya kaydır ve haritanın ortasını kullan.",
  "Address search isn't available right now. Move the map to the spot and use the middle of the map instead.": "Adres arama şu anda kullanılamıyor. Haritayı o noktaya kaydır ve haritanın ortasını kullan.",
  "Alert me when they…": "Şu durumda bana bildir:",
  "Allow <b>notifications</b> (Android needs this to keep tracking in the background).": "<b>Bildirimlere</b> izin ver (Android'in arka planda takibe devam etmesi için gerekli).",

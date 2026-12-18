@@ -18,6 +18,7 @@
  "Add {name}": "Přidat {name}",
  "Add {name} with {source}?": "Přidat {name} přes {source}?",
  "Adding…": "Přidávání…",
+ "Address search is off in private mode. Move the map to the spot and use the middle of the map instead.": "Vyhledávání adres je v soukromém režimu vypnuté. Posuň mapu na dané místo a použij střed mapy.",
  "Address search isn't available right now. Move the map to the spot and use the middle of the map instead.": "Hledání adres teď není dostupné. Posuň mapu na dané místo a použij střed mapy.",
  "Alert me when they…": "Upozorni mě, když tato osoba…",
  "Allow <b>notifications</b> (Android needs this to keep tracking in the background).": "Povol <b>oznámení</b> (Android je potřebuje, aby mohl sledovat polohu na pozadí).",

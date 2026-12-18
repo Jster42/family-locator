@@ -18,6 +18,7 @@
  "Add {name}": "Tilføj {name}",
  "Add {name} with {source}?": "Tilføj {name} med {source}?",
  "Adding…": "Tilføjer…",
+ "Address search is off in private mode. Move the map to the spot and use the middle of the map instead.": "Adressesøgning er slået fra i privat tilstand. Flyt kortet til stedet, og brug midten af kortet i stedet.",
  "Address search isn't available right now. Move the map to the spot and use the middle of the map instead.": "Adressesøgning er ikke tilgængelig lige nu. Flyt kortet til stedet, og brug midten af kortet i stedet.",
  "Alert me when they…": "Giv mig besked, når personen…",
  "Allow <b>notifications</b> (Android needs this to keep tracking in the background).": "Tillad <b>notifikationer</b> (Android skal bruge det for at blive ved med at spore i baggrunden).",

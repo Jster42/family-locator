@@ -18,6 +18,7 @@
  "Add {name}": "Lisää {name}",
  "Add {name} with {source}?": "Lisätäänkö {name}? Lähde: {source}",
  "Adding…": "Lisätään…",
+ "Address search is off in private mode. Move the map to the spot and use the middle of the map instead.": "Osoitehaku on pois päältä yksityisessä tilassa. Siirrä kartta kohteeseen ja käytä sen sijaan kartan keskipistettä.",
  "Address search isn't available right now. Move the map to the spot and use the middle of the map instead.": "Osoitehaku ei ole juuri nyt käytettävissä. Siirrä kartta kohteeseen ja käytä sen sijaan kartan keskipistettä.",
  "Alert me when they…": "Hälytä minulle, kun he…",
  "Allow <b>notifications</b> (Android needs this to keep tracking in the background).": "Salli <b>ilmoitukset</b> (Android tarvitsee tätä, jotta seuranta jatkuu taustalla).",

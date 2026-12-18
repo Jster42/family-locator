@@ -1,4 +1,4 @@
-// Clan Radar card v2.24.0  https://github.com/hurrell87/clan-radar
+// Clan Radar card v2.25.0  https://github.com/hurrell87/clan-radar
 // custom:people-map-card -> live family map (Map / Satellite / 3D), trips, alerts, saved places, phones
 (() => {
   const ML_VER = '4.7.1';
@@ -18,8 +18,9 @@
   const GUIDE_URL = 'https://github.com/hurrell87/clan-radar/blob/main/docs/troubleshooting.md';
   const ISSUES_URL = 'https://github.com/hurrell87/clan-radar/issues';
   const RELEASES_URL = 'https://github.com/hurrell87/clan-radar/releases';
-  const NEW_VERSION = '0.8.13';
+  const NEW_VERSION = '0.8.14';
   const NEW_IN = [
+    'Private mode: your family\u2019s locations are never sent to the public road and address services. An admin turns it on under Settings \u2192 Devices & services \u2192 Clan Radar \u2192 Configure.',
     'Choose 24h, 3d or 7d on a person\u2019s page, right above their trips. It starts at the last 24 hours each time you open someone.',
     'Family Locator is now called Clan Radar. Only the name changed: your people, history, alerts and setup links stay as they are.',
     'Everyone shows when they arrived and how long they\u2019ve been there, like "Since 8:00 AM \u00b7 3 hr". It stays until they leave.',
@@ -66,6 +67,7 @@
     ['Still "not allowed" after turning it on', 'Newer OwnTracks for iPhone (26.2.3 and later) turns Allow external configuration off again after an update. Check it is still on, also turn on Remote configuration if you see it, then open the setup link again.'],
   ];
   const FIXED = [
+    ['0.8.14', ['Someone added with the same name as a removed person could get things left over from them, such as who could see them.']],
     ['0.8.13', ['Opening the map could put a tracker back on a person after you took it off.', 'Marking someone as a kid also took away their Administrator setting in Home Assistant. Now it tells you instead.', 'Editing or removing a saved place could change a different place with the same name.']],
     ['0.8.12', ['The name at the top of the map was cut off on phones.']],
     ['0.8.10', ['The address you gave a saved place was forgotten when Home Assistant restarted.', 'Following someone at a saved place showed the looked-up address instead of the one you gave it.', 'Drives could be missing from the driving report for someone on the Home Assistant app.']],
@@ -560,7 +562,7 @@
     return trips.reverse();
   }
 
-  /* ---------- road snapping (public OSRM servers for now; swap for a self-hosted one later) ---------- */
+  /* ---------- road snapping (public OSRM servers; never used in private mode) ---------- */
   const SNAP_URL = {
     car: 'https://router.project-osrm.org/match/v1/driving/',
     foot: 'https://routing.openstreetmap.de/routed-foot/match/v1/driving/',
@@ -606,6 +608,8 @@
     const pts = [];
     for (const p of t.pts) { const q = pts[pts.length - 1]; if (!q || mi(q, p) > 0.01) pts.push(p); }
     if (pts.length < 2) return null;
+    await geoReady;
+    if (privateMode) return null; // the trip is drawn as recorded
     const coords = [];
     const add = (c) => { const q = coords[coords.length - 1]; if (!q || q[0] !== c[0] || q[1] !== c[1]) coords.push(c); };
     let meters = 0, matched = false, offroad = 0;
@@ -657,6 +661,8 @@
   }
 
   async function driveHome(lat, lon, hLat, hLon) {
+    await geoReady;
+    if (privateMode) throw new Error('private mode');
     const url = SNAP_URL.car.replace('/match/', '/route/') + lon.toFixed(5) + ',' + lat.toFixed(5) + ';' + hLon.toFixed(5) + ',' + hLat.toFixed(5) + '?overview=false';
     const res = await snapQueued(() => fetch(url).then((r) => r.json()));
     if (res.code !== 'Ok' || !res.routes || !res.routes.length) throw new Error('no route');
@@ -664,11 +670,11 @@
   }
 
   /* ---------- address + business names: the public OpenStreetMap lookup, or the family's own server ---------- */
-  // null until Clan Radar says which one to use: nothing is asked before that, so a family with its own server
-  // never has a coordinate sent to the public one.
-  let geoOwn = null, geoWS = null, geoKnown;
+  // null until Clan Radar says what may be used: nothing public is asked before that, so a family in private mode or
+  // with its own address server never has a coordinate sent to a public one.
+  let geoOwn = null, privateMode = null, geoWS = null, geoKnown;
   const geoReady = new Promise((r) => { geoKnown = r; });
-  const setGeo = (own, callWS) => { geoOwn = !!own; geoWS = callWS; geoKnown(); };
+  const setGeo = (own, priv, callWS) => { geoOwn = !!own; privateMode = !!priv; geoWS = callWS; geoKnown(); };
   const GEO_URL = 'https://nominatim.openstreetmap.org/reverse?format=jsonv2&addressdetails=1&zoom=18';
   let geoQ = Promise.resolve();
   let lastGeoReq = 0;
@@ -700,6 +706,7 @@
     if (failAt && Date.now() - failAt < 5 * 60e3) return Promise.resolve(null);
     const run = Promise.all([geoQ, geoReady]).then(async () => {
       if (geoOwn) return (await geoWS({ type: 'family_locator/geocode', lat: +lat, lon: +lon })).result;
+      if (privateMode) throw new Error('private mode'); // not kept as "no address", so it works again when turned off
       const wait = lastGeoReq + 1200 - Date.now();
       if (wait > 0) await new Promise((r) => setTimeout(r, wait));
       lastGeoReq = Date.now();
@@ -1967,7 +1974,7 @@
       this._flBusy = true;
       // Admins: tell Clan Radar which page the card is on, so tapped notifications open it.
       const page = h.user && h.user.is_admin ? (location.pathname || '').split('?')[0] : '';
-      h.callWS(page.length > 1 ? { type: 'family_locator/members', page } : { type: 'family_locator/members' }).then((r) => { setGeo(r.own_geocoder, (m) => this._hass.callWS(m)); this._fl = r.members || []; setFlHeld(this._fl); this._flOk = true; this._me = r.me || null; this._hidden = r.hidden || []; this._things = r.things || []; this._settings = r.settings || this._settings || null; this._ownPhones = r.my_phones || []; this._places = r.places || {}; this._flOwners(); })
+      h.callWS(page.length > 1 ? { type: 'family_locator/members', page } : { type: 'family_locator/members' }).then((r) => { setGeo(r.own_geocoder, r.private_mode, (m) => this._hass.callWS(m)); this._fl = r.members || []; setFlHeld(this._fl); this._flOk = true; this._me = r.me || null; this._hidden = r.hidden || []; this._things = r.things || []; this._settings = r.settings || this._settings || null; this._ownPhones = r.my_phones || []; this._places = r.places || {}; this._flOwners(); })
         .catch(() => { this._flOk = false; })
         .finally(() => { this._flBusy = false; this._meReady = true; this._flAt = Date.now(); this._sig = ''; this._update(); });
     }
@@ -2805,7 +2812,12 @@
       try {
         await geoReady;
         if (geoOwn) f.results = (await geoWS({ type: 'family_locator/geocode', q: f.q.trim().slice(0, 200) })).result;
-        else {
+        else if (privateMode) {
+          f.searching = false;
+          f.err = tr('Address search is off in private mode. Move the map to the spot and use the middle of the map instead.');
+          if (this._form === f) this._showForm();
+          return;
+        } else {
         const r = await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5' + (/^[a-z]{2}$/i.test(this._hass.config.country || '') ? '&countrycodes=' + this._hass.config.country.toLowerCase() : '') + '&q=' + encodeURIComponent(f.q.trim()));
         f.results = r.ok ? await r.json() : [];
         }

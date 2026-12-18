@@ -55,6 +55,7 @@ def ws_members(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
         "things": fl.data.get("things", []),
         "places": fl.data.get("places", {}),
         "settings": {"speeding_mph": round(fl.speeding_mph)},
+        "private_mode": fl.private_mode,
         "own_geocoder": bool(fl.geocoder_url),  # the address itself stays here: it can hold a key
         "my_phones": fl.notify_services_for(connection.user.id if connection.user else None),
     })
