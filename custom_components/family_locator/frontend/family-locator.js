@@ -1,4 +1,4 @@
-// Clan Radar card v2.28.0  https://github.com/hurrell87/clan-radar
+// Clan Radar card v2.28.1  https://github.com/hurrell87/clan-radar
 // custom:people-map-card -> live family map (Map / Satellite / 3D), trips, alerts, saved places, phones
 (() => {
   const ML_VER = '4.7.1';
@@ -681,10 +681,10 @@
     return val;
   }
 
-  async function driveHome(lat, lon, hLat, hLon) {
+  async function driveHome(lat, lon, hLat, hLon, zone) {
     await geoReady;
     if (ownRoads) {
-      const r = await geoWS({ type: 'family_locator/roads/home', lat: +lat, lon: +lon });
+      const r = await geoWS({ type: 'family_locator/roads/home', lat: +lat, lon: +lon, ...(zone && zone !== 'zone.home' ? { zone } : {}) });
       noteUp('roads');
       if (!r) throw new Error('no route');
       return { mi: r.miles, min: r.minutes };
@@ -2107,7 +2107,7 @@
       this._flBusy = true;
       // Admins: tell Clan Radar which page the card is on, so tapped notifications open it.
       const page = h.user && h.user.is_admin ? (location.pathname || '').split('?')[0] : '';
-      h.callWS(page.length > 1 ? { type: 'family_locator/members', page } : { type: 'family_locator/members' }).then((r) => { setGeo(r.own_geocoder, r.own_roads, r.private_mode, (m) => this._hass.callWS(m)); setDown(r.down); this._fl = r.members || []; setFlHeld(this._fl); this._flOk = true; this._me = r.me || null; this._hidden = r.hidden || []; this._things = r.things || []; this._settings = r.settings || this._settings || null; this._ownPhones = r.my_phones || []; this._places = r.places || {}; this._flOwners(); })
+      h.callWS(page.length > 1 ? { type: 'family_locator/members', page } : { type: 'family_locator/members' }).then((r) => { setGeo(r.own_geocoder, r.own_roads, r.private_mode, (m) => this._hass.callWS(m)); setDown(r.down); this._personHomes = r.person_homes || {}; this._fl = r.members || []; setFlHeld(this._fl); this._flOk = true; this._me = r.me || null; this._hidden = r.hidden || []; this._things = r.things || []; this._settings = r.settings || this._settings || null; this._ownPhones = r.my_phones || []; this._places = r.places || {}; this._flOwners(); })
         .catch(() => { this._flOk = false; })
         .finally(() => { this._flBusy = false; this._meReady = true; this._flAt = Date.now(); this._sig = ''; this._update(); });
     }
@@ -2254,17 +2254,18 @@
 
     _ensureDrive(pid) {
       if (this._lite()) return;
-      const h = this._hass, s = h.states[pid], a = s.attributes, home = h.states['zone.home'];
-      if (!home || home.attributes.latitude == null || a.latitude == null || s.state === 'home') return;
+      const h = this._hass, s = h.states[pid], a = s.attributes, zone = this._homeOf(pid), home = h.states[zone];
+      if (!home || home.attributes.latitude == null || a.latitude == null || this._statusOf(pid).atHome) return;
       const ft = h.states[this._trk(pid)];
       if (ft && ft.attributes.member_id) return; // Clan Radar works this out on the server
       this._drive = this._drive || {};
-      const key = (+a.latitude).toFixed(3) + ',' + (+a.longitude).toFixed(3);
+      const key = zone + ':' + (+a.latitude).toFixed(3) + ',' + (+a.longitude).toFixed(3);
       const cur = this._drive[pid];
-      if (cur && (cur.loading || (cur.key === key && cur.ok) || Date.now() - cur.at < 120000)) return;
-      const rec = { key, loading: true, at: Date.now(), mi: cur ? cur.mi : null, min: cur ? cur.min : null };
+      const same = cur && cur.zone === zone;  // a new Home starts over
+      if (same && (cur.loading || (cur.key === key && cur.ok) || Date.now() - cur.at < 120000)) return;
+      const rec = { key, zone, loading: true, at: Date.now(), mi: same ? cur.mi : null, min: same ? cur.min : null };
       this._drive[pid] = rec;
-      driveHome(+a.latitude, +a.longitude, +home.attributes.latitude, +home.attributes.longitude)
+      driveHome(+a.latitude, +a.longitude, +home.attributes.latitude, +home.attributes.longitude, zone)
         .then((r) => { rec.mi = r.mi; rec.min = r.min; rec.ok = true; })
         .catch(() => {})
         .finally(() => { rec.loading = false; rec.at = Date.now(); this._sig = ''; this._update(); });
@@ -3673,17 +3674,21 @@
     }
 
     // The place that counts as Home for someone (their own, or travel mode's), from their Clan Radar tracker.
+    // People Clan Radar doesn't track (say, with the Home Assistant app) have theirs kept under their person.
     _homeOf(id) {
       const t = this._trk(id), st = t && this._hass.states[t];
-      const z = st && st.attributes.home_zone;
+      const ph = (this._personHomes || {})[id];
+      const tv = this._travelOf(id);
+      const z = st && st.attributes.member_id ? st.attributes.home_zone : tv ? tv.zone : ph && ph.home;
       return z && this._hass.states[z] ? z : 'zone.home';
     }
 
     _travelOf(id) {
       const t = this._trk(id), st = t && this._hass.states[t], a = st && st.attributes;
-      if (!a || !a.travel_zone || !this._hass.states[a.travel_zone]) return null;
-      const until = new Date(a.travel_until).getTime();
-      return until > Date.now() ? { zone: a.travel_zone, until } : null;
+      let zone, until;
+      if (a && a.member_id) { zone = a.travel_zone; until = zone && new Date(a.travel_until).getTime(); }
+      else { const tv = ((this._personHomes || {})[id] || {}).travel; zone = tv && tv.zone; until = tv && tv.until * 1000; }
+      return zone && this._hass.states[zone] && until > Date.now() ? { zone, until } : null;
     }
 
     _placeHere(id) {
@@ -4004,8 +4009,10 @@
 
     // Their own Home and travel mode (#116), on their page. They change it themselves (kids can't); admins for anyone.
     _homeBoxHtml(pid) {
-      const mid = this._flMemberOf(pid);
-      const m = mid && (this._fl || []).find((x) => x.id === mid);
+      if (!this._flOk || !pid.startsWith('person.')) return '';
+      const fm = this._flMemberOf(pid);
+      const mid = fm || pid;  // Clan Radar keeps it on their member, or under their person
+      const m = fm ? (this._fl || []).find((x) => x.id === fm) : (this._personHomes || {})[pid] || {};
       if (!m) return '';
       const edit = this._realAdmin() || (this._isOwn(pid) && !this._isKidPerson(pid) && !m.kid);
       const picked = m.home || 'zone.home', travel = this._travelOf(pid), first = this._first(pid);

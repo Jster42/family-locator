@@ -12,7 +12,8 @@ place as Home for a while with travel mode.
 
 To go back to the family's Home, pick **Home** again.
 
-Kids can't change their own Home. An admin taps the kid on the map and picks it for them. Admins can set anyone's.
+Kids can't change their own Home. An admin taps the kid on the map and picks it for them. Admins can set anyone's,
+including people located with the Home Assistant app or another tracker instead of a Clan Radar setup link.
 
 ## What it changes
 

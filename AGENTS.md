@@ -110,7 +110,8 @@ on, what's unfinished, and anything the next agent must know.
   status sensor. The tracker's state is left alone on purpose (HA's "anyone home" stays about zone.home); the card reads
   `home_zone` / `travel_zone` / `travel_until` tracker attributes in `_statusOf`. Websocket `home/set`, `travel/set`,
   `travel/end`: admins for anyone, others only themselves and never kids (`fl.is_kid`: member flag or the person's Kid
-  label). Not done: alerts on "their own Home" (would mean rewriting automations on every change), translations.
+  label). People Clan Radar doesn't track (HA app only) keep theirs in `data["person_homes"][person_id]`; the same
+  websocket takes the person id as `member`, `members` sends `person_homes`, and `roads/home` takes `zone`. Not done: alerts on "their own Home" (would mean rewriting automations on every change), translations.
 - 2026-12-18 (for Jster42): 0.8.16 on branch road-fallback-warnings: admins are told when the family's own road or
   address server isn't answering: `fl.note_down` / `note_up` push to every HA administrator's companion app (kids skipped,
   tag `fl_down_<what>`, once per outage plus a back-up push) and log; the card's `_downNotes` banner and Troubleshooting

@@ -63,7 +63,8 @@ def ws_members(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
         "private_mode": fl.private_mode,
         "own_roads": bool(fl.valhalla_urls),
         "own_geocoder": bool(fl.geocoder_url),  # the address itself stays here: it can hold a key
-        "down": fl.down_now(),  # own servers that aren't answering right now: the card warns
+        "down": fl.down_now(),
+        "person_homes": {p: fl.home_info(p) for p in fl.data.get("person_homes", {}) if fl.hass.states.get(p)},  # own servers that aren't answering right now: the card warns
         "my_phones": fl.notify_services_for(connection.user.id if connection.user else None),
     })
 
@@ -152,12 +153,14 @@ async def ws_roads_match(hass: HomeAssistant, connection, msg: dict[str, Any]) -
 
 @websocket_api.websocket_command({
     vol.Required("type"): "family_locator/roads/home", vol.Required("lat"): _LAT, vol.Required("lon"): _LON,
+    vol.Optional("zone"): str,  # their own Home (#116), else zone.home
 })
 @websocket_api.async_response
 async def ws_roads_home(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
     """The drive home from a spot, for someone located by another tracker. Own road server only."""
     fl = _fl(hass)
-    home = hass.states.get("zone.home")
+    zone = msg.get("zone") or "zone.home"
+    home = hass.states.get(zone) if zone.startswith("zone.") else None
     if fl is None:
         return _not_ready(connection, msg)
     if not fl.valhalla_urls or home is None or home.attributes.get("latitude") is None:
@@ -537,18 +540,25 @@ async def ws_places_set(hass: HomeAssistant, connection, msg: dict[str, Any]) ->
 
 
 # ---------- each person's own Home, and travel mode (#116) ----------
-def _may_change_home(fl, user, mid: str) -> bool:
+def _may_change_home(fl, user, who: str) -> bool:
     """Admins for anyone; everyone else only for themselves, and kids not at all."""
     if user is None:
         return False
-    return user.is_admin or (access.is_own(fl, user, mid) and not fl.is_kid(mid))
+    if user.is_admin:
+        return True
+    if who in fl.members:
+        own = access.is_own(fl, user, who)
+    else:
+        st = fl.hass.states.get(who)
+        own = bool(st and st.attributes.get("user_id") == user.id)
+    return own and not fl.is_kid(who)
 
 
 async def _home_change(hass: HomeAssistant, connection, msg: dict[str, Any], change) -> None:
     fl = _fl(hass)
     if fl is None:
         return _not_ready(connection, msg)
-    if msg["member"] not in fl.members:
+    if not fl.can_have_home(msg["member"]):
         return connection.send_error(msg["id"], "not_found", "Unknown member")
     if not _may_change_home(fl, connection.user, msg["member"]):
         return _not_allowed(connection, msg)
@@ -556,13 +566,12 @@ async def _home_change(hass: HomeAssistant, connection, msg: dict[str, Any], cha
         await change(fl)
     except ValueError as err:
         return connection.send_error(msg["id"], "invalid", str(err))
-    info = fl.member_info(msg["member"])
-    connection.send_result(msg["id"], {k: info[k] for k in ("home", "home_zone", "travel")})
+    connection.send_result(msg["id"], fl.home_info(msg["member"]))
 
 
 @websocket_api.websocket_command({
     vol.Required("type"): "family_locator/home/set",
-    vol.Required("member"): str,
+    vol.Required("member"): str,  # a member, or the person entity of someone Clan Radar doesn't track
     vol.Required("zone"): vol.Any(None, str),  # None: back to the family's Home (zone.home)
 })
 @websocket_api.async_response
