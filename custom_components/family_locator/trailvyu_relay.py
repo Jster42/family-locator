@@ -67,6 +67,8 @@ class RelayClient:
                                     break
                                 continue
                             req = json.loads(msg.data)
+                            if not isinstance(req, dict):
+                                continue  # a non-object frame must not crash the whole connection (#122)
                             if req.get("type") == "sync_ack":
                                 self.connected = bool(req.get("ok"))
                                 synchronized = synchronized or self.connected

@@ -1,39 +1,27 @@
-# ClanRadar for Home Assistant
-
-> The canonical project is [hurrell87/Clan-Radar](https://github.com/hurrell87/Clan-Radar), originally Family Locator. This development repository includes proposed hosted-connection and browser features that are not yet available in the canonical release. Upstream credit and the MIT license are retained.
-
-Existing `family_locator` identifiers are retained for in-place upgrades. Older screenshots and videos may show the original branding.
-
-## Quick setup
-
-1. Install the canonical [Clan Radar integration](https://github.com/hurrell87/Clan-Radar) from HACS or Marketplace for the stable version. To test the development features described here, install a build of this development repository instead. Never install both at once (same domain).
-2. Add ClanRadar under Settings → Devices & services.
-3. In the development version, choose **Create a household**, **Connect an existing household**, or **Use my own remote access**. The hosted connection is optional; browser location sharing is off by default for new households. The location database remains in Home Assistant.
-4. Add family members from the map and share their setup links. Apple Find My sign-in requires a directly reachable HTTPS Home Assistant address.
-
-To change connection methods or tracking preferences, open ClanRadar → Configure. Keep Home Assistant backups private; they contain connection secrets.
-
+# Clan Radar for Home Assistant
 
 <p align="center">
-  <a href="https://github.com/hurrell87/Clan-Radar/releases/latest"><img src="https://img.shields.io/github/v/release/hurrell87/Clan-Radar?style=for-the-badge&label=Upstream%20release" alt="Canonical upstream release"></a>
+  <a href="https://github.com/hurrell87/clan-radar/releases/latest"><img src="https://img.shields.io/github/v/release/hurrell87/clan-radar?style=for-the-badge&label=Latest" alt="Latest release"></a>
   <a href="https://www.paypal.me/sjock2006"><img src="https://img.shields.io/badge/Support%20on-PayPal-00457C?style=for-the-badge&logo=paypal&logoColor=white" alt="Support on PayPal"></a>
 </p>
-<p align="center"><sub>ClanRadar is free. If it helps your family, a small tip keeps it going. Thank you! 🙏</sub></p>
+<p align="center"><sub>Clan Radar is free. If it helps your family, a small tip keeps it going. Thank you! 🙏</sub></p>
 
-**A private family locator that runs on your own Home Assistant.** See where everyone is, follow a drive live, look back at trips, get alerts when someone arrives or leaves, and get an "Are you OK?" check after a sudden stop. OwnTracks reports configured for encryption are end-to-end encrypted to Home Assistant. The location database stays there. Optional household web access sends authorized locations and history through the hosted service; use your own remote access if you prefer no ClanRadar account.
+<p align="center"><b>Clan Radar used to be called Family Locator.</b> Same project, new name. If you already use it, just update: nothing to set up again.</p>
+
+**A private family locator that runs on your own Home Assistant.** See where everyone is, follow a drive live, look back at trips, get alerts when someone arrives or leaves, and get an "Are you OK?" check after a sudden stop. Your family's locations are end-to-end encrypted and stored only in your home. There's no Clan Radar company, account or subscription.
 
 Free and open source. Works with **iPhone and Android** through the free [OwnTracks](https://owntracks.org) app.
 
 **Setting up, or something not working?** The **[troubleshooting and setup guide](docs/troubleshooting.md)** covers setup links, phones that stop reporting, jumpy locations, alerts, iPhone Find My, units and language.
 
 <p align="center">
-  <img src="images/hero.jpg" width="49%" alt="ClanRadar overview">
-  <img src="images/security.jpg" width="49%" alt="ClanRadar security">
+  <img src="images/hero.jpg" width="49%" alt="Clan Radar overview">
+  <img src="images/security.jpg" width="49%" alt="Clan Radar security">
 </p>
 
 <p align="center">
-  <a href="images/family-locator-demo.mp4"><img src="images/demo-preview.gif" width="80%" alt="ClanRadar demo video"></a><br>
-  <sub>▶ <a href="images/family-locator-demo.mp4">Watch the 1-minute demo</a> · <a href="images/family-locator-demo-vertical.mp4">vertical version for phones</a></sub>
+  <a href="images/clan-radar-demo.mp4"><img src="images/demo-preview.gif" width="80%" alt="Clan Radar demo video"></a><br>
+  <sub>▶ <a href="images/clan-radar-demo.mp4">Watch the 1-minute demo</a> · <a href="images/clan-radar-demo-vertical.mp4">vertical version for phones</a></sub>
 </p>
 
 > The family, town and map in every screenshot and video are made up for the demo.
@@ -50,16 +38,18 @@ Free and open source. Works with **iPhone and Android** through the free [OwnTra
 | 🧭 **Trips** | Every trip is logged with start, end, miles, time, average and top speed. Trip lines follow the real roads. |
 | 🌲 **Off-road aware** | Leave the road on an ATV or a trail and the line follows exactly where you went instead of jumping to the nearest road. |
 | 📶 **No-signal gaps filled in** | The phone saves its path while it has no signal and sends it later. The map draws that stretch as a dotted line. |
-| 🪫 **"No signal" vs "Phone dead"** | If a phone goes quiet, ClanRadar checks on it. It tells you whether the phone lost signal or the battery died, using the last battery reading. When someone was last seen stopped, the map retains their last known place and arrival time; the separate phone status still reports the lost signal or low battery. |
+| 🕗 **How long they've been there** | "School · Since 8:00 AM · 3 hr". It stays until they leave, even when their phone goes quiet or they walk around the property. |
+| 🪫 **"No signal" vs "Phone dead"** | If a phone goes quiet, Clan Radar checks on it. It tells you whether the phone lost signal or the battery died, using the last battery reading. |
 | 🔔 **Smart alerts** | "Tell me when Mia gets home", "when Grandma leaves her house", or "if Leo isn't at school by 8:00 on weekdays". Alerts skip weeks when that person is somewhere else. |
 | 🆘 **Crash check** | After a sudden stop from driving speed, the phone sounds an alarm and asks "Are you OK?". If nobody answers in 60 seconds, the family is alerted with the location. |
-| 👶 **Kid accounts** | Kids are tracked but can't change ClanRadar settings or receive the parents' safety alerts. Their Home Assistant login isn't changed; an administrator login still has administrator permissions. |
+| 🏡 **Everyone's own Home** | Grandparents, grown-up kids and split households each pick their own Home, and travel mode makes a cabin or dorm Home for a few days. [Guide](docs/own-home.md) |
+| 👶 **Kid accounts** | Kids are tracked but can't change Clan Radar's settings or receive the parents' safety alerts. Their Home Assistant login isn't changed. |
 | 🔐 **Permissions per login** | Choose who each login can see, whether they see trip history, and whether they can follow someone live. |
 | 🔗 **2-minute setup** | Send a one-time link. They install OwnTracks and tap Connect. |
 | 🏷️ **Tags and trackers** | Car keys, a backpack or the family car on the same map: any Tile, AirTag, SmartTag or car tracker Home Assistant already sees. |
 | 👣 **Retrace steps** | Turn on "Show all movement" to see every saved point as a line, walks included, for any day and time you pick. |
 | ⚙️ **Your own settings** | The ⋮ menu has settings just for you (miles or kilometres, clock, language, map style, who the map opens on), a check of your family's phones, and what's new. |
-| 🔒 **End-to-end encrypted** | Encrypted OwnTracks reports can only be decrypted with the phone’s key; optional web sharing is not end-to-end encrypted. |
+| 🔒 **End-to-end encrypted** | Each location is encrypted on the phone and can only be unlocked by your Home Assistant. |
 
 <p align="center">
   <img src="images/live.jpg" width="32%" alt="Follow a drive live">
@@ -79,15 +69,15 @@ Free and open source. Works with **iPhone and Android** through the free [OwnTra
 
 ## How private is it?
 
-- **Your location database is kept in Home Assistant**, in your config folder (90-day retention by default). Direct mode needs no ClanRadar account. The optional hosted service can receive authorized browser locations and history; see [SECURITY.md](SECURITY.md).
-- **End-to-end encryption.** OwnTracks phones configured with encryption encrypt location reports (libsodium secretbox, XSalsa20-Poly1305) before sending. For encrypted OwnTracks reports, intermediate connection services only pass along scrambled location data they cannot decrypt.
+- **Your location history is stored only on your own Home Assistant**, in a small database in your config folder. It's deleted automatically after 90 days (you can change that). There's no Clan Radar cloud or account.
+- **End-to-end encryption.** Each location is encrypted on the phone (libsodium secretbox, XSalsa20-Poly1305) before it leaves. The relay in the middle (Home Assistant Cloud or Cloudflare) only passes along scrambled data it can't read.
 - **The key never goes through a server.** It travels in the part of the setup link after `#`, which browsers never send anywhere. Every new setup link gets a new key.
 - **No downgrades.** Once a phone sends encrypted data, unencrypted messages in its name are refused.
 - **Each phone has its own secret address.** Setup links work once and expire after 24 hours. "New phone" cuts off the old phone instantly.
-- **No router ports to open.** Phones can reach Home Assistant through the optional ClanRadar connection, Home Assistant Cloud or your own secure remote access.
-- **Open-source integration.** Read the integration code and [security details](SECURITY.md) to understand what leaves Home Assistant.
+- **No router ports to open.** Phones reach your home over HTTPS through Home Assistant Cloud or a Cloudflare Tunnel.
+- **No ads, no tracking and nothing sold.** The code is open for anyone to check.
 
-- **What does leave your home:** to show street names, draw trips along roads and estimate drive times, the map asks free public services (OpenStreetMap Nominatim and OSRM) about coordinates, and the map tiles come from Esri and OpenFreeMap. They see the coordinates asked about, never names. Notifications go through Apple's or Google's push service, like any app notification.
+- **What does leave your home:** to show street names, draw trips along roads and estimate drive times, the map asks free public services (OpenStreetMap Nominatim and OSRM) about coordinates, and the map tiles come from Esri and OpenFreeMap. They see the coordinates asked about, never names. **[Private mode](docs/private-mode.md)** stops the address, road and drive time lookups. Notifications go through Apple's or Google's push service, like any app notification.
 
 The full details, including which service sees what, are in **[SECURITY.md](SECURITY.md)**.
 
@@ -108,37 +98,41 @@ GPS is only as good as the phone's view of the sky. Inside buildings, a location
 
 1. **Home Assistant 2025.1 or newer.**
 2. **A way for phones to reach your Home Assistant from outside your home.** You need one of these:
-   - **ClanRadar hosted connection** (development version, optional account; no inbound port forwarding).
-   - **Home Assistant Cloud (Nabu Casa).** This is the easiest: ClanRadar uses it automatically. Phones talk to it through private, random cloud addresses.
+   - **Home Assistant Cloud (Nabu Casa).** This is the easiest: Clan Radar uses it automatically. Phones talk to it through private, random cloud addresses.
    - **A Cloudflare Tunnel** (free) with your own domain.
    - **Tailscale** (free VPN) using its secure ts.net address.
 
-   Step-by-step guides for direct remote access: **[docs/remote-access.md](docs/remote-access.md)**.
+   Step-by-step guides for all three: **[docs/remote-access.md](docs/remote-access.md)**.
 
-   You need one working connection so phones can send their locations from outside your home.
+   Clan Radar refuses to install without one of these, because phones couldn't send locations otherwise.
 3. **The free OwnTracks app** on every phone you want to track ([iPhone](https://apps.apple.com/app/owntracks/id692424691), [Android](https://play.google.com/store/apps/details?id=org.owntracks.android)).
-4. **Recommended:** the **Home Assistant app** on each parent's phone, for alerts and the crash check. On every tracked phone, it also lets ClanRadar check whether a quiet phone is still on.
+4. **Recommended:** the **Home Assistant app** on each parent's phone, for alerts and the crash check. On every tracked phone, it also lets Clan Radar check whether a quiet phone is still on.
 
 ## Install
 
 ### Home Assistant 2026.11 and newer: Marketplace (recommended)
 
-1. Go to **Settings → Marketplace** and search for **Clan Radar**. If not found, use **Add from link** and enter `hurrell87/Clan-Radar`.
-2. Install it. Connect GitHub if asked.
+1. Go to **Settings → Marketplace** and search for **Clan Radar**.
+2. Install it. Connect GitHub if it asks.
 3. **Restart Home Assistant.**
-4. Go to **Settings → Devices & services → Add integration → ClanRadar**.
+4. Go to **Settings → Devices & services → Add integration → Clan Radar**.
+
+Not in the search yet? Use **Add from link** there and enter `hurrell87/clan-radar`.
 
 ### Home Assistant 2026.10 and older: HACS
 
-1. Search HACS for **Clan Radar**. If not found, add `https://github.com/hurrell87/Clan-Radar` as a custom Integration repository.
+1. Open HACS and search for **Clan Radar**.
 2. Install it, then **restart Home Assistant**.
 3. Go to **Settings → Devices & services → Add integration → Clan Radar**.
 
-### By hand (development testing)
+Not in the search yet? Open the ⋮ menu → **Custom repositories** and add `https://github.com/hurrell87/clan-radar` with
+type **Integration**, then search again.
 
-1. Download this development repository, then copy the `custom_components/family_locator` folder into your Home Assistant `config/custom_components/` folder.
+### By hand
+
+1. Download this repository, then copy the `custom_components/family_locator` folder into your Home Assistant `config/custom_components/` folder.
 2. Restart Home Assistant.
-3. Go to **Settings → Devices & services → Add integration → ClanRadar**.
+3. Go to **Settings → Devices & services → Add integration → Clan Radar**.
 
 ### Add the map to a dashboard
 
@@ -152,8 +146,8 @@ For a phone-sized full-screen map, put it on its own dashboard view with the **P
 
 ```yaml
 type: custom:people-map-card
-title: ClanRadar   # header text
-hours: 24               # how much trip history to show at first (24, 72 or 168)
+title: Clan Radar   # header text
+hours: 24               # how much trip history a person's page shows when you open it (24, 72 or 168)
 map_mode: sat           # map, sat or 3d (the app remembers the last choice)
 on_person_tap: follow   # follow (default): jump to them and follow live; trail: show all their trips at once
 map_only: false         # true: just the map, full screen (great on a phone); admins keep a full card elsewhere
@@ -176,7 +170,7 @@ logins for MQTT or other apps. Anyone without a phone (no device tracker) is lef
 else, tap them as an admin and choose **Hide from map**. They're hidden for everyone; you can bring them back
 from **Hidden from the map** at the bottom of the People list.
 
-**Other trackers (Traccar, a car tracker, the Home Assistant app):** anyone with a Home Assistant person shows on the map using whatever trackers are assigned to that person under **Settings → People**, so a Traccar tracker works if you add it there. To show a tracker that isn't a person, like a car, list it under `trackers:`. ClanRadar's own features (live mode, encryption, crash check, "No signal" vs "Phone dead") need a phone set up with a ClanRadar link.
+**Other trackers (Traccar, a car tracker, the Home Assistant app):** anyone with a Home Assistant person shows on the map using whatever trackers are assigned to that person under **Settings → People**, so a Traccar tracker works if you add it there. To show a tracker that isn't a person, like a car, list it under `trackers:`. Clan Radar's own features (live mode, encryption, crash check, "No signal" vs "Phone dead") need a phone set up with a Clan Radar link.
 
 ## Add your family
 
@@ -193,8 +187,6 @@ When it's connected, the Phones list shows **Live** or **Online · 🔒 encrypte
 
 Got a new phone? Tap **New phone** next to the person and send them the fresh link. The old phone stops working right away.
 
-**Trip history:** Open a person to choose 24 hours, 3 days or 7 days. Opening another person restores the configured default (24 hours unless changed).
-
 ### iPhones: Find My as a backup
 
 OwnTracks stops if someone swipes it closed. Tick **Also use Find My as a backup (iPhone)** when adding them (or
@@ -207,15 +199,15 @@ password. Have them tick **Keep me signed in**, or Apple signs Find My out about
 They can be located by a tracker Home Assistant already has instead: **Google Maps location sharing**, the
 **Home Assistant app**, or another GPS tracker on their person. When adding them, pick their profile and choose the
 tracker under **How to find them**. For someone already on the map, tap them in **Phones** → **Change source**.
-ClanRadar first shows what they give up: no encryption on the phone, rougher trips, no crash check.
+Clan Radar first shows what they give up: no encryption on the phone, rougher trips, no crash check.
 Setup steps and a comparison: **[docs/google-maps.md](docs/google-maps.md)**.
 
 This option comes from **Family Map** by [@woody4165](https://github.com/woody4165).
 
 ## Updates
 
-When a new version is out, Home Assistant shows **ClanRadar update available** under **Settings → Updates**,
-and admins see a banner at the top of the ClanRadar map with what's new and an **Update** button.
+When a new version is out, Home Assistant shows **Clan Radar update available** under **Settings → Updates**,
+and admins see a banner at the top of the Clan Radar map with what's new and an **Update** button.
 
 Want an email for every new version? On this GitHub page tap **Watch → Custom → Releases → Apply** (you need a free
 GitHub account).
@@ -256,12 +248,12 @@ In short: if a phone goes from **25+ mph to almost stopped within about 6 second
 
 If nobody taps **I'm OK** within 60 seconds, the other adults get an alert with the location. **Need help** alerts them immediately.
 
-To test it on one phone (nobody else is alerted), go to **Developer tools → Actions**, choose **ClanRadar: Test crash alert** and pick the person under **Member**. Or switch to **YAML mode** and run:
+To test it on one phone (nobody else is alerted), go to **Developer tools → Actions**, choose **Clan Radar: Test crash alert** and pick the person under **Member**. Or switch to **YAML mode** and run:
 
 ```yaml
 action: family_locator.test_crash_alert
 data:
-  member: device_tracker.family_locator_sam   # their ClanRadar tracker (their member id, sam, also works)
+  member: device_tracker.family_locator_sam   # their Clan Radar tracker (their member id, sam, also works)
 ```
 
 `member:` goes on its own line under `data:`, indented two spaces. Replace the `data: {}` that Home Assistant fills in, or the test is sent without a member and fails.
@@ -281,7 +273,7 @@ Tap someone on the map, then **Driving report** (or the steering-wheel button ne
 ### How speeding works
 
 - **Where the speed comes from:** each phone measures its own speed with GPS and sends it with every location. Nothing is needed in the car.
-- **One speeding speed for the whole family**, default **80 mph**. An admin changes it in the card: **⋮ → Settings → Speeding starts at** (or Settings → Devices & services → ClanRadar → Configure). Pick what suits your family: 70 mph flags going well over a 55 or 65 mph highway, 80 mph only very fast driving.
+- **One speeding speed for the whole family**, default **80 mph**. An admin changes it in the card: **⋮ → Settings → Speeding starts at** (or Settings → Devices & services → Clan Radar → Configure). Pick what suits your family: 70 mph flags going well over a 55 or 65 mph highway, 80 mph only very fast driving.
 - **What counts:** driving at that speed or faster for **10 seconds or more**. Dropping under it for less than 30 seconds is still the same stretch, so one fast stretch is one event.
 - **Road speed limits aren't used.** It's one speed for every road.
 - **Only while driving**, so a GPS glitch at home can't count. A very short burst between two location reports can be missed.
@@ -319,7 +311,7 @@ actions:
 
 ## Settings
 
-**Settings → Devices & services → ClanRadar → Configure:**
+**Settings → Devices & services → Clan Radar → Configure:**
 - **Keep location history for (days):** default 90.
 - **Switch phones to live tracking above this speed (mph).**
 - **Count it as speeding at or above this speed (mph):** default 80. Admins can also change it in the card: ⋮ → Settings.
@@ -375,13 +367,13 @@ See the **[troubleshooting and setup guide](docs/troubleshooting.md)**. The most
 
 ## Map services used
 
-The map library (MapLibre) ships with the integration. The map uses free public services: Esri and OpenFreeMap map tiles, OpenStreetMap Nominatim for street names, and OSRM for road matching and drive times. They receive coordinates but no names. Please use them fairly. Details are in [SECURITY.md](SECURITY.md). You can also [use your own Photon or Nominatim address lookup server](docs/address-server.md), [Valhalla road server](docs/valhalla.md), and [import history from OwnTracks Recorder](docs/import-owntracks.md). Admins are notified if their own road or address server stays unavailable. [Individual homes and Travel mode](docs/own-home.md) let each person select a permanent or temporary saved place as Home. Turn on [Private mode](docs/private-mode.md) in the map settings to stop public road and address lookups for the whole family.
+The map library (MapLibre) ships with the integration. The map uses free public services: Esri and OpenFreeMap map tiles, OpenStreetMap Nominatim for street names, and OSRM for road matching and drive times. They receive coordinates but no names. Please use them fairly. Details are in [SECURITY.md](SECURITY.md). You can turn these lookups off with [Private mode](docs/private-mode.md), or use your own [address server](docs/address-server.md) and [road server](docs/valhalla.md).
 
 ## Credits
 
 - **Per-person location sources** (Google Maps location sharing and the Home Assistant app as alternatives to
   OwnTracks) come from **Family Map** by [@woody4165](https://github.com/woody4165), a project derived from
-  ClanRadar. Thank you for the idea, the approach and the collaboration!
+  Clan Radar. Thank you for the idea, the approach and the collaboration!
 - Thanks to everyone who reported issues and suggested features: @iacsha, @rainman149, @HQOFIQ, @whistleon,
   @richsimpson, @xgfreon, @erhanmete (Turkish) and more.
 
@@ -393,13 +385,13 @@ The map library (MapLibre) ships with the integration. The map uses free public 
 
 ## Support this project
 
-ClanRadar is free and always will be. **If you'd like to support this project, that would be wonderful.** If not, I'd still love to hear how it works for you, and please let me know if you have any problems by opening an [issue](https://github.com/hurrell87/Clan-Radar/issues). Thank you! 🙏
+Clan Radar is free and always will be. **If you'd like to support this project, that would be wonderful.** If not, I'd still love to hear how it works for you, and please let me know if you have any problems by opening an [issue](https://github.com/hurrell87/clan-radar/issues). Thank you! 🙏
 
 <p align="center">
   <a href="https://www.paypal.me/sjock2006"><img src="https://img.shields.io/badge/Support%20on-PayPal-00457C?style=for-the-badge&logo=paypal&logoColor=white" alt="Support on PayPal"></a>
 </p>
 
-Set `hide_header: true` on a `custom:people-map-card` to hide the title and back button. The menu remains available as an overlay. The default layout is unchanged.
+Set `hide_header: true` on a `custom:people-map-card` to hide the title and back button. The 24h / 3d / 7d buttons are on each person's page, the same as in the default layout. The menu remains available as an overlay. The default layout is unchanged.
 
 ### Automatic overview zoom
 
@@ -412,15 +404,3 @@ re-centering. Individual and trip views are unaffected.
 type: custom:people-map-card
 auto_zoom: true
 ```
-
-## Household web view
-In ClanRadar → Configure → Tracking settings, select the members who consent to being visible in the household web account. For new households, none are shared by default. Existing sharing choices are retained. The account owner can view their latest location, battery and speed without an HA login. Latest positions are requested on demand via the hosted connection service (which can read the returned positions); the integration serves the data from Home Assistant on demand. Trip history is available only with the separate history permission. Individual viewer accounts are not yet supported. Turn off all-member sharing, deselect members and disable history as needed to revoke future web access. Existing direct Apple enrollment is unchanged.
-
-## Browser dashboard (0.12.0)
-The household web account uses the same ClanRadar map card as Home Assistant, with a read-only connection adapter. Choose consenting members in Tracking settings. Trip history and driving reports require the separate web history option (off by default). The browser displays shared members only; no arbitrary Home Assistant access. Street, satellite and 3D maps use the existing map providers (map tile requests disclose viewed areas). Browser-only views skip external precise route matching and address lookup. Management, alerts and saved places remain in Home Assistant. The hosted service can read authorized current locations and history while forwarding them to the browser; this is not end-to-end encrypted. The integration cannot verify the hosted service’s logging or retention. Individual web logins are not yet available.
-
-### Speed-coloured trips
-
-Tap a trip and see its recorded speeds in colour, or tap a section for the recorded speed and time. See [route speeds](docs/route-speeds.md). Posted road speed limits are not looked up.
-
-Hosted OwnTracks reports now require encryption; if an older phone stops reporting through the hosted connection, issue a new setup link. Direct connections and the opt-in browser view are unchanged.
