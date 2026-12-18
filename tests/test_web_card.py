@@ -16,9 +16,11 @@ async def test_web_card_default_denies_and_history_is_separate():
         await client.web_card(ws, {"id": "a"*32, "type":kind, **kw})
         response = ws.send_json.call_args.args[0]
         return response["status"], json.loads(base64.b64decode(response["body"]))
-    assert await call("web_card") == (200, {"enabled":False,"history":False,"members":[],"speeding_mph":70})
+    assert await call("web_card") == (200, {"enabled":False,"history":False,"members":[],"speeding_mph":70,"private_mode":False})
     assert (await call("web_track", member="a"))[0] == 403
-    entry.options = {"web_view_members":["a"],"web_view_history":False}
+    entry.options = {"private_mode":True}
+    assert (await call("web_card"))[1]["private_mode"] is True
+    entry.options = {"web_view_members":["a"],"web_view_history":False,"private_mode":True}
     assert (await call("web_driving",member="a"))[0] == 403
     entry.options["web_view_history"] = True
     assert (await call("web_track",member="b"))[0] == 403

@@ -313,7 +313,7 @@ class FamilyLocatorOptions(OptionsFlow):
             selected = user_input.get("web_view_members", [])
             user_input["web_view_members"] = [mid for mid in selected if fl and mid in fl.members]
             if not errors:
-                return self.async_create_entry(data={**previous, **user_input})
+                return self.async_create_entry(data={**previous, **user_input})  # retain private mode and relay settings
         o = {**self.config_entry.data, **self.config_entry.options}
         fl = self.hass.data.get(DOMAIN)
         members = fl.members if fl else {}

@@ -159,7 +159,8 @@ class RelayClient:
                         "heading": num("cog", 0, 360), "checked": info.get("checked"),
                     })
                 result = {"enabled": bool(selected), "history": history, "members": members,
-                          "speeding_mph": round(self.fl.speeding_mph)}
+                          "speeding_mph": round(self.fl.speeding_mph),
+                          "private_mode": bool(self.fl.entry.options.get("private_mode", False))}
             elif not history or not isinstance(mid, str) or mid not in selected:
                 status, result = 403, {"error": "History is not enabled for this member"}
             elif kind == "web_track":
