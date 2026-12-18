@@ -1,14 +1,12 @@
 # How Family Locator keeps your family's locations private
 
-Family Locator was built so that your family's location history belongs to you and stays in your home.
+Clan Radar keeps the location database in Home Assistant. This development version also offers optional hosted connectivity and browser sharing; those have a different privacy boundary from direct access.
 This page explains exactly where location data goes, who could see it, and what you can change.
 
 ## The short version
 
-- **Your location history is stored only on your own Home Assistant**, in your home. There is no Family Locator
-  cloud, no account to create, and no company that collects or sells your data.
-- **Every location is encrypted on the phone itself** with a key only your Home Assistant has, and sent over HTTPS
-  (the same protection as online banking). Nobody in between can read it.
+- **Your location database is stored in Home Assistant.** Direct mode needs no ClanRadar account. Optional hosted connectivity uses clanradar.net (with trailvyu.com as a fallback). Optional browser sharing sends authorized location data to that service.
+- **OwnTracks reports configured with encryption** are encrypted on the phone and sent over HTTPS. A relay cannot decrypt the encrypted report without the phone key. The browser API and non-OwnTracks sources do not have that end-to-end protection.
 - **Each phone has its own secret address.** Nobody can send fake locations or read anyone's location without it.
 - **Setup links work once and expire**, and you can cut off any phone instantly.
 
@@ -16,18 +14,26 @@ This page explains exactly where location data goes, who could see it, and what 
 
 1. **The phone records a location** with the free, open-source OwnTracks app. OwnTracks has no ads and no tracking of its own.
 2. **The phone sends it over HTTPS** to your Home Assistant's remote address, either:
+   - **ClanRadar hosted connection (optional):** Home Assistant opens an outbound authenticated WebSocket to clanradar.net (fallback trailvyu.com); registered phone and setup requests are forwarded to Home Assistant.
    - **Home Assistant Cloud (Nabu Casa):** the location travels encrypted to Nabu Casa's relay, which passes it
      straight to your Home Assistant through the encrypted connection your Home Assistant keeps open.
-     Nabu Casa does not store it.
+     The path uses encrypted transport.
    - **Cloudflare Tunnel or your own domain:** works the same way through Cloudflare or your own server.
    Your router never needs a port opened.
 3. **Your Home Assistant stores it** in a small database file in your Home Assistant configuration folder
    (`family_locator/points.db`). Points older than your chosen retention period (90 days by default, adjustable in
    the integration's options) are deleted automatically.
 
-**What the relay can see:** only scrambled data. HTTPS protects the trip to the relay, and on top of that each location
-is encrypted on the phone with a key the relay never has (see *End-to-end encryption* below). The relay can see that a
-phone sent something and when, but not what.
+**What a relay can see:** Encrypted OwnTracks report contents are protected by the phone’s key. The hosted relay sees connection and webhook metadata and may see unencrypted requests before encryption is established. It terminates the transport connection; this is not a general end-to-end guarantee.
+
+## Optional hosted connection and household web access
+
+- Direct Home Assistant remote access works without registering a ClanRadar household. Hosted mode sends the household name, email, password and generated installation identity to the registration service over HTTPS. Home Assistant does not save the household password; it retains installation credentials for reconnecting.
+- Hosted mode uses only registered phone/setup webhook routes, not a general Home Assistant reverse proxy. Apple Find My enrollment uses a separate direct HTTPS Home Assistant link; Apple credentials and enrollment links are not sent through the hosted relay.
+- New households do not share any member locations with the household portal by default. Existing saved choices are unchanged by an upgrade. In **Settings → Devices & services → ClanRadar → Configure → Tracking settings**, choose consenting members, or explicitly enable all current and future members. History and driving reports require a separate permission (off by default). Sharing with all members should only be used with their permission, including future additions.
+- Anyone signed in to that household account can see the shared members. There are no separate per-viewer household permissions. The integration checks the member allowlist and history permission before returning data and rechecks history permission after database reads. Deselect members, switch off all-member sharing and history, or switch to direct access to stop future web access. Previously viewed or downloaded data cannot be recalled.
+- The hosted service can read the authorized browser response (including name, coordinates, timestamps, battery, speed and permitted trip/driving data). HTTPS/WSS protects it during transport, but it is not end-to-end encrypted against the service. Coordinates are fetched on demand from Home Assistant; this repository cannot independently verify hosted-service logs, caching, retention, backups or deletion. Keep the household account and Home Assistant backups private.
+- The browser card avoids public precise route matching and address lookup; map providers still receive the viewed map area.
 
 ## Who can see a family member's location
 
@@ -93,10 +99,9 @@ Assistant, so no code is downloaded from a CDN when the map opens.
 
 ## End-to-end encryption (on by default)
 
-Every phone set up with a Family Locator link **encrypts each location on the phone** before sending it, using a
+Compatible OwnTracks phones set up with encryption enabled **encrypt location reports on the phone** before sending it, using a
 secret key that only your Home Assistant and that phone have (libsodium "secretbox": XSalsa20-Poly1305, the same
-encryption OwnTracks uses everywhere). The relay in the middle (Nabu Casa or Cloudflare) only ever passes along
-scrambled data it cannot read, and anything your Home Assistant sends back to the phone (the family's latest
+encryption OwnTracks uses everywhere). A relay cannot decrypt those encrypted report contents without the phone key, and anything your Home Assistant sends back to the phone (the family's latest
 positions, live-tracking switches) is encrypted the same way.
 
 - **The key never touches a server on the way.** It is placed after the `#` in the setup link. Browsers never send
@@ -116,7 +121,7 @@ Include what you found, how to reproduce it, and which version you're on (⋮ �
 answer within a few days, and credit in the release notes if you'd like it.
 
 In scope: the integration (`custom_components/family_locator`) and its card, the setup and Find My pages it serves,
-and the webhooks phones send locations to. Problems in OwnTracks, the Home Assistant apps, Home Assistant itself or
+the webhooks phones send locations to, and the hosted connection client and browser access API. Problems in OwnTracks, the Home Assistant apps, Home Assistant itself or
 Apple's Find My belong with those projects, but tell us too if Family Locator makes them worse.
 
 ## People located without OwnTracks
@@ -130,7 +135,7 @@ Phones list shows each person's source. Everyone on OwnTracks is unaffected.
 ## Find My (iPhones)
 
 People can sign in to their own Apple Account on their setup link so Family Locator can locate their iPhone through
-Find My ([docs/find-my.md](docs/find-my.md)). The Apple password is never logged or shown. It's used once and thrown
+Find My ([docs/find-my.md](docs/find-my.md)). Apple enrollment must use a direct HTTPS Home Assistant address, not the hosted relay. The Apple password is never logged or shown. It's used once and thrown
 away, unless the person ticks **Keep me signed in**: then it's stored encrypted (Fernet) in
 `.storage/family_locator_findmy/<person>/keep.bin`, with the key in `.storage/family_locator_findmy/.key` (both mode
 600), and used only to sign back in when Apple ends the session. The key is on the same machine, so anyone with full

@@ -1,6 +1,7 @@
 # Changelog
 
 ## 0.12.6
+- New household web accounts share no locations by default. Turn on sharing only with member permission; existing choices are retained. Updated privacy documentation and canonical Clan Radar repository links.
 - Ported upstream Clan-Radar improvements: persistent arrival times from saved points; a stationary person remains at their last known place even if their phone goes quiet. Phone connectivity is reported separately as the tracker/status sensor attribute `quiet`; automations that depend on lost-signal status should check both `status` and `quiet`.
 - Improved Find My session recovery using the existing encrypted saved-password opt-in.
 - Saved addresses, setup links and other stored settings survive restarts.
