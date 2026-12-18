@@ -89,6 +89,14 @@ async def async_setup(hass: HomeAssistant, config: dict) -> bool:
     return True
 
 
+def _panel_exists(hass: HomeAssistant) -> bool:
+    """Use the public helper where available and the HA 2025.1 registry otherwise."""
+    panel_exists = getattr(frontend, "async_panel_exists", None)
+    if panel_exists is not None:
+        return panel_exists(hass, PANEL_PATH)
+    return PANEL_PATH in hass.data.get(frontend.DATA_PANELS, {})
+
+
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     if entry.title == "Family Locator":
         hass.config_entries.async_update_entry(entry, title="ClanRadar")
@@ -109,8 +117,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     hass.async_create_task(fl.async_prune())
     fl.relay_client = start_relay(fl)
-    if not frontend.async_panel_exists(hass, PANEL_PATH):
-        try:
+    try:
+        # HA 2025.1 has the panel registry but not async_panel_exists.
+        # Keep the optional sidebar from blocking the tracking integration.
+        if not _panel_exists(hass):
             await panel_custom.async_register_panel(
                 hass, frontend_url_path=PANEL_PATH, webcomponent_name="clanradar-panel",
                 sidebar_title="ClanRadar", sidebar_icon="mdi:radar",
@@ -118,8 +128,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
                 require_admin=False, embed_iframe=False,
             )
             hass.data["family_locator_owns_panel"] = True
-        except Exception:
-            _LOGGER.exception("Could not register ClanRadar sidebar; manual cards still work")
+    except Exception:
+        _LOGGER.exception("Could not register ClanRadar sidebar; manual cards still work")
     return True
 
 

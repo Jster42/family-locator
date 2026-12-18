@@ -38,3 +38,16 @@ async def test_pairing_form_defaults_to_private():
     flow = config_flow.FamilyLocatorConfigFlow()
     result = await flow.async_step_relay_existing()
     assert result["data_schema"]({})["web_view_all_members"] is False
+
+
+def test_existing_sidebar_is_detected_on_old_home_assistant(monkeypatch):
+    from types import SimpleNamespace
+    from custom_components import family_locator
+    from homeassistant.components import frontend
+
+    monkeypatch.delattr(frontend, "async_panel_exists", raising=False)
+    monkeypatch.setattr(frontend, "DATA_PANELS", "frontend_panels", raising=False)
+    hass = SimpleNamespace(data={"frontend_panels": {"clanradar": object()}})
+    assert family_locator._panel_exists(hass) is True
+    hass.data["frontend_panels"].clear()
+    assert family_locator._panel_exists(hass) is False
