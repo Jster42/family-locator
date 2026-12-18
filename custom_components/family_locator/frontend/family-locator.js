@@ -1,8 +1,8 @@
-// ClanRadar card v2.21.8  https://github.com/Tasumin/family-locator
+// ClanRadar card v2.21.9  https://github.com/Tasumin/family-locator
 // custom:people-map-card -> live family map (Map / Satellite / 3D), trips, alerts, saved places, phones
 (() => {
   const ML_VER = '4.7.1';
-  const CARD_VER = '2.21.8';
+  const CARD_VER = '2.21.9';
   const WEB_PORTAL = ['/relay/account','/account'].includes(location.pathname);
   const ASSET_ROOT = WEB_PORTAL ? location.pathname + '/assets' : '/family_locator_static';
   // Served by the integration itself (no CDN): works without internet access to unpkg and can't be swapped out.
@@ -20,7 +20,7 @@
   const GUIDE_URL = 'https://github.com/Tasumin/family-locator/blob/main/docs/troubleshooting.md';
   const ISSUES_URL = 'https://github.com/Tasumin/family-locator/issues';
   const RELEASES_URL = 'https://github.com/Tasumin/family-locator/releases';
-  const NEW_VERSION = '0.12.10';
+  const NEW_VERSION = '0.12.11';
   const NEW_IN = [
     'Everyone can have their own Home, and travel mode makes another saved place Home for up to 14 days. Tap yourself on the map to set it.',
     'If your own road or address server stops answering, admins get a push and a note at the top of the map. Nothing is sent to the public services instead.',
