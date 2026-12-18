@@ -78,7 +78,7 @@ you trust with that.
 
 ## Outside services the map uses
 
-**Private mode** (Clan Radar → Configure) turns off the address, road and drive time lookups below. See
+**Private mode** (**⋮ → Settings** on the map, off by default) turns off the address, road and drive time lookups below. See
 [docs/private-mode.md](docs/private-mode.md).
 
 Some features send coordinates to free public services. They receive no names or account details, but they do see

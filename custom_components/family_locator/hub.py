@@ -509,6 +509,8 @@ class FamilyLocator:
         who = self.members.get(mid)  # an answer that arrives after they were removed isn't for the next "Sam"
         try:
             for base in self.ROUTERS:
+                if self.private_mode:
+                    return  # turned on since this lookup was planned
                 url = f"{base}{p['lon']:.5f},{p['lat']:.5f};{hlon:.5f},{hlat:.5f}?overview=false"
                 try:
                     async with session.get(
@@ -520,7 +522,7 @@ class FamilyLocator:
                         j = await r.json(content_type=None)
                 except (aiohttp.ClientError, TimeoutError, ValueError):
                     continue
-                if self.members.get(mid) is not who:
+                if self.members.get(mid) is not who or self.private_mode:
                     return
                 if j.get("code") == "Ok" and j.get("routes"):
                     rt = j["routes"][0]

@@ -8,11 +8,14 @@ Private mode stops those lookups.
 
 ## Turn it on
 
-1. In Home Assistant go to **Settings → Devices & services → Clan Radar → Configure**.
-2. Tick **Private mode** and save.
-3. Refresh any Clan Radar map that's open. Until you do, that map may keep using the public services for a little while.
+It's off until an admin turns it on.
 
-It's for the whole family, and only an admin can change it.
+1. On the Clan Radar map tap **⋮ → Settings**.
+2. Tick **Private mode**. It shows what will change.
+3. Tap **OK** to turn it on, or **Cancel** to leave it off.
+
+It's for the whole family, and only an admin can change it. To turn it off, untick it. A map that's already open on
+another phone or tablet can take a moment to follow. Refresh it to be sure.
 
 ## What changes
 

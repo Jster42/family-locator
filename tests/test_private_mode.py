@@ -58,16 +58,51 @@ async def test_the_card_is_told(hass, hass_ws_client, on):
     assert (await ws.receive_json())["result"]["private_mode"] is on
 
 
-async def test_turning_it_on(hass):
-    fl = await _setup(hass, {})
+async def test_turning_it_on_and_off(hass, hass_ws_client, hass_read_only_access_token):
+    fl = await _setup(hass, {"retention_days": 30})
     assert fl.private_mode is False
+    m = await fl.async_add_member("Sam")
+    fl.drive[m["id"]] = {"lat": 41.5, "lon": -82.5, "at": time.time(), "miles": 9, "minutes": 12}
+    kid = await hass_ws_client(hass, hass_read_only_access_token)
+    await kid.send_json_auto_id({"type": "family_locator/settings/set", "private_mode": True})
+    assert (await kid.receive_json())["success"] is False and fl.private_mode is False
+    ws = await hass_ws_client(hass)
+    for on in (True, False, True):
+        await ws.send_json_auto_id({"type": "family_locator/settings/set", "private_mode": on})
+        assert (await ws.receive_json())["result"] == {"speeding_mph": 80, "private_mode": on}
+        assert hass.data[DOMAIN] is fl and fl.private_mode is on and not fl.drive  # no restart needed
+    await ws.send_json_auto_id({"type": "family_locator/settings/set", "speeding_mph": 70})
+    assert (await ws.receive_json())["result"] == {"speeding_mph": 70, "private_mode": True}
+    assert fl.entry.options["retention_days"] == 30
+
+
+async def test_saving_the_other_options_keeps_it(hass):
+    fl = await _setup(hass, {CONF_PRIVATE_MODE: True})
     r = await hass.config_entries.options.async_init(fl.entry.entry_id)
+    assert CONF_PRIVATE_MODE not in r["data_schema"].schema
     r = await hass.config_entries.options.async_configure(r["flow_id"], {
-        "retention_days": 30, "move_speed_mph": 15, "crash_check": True, "speeding_mph": 80, CONF_PRIVATE_MODE: True,
+        "retention_days": 30, "move_speed_mph": 15, "crash_check": True, "speeding_mph": 80,
     })
     assert r["type"] == "create_entry"
     await hass.async_block_till_done()
     assert hass.data[DOMAIN].private_mode is True
+
+
+async def test_turned_on_while_a_lookup_is_running(hass, monkeypatch):
+    fl = await _setup(hass, {})
+    calls = []
+
+    class Busy:
+        def get(self, url, **_kw):
+            calls.append(url)
+            hass.config_entries.async_update_entry(fl.entry, options={CONF_PRIVATE_MODE: True})
+            raise TimeoutError
+
+    fl.skip_reload = True
+    monkeypatch.setattr(hub, "async_get_clientsession", lambda _hass: Busy())
+    m = await fl.async_add_member("Sam")
+    await fl._drive_home(m["id"], {"lat": 41.5, "lon": -82.5}, 41.0, -82.0)
+    assert len(calls) == 1  # the second service isn't tried
 
 
 def _between(start: str, end: str) -> str:

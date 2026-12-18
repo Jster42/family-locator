@@ -129,7 +129,9 @@ class FamilyLocatorOptions(OptionsFlow):
             else:
                 user_input = {**user_input, CONF_GEOCODER_URL: ""}  # empty: the public OpenStreetMap lookup
             if not errors:
-                return self.async_create_entry(data=user_input)
+                # Private mode is changed on the map, where it is explained: saving this form must never turn it off.
+                private = self.config_entry.options.get(CONF_PRIVATE_MODE, False)
+                return self.async_create_entry(data={**user_input, CONF_PRIVATE_MODE: private})
         o = self.config_entry.options
         return self.async_show_form(
             step_id="init",
@@ -142,7 +144,6 @@ class FamilyLocatorOptions(OptionsFlow):
                 vol.Required(CONF_SPEEDING_MPH, default=o.get(CONF_SPEEDING_MPH, DEFAULT_SPEEDING_MPH)):
                     vol.All(vol.Coerce(int), vol.Range(min=30, max=120)),
                 vol.Optional(CONF_PUBLIC_URL, description={"suggested_value": o.get(CONF_PUBLIC_URL, self.config_entry.data.get(CONF_PUBLIC_URL, ""))}): str,
-                vol.Required(CONF_PRIVATE_MODE, default=(user_input or o).get(CONF_PRIVATE_MODE, False)): bool,
                 vol.Optional(CONF_GEOCODER_URL, description={"suggested_value": (user_input or o).get(CONF_GEOCODER_URL, "")}): str,
             }),
             errors=errors,

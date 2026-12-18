@@ -2,8 +2,8 @@
 
 ## 0.8.14
 - **New: Private mode.** Your family's locations are never sent to the public road and address services. Trips are drawn
-  as the phone recorded them, and there's no drive time home or looked-up street names. An admin turns it on under
-  **Settings → Devices & services → Clan Radar → Configure**, then refreshes the map. It's off until you do.
+  as the phone recorded them, and there's no drive time home or looked-up street names. It's off until an
+  admin turns it on under **⋮ → Settings** on the map, which first explains what changes.
 - **Want street names too?** Private mode works with [your own address server](docs/address-server.md).
 - Map pictures still come from public map services, which see the area being viewed. See
   [the guide](docs/private-mode.md).

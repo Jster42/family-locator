@@ -102,7 +102,8 @@ of the buttons as they appear in the card.
 When you stop, add a short entry at the top of this list. Say what you did, which branch or pull request it's
 on, what's unfinished, and anything the next agent must know.
 
-- 2026-12-18 (Claude): 0.8.14 on branch private-mode: Private mode (option `private_mode`, off by default). The card's `geoReady`
+- 2026-12-18 (Claude): 0.8.14 on branch private-mode: Private mode (option `private_mode`, off by default, changed
+  only in the card's Settings, which explains it first; saving Configure keeps it). The card's `geoReady`
   now also guards `snapTrip` and `driveHome`, so nothing public is asked before Clan Radar answers. Any new public lookup must
   respect `privateMode` in the card and `fl.private_mode` on the server. Also the version and changelog for #107. #110 and
   #112 call themselves 0.8.14 too and need new numbers.
