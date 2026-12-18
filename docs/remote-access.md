@@ -1,8 +1,8 @@
 # Remote access: letting phones reach your Home Assistant
 
-Family phones send their location over the internet, from cellular data or anyone's Wi-Fi. Your Home Assistant has to be reachable from outside your home over **HTTPS**. Clan Radar supports three ways. You only need one.
+Family phones send their location over the internet, from cellular data or anyone's Wi-Fi. Your Home Assistant has to be reachable from outside your home over **HTTPS**. Clan Radar supports four ways. You only need one.
 
-You do **not** need to open any ports on your router for either one.
+You do **not** need to open any ports on your router for any of them.
 
 ---
 

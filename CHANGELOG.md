@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.8.14
+- **New: Private mode.** Your family's locations are never sent to the public road and address services. Trips are drawn
+  as the phone recorded them, and there's no drive time home or looked-up street names. It's off until an
+  admin turns it on under **⋮ → Settings** on the map, which first explains what changes.
+- **Want street names too?** Private mode works with [your own address server](docs/address-server.md).
+- Map pictures still come from public map services, which see the area being viewed. See
+  [the guide](docs/private-mode.md).
+- **A new person no longer gets anything from someone removed with the same name**, such as who could see them, this
+  week's driving totals or a Find My link nobody had used. Thanks to @neilbrencode for finding and fixing this (#107).
+
 ## 0.8.13
 Clan Radar now leaves your own Home Assistant setup alone unless you ask it to change something. Thanks to Frenck from
 HACS for the review.

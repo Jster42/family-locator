@@ -13,6 +13,7 @@ from homeassistant.helpers.network import NoURLAvailableError, get_url
 from .const import (
     CONF_CRASH_CHECK,
     CONF_GEOCODER_URL,
+    CONF_PRIVATE_MODE,
     CONF_PUBLIC_URL,
     CONF_MOVE_SPEED_MPH,
     CONF_RETENTION_DAYS,
@@ -128,7 +129,9 @@ class FamilyLocatorOptions(OptionsFlow):
             else:
                 user_input = {**user_input, CONF_GEOCODER_URL: ""}  # empty: the public OpenStreetMap lookup
             if not errors:
-                return self.async_create_entry(data=user_input)
+                # Private mode is changed on the map, where it is explained: saving this form must never turn it off.
+                private = self.config_entry.options.get(CONF_PRIVATE_MODE, False)
+                return self.async_create_entry(data={**user_input, CONF_PRIVATE_MODE: private})
         o = self.config_entry.options
         return self.async_show_form(
             step_id="init",

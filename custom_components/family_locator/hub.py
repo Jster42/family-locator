@@ -43,6 +43,7 @@ from .const import (
     BACKFILL_SECONDS,
     CONF_CRASH_CHECK,
     CONF_GEOCODER_URL,
+    CONF_PRIVATE_MODE,
     CONF_PUBLIC_URL,
     CONF_MOVE_SPEED_MPH,
     CONF_RETENTION_DAYS,
@@ -183,6 +184,11 @@ class FamilyLocator:
     def geocoder_url(self) -> str:
         """The family's own address lookup server, or empty for the public one."""
         return str(self.entry.options.get(CONF_GEOCODER_URL) or "")
+
+    @property
+    def private_mode(self) -> bool:
+        """Never ask a public service about a location: no road lookups, and addresses only from the family's own server."""
+        return bool(self.entry.options.get(CONF_PRIVATE_MODE, False))
 
     @property
     def crash_check(self) -> bool:
@@ -476,6 +482,8 @@ class FamilyLocator:
     @callback
     def _maybe_drive_home(self, mid: str, now: float) -> None:
         """Keep a by-road distance and time home for anyone who isn't home."""
+        if self.private_mode:
+            return  # the road services are public: they would get this position and the home address
         p = self.last.get(mid)
         home = self.hass.states.get("zone.home")
         if not p or home is None or mid in self._driving_q:
@@ -501,6 +509,8 @@ class FamilyLocator:
         who = self.members.get(mid)  # an answer that arrives after they were removed isn't for the next "Sam"
         try:
             for base in self.ROUTERS:
+                if self.private_mode:
+                    return  # turned on since this lookup was planned
                 url = f"{base}{p['lon']:.5f},{p['lat']:.5f};{hlon:.5f},{hlat:.5f}?overview=false"
                 try:
                     async with session.get(
@@ -512,7 +522,7 @@ class FamilyLocator:
                         j = await r.json(content_type=None)
                 except (aiohttp.ClientError, TimeoutError, ValueError):
                     continue
-                if self.members.get(mid) is not who:
+                if self.members.get(mid) is not who or self.private_mode:
                     return
                 if j.get("code") == "Ok" and j.get("routes"):
                     rt = j["routes"][0]

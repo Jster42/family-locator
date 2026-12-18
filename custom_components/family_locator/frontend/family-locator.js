@@ -1,4 +1,4 @@
-// Clan Radar card v2.24.0  https://github.com/hurrell87/clan-radar
+// Clan Radar card v2.25.0  https://github.com/hurrell87/clan-radar
 // custom:people-map-card -> live family map (Map / Satellite / 3D), trips, alerts, saved places, phones
 (() => {
   const ML_VER = '4.7.1';
@@ -18,8 +18,9 @@
   const GUIDE_URL = 'https://github.com/hurrell87/clan-radar/blob/main/docs/troubleshooting.md';
   const ISSUES_URL = 'https://github.com/hurrell87/clan-radar/issues';
   const RELEASES_URL = 'https://github.com/hurrell87/clan-radar/releases';
-  const NEW_VERSION = '0.8.13';
+  const NEW_VERSION = '0.8.14';
   const NEW_IN = [
+    'Private mode: your family\u2019s locations are never sent to the public road and address services. An admin turns it on under \u22ee \u2192 Settings.',
     'Choose 24h, 3d or 7d on a person\u2019s page, right above their trips. It starts at the last 24 hours each time you open someone.',
     'Family Locator is now called Clan Radar. Only the name changed: your people, history, alerts and setup links stay as they are.',
     'Everyone shows when they arrived and how long they\u2019ve been there, like "Since 8:00 AM \u00b7 3 hr". It stays until they leave.',
@@ -66,6 +67,7 @@
     ['Still "not allowed" after turning it on', 'Newer OwnTracks for iPhone (26.2.3 and later) turns Allow external configuration off again after an update. Check it is still on, also turn on Remote configuration if you see it, then open the setup link again.'],
   ];
   const FIXED = [
+    ['0.8.14', ['Someone added with the same name as a removed person could get things left over from them, such as who could see them.']],
     ['0.8.13', ['Opening the map could put a tracker back on a person after you took it off.', 'Marking someone as a kid also took away their Administrator setting in Home Assistant. Now it tells you instead.', 'Editing or removing a saved place could change a different place with the same name.']],
     ['0.8.12', ['The name at the top of the map was cut off on phones.']],
     ['0.8.10', ['The address you gave a saved place was forgotten when Home Assistant restarted.', 'Following someone at a saved place showed the looked-up address instead of the one you gave it.', 'Drives could be missing from the driving report for someone on the Home Assistant app.']],
@@ -560,7 +562,7 @@
     return trips.reverse();
   }
 
-  /* ---------- road snapping (public OSRM servers for now; swap for a self-hosted one later) ---------- */
+  /* ---------- road snapping (public OSRM servers; never used in private mode) ---------- */
   const SNAP_URL = {
     car: 'https://router.project-osrm.org/match/v1/driving/',
     foot: 'https://routing.openstreetmap.de/routed-foot/match/v1/driving/',
@@ -572,6 +574,7 @@
     const p = snapQ.then(async () => {
       const wait = lastSnapReq + 1100 - Date.now();
       if (wait > 0) await new Promise((r) => setTimeout(r, wait));
+      if (privateMode) throw new Error('private mode'); // turned on while this one was waiting
       lastSnapReq = Date.now();
       return fn();
     });
@@ -606,6 +609,8 @@
     const pts = [];
     for (const p of t.pts) { const q = pts[pts.length - 1]; if (!q || mi(q, p) > 0.01) pts.push(p); }
     if (pts.length < 2) return null;
+    await geoReady;
+    if (privateMode) return null; // the trip is drawn as recorded
     const coords = [];
     const add = (c) => { const q = coords[coords.length - 1]; if (!q || q[0] !== c[0] || q[1] !== c[1]) coords.push(c); };
     let meters = 0, matched = false, offroad = 0;
@@ -657,6 +662,8 @@
   }
 
   async function driveHome(lat, lon, hLat, hLon) {
+    await geoReady;
+    if (privateMode) throw new Error('private mode');
     const url = SNAP_URL.car.replace('/match/', '/route/') + lon.toFixed(5) + ',' + lat.toFixed(5) + ';' + hLon.toFixed(5) + ',' + hLat.toFixed(5) + '?overview=false';
     const res = await snapQueued(() => fetch(url).then((r) => r.json()));
     if (res.code !== 'Ok' || !res.routes || !res.routes.length) throw new Error('no route');
@@ -664,11 +671,11 @@
   }
 
   /* ---------- address + business names: the public OpenStreetMap lookup, or the family's own server ---------- */
-  // null until Clan Radar says which one to use: nothing is asked before that, so a family with its own server
-  // never has a coordinate sent to the public one.
-  let geoOwn = null, geoWS = null, geoKnown;
+  // null until Clan Radar says what may be used: nothing public is asked before that, so a family in private mode or
+  // with its own address server never has a coordinate sent to a public one.
+  let geoOwn = null, privateMode = null, geoWS = null, geoKnown;
   const geoReady = new Promise((r) => { geoKnown = r; });
-  const setGeo = (own, callWS) => { geoOwn = !!own; geoWS = callWS; geoKnown(); };
+  const setGeo = (own, priv, callWS) => { geoOwn = !!own; privateMode = !!priv; geoWS = callWS; geoKnown(); };
   const GEO_URL = 'https://nominatim.openstreetmap.org/reverse?format=jsonv2&addressdetails=1&zoom=18';
   let geoQ = Promise.resolve();
   let lastGeoReq = 0;
@@ -700,8 +707,10 @@
     if (failAt && Date.now() - failAt < 5 * 60e3) return Promise.resolve(null);
     const run = Promise.all([geoQ, geoReady]).then(async () => {
       if (geoOwn) return (await geoWS({ type: 'family_locator/geocode', lat: +lat, lon: +lon })).result;
+      if (privateMode) throw new Error('private mode'); // not kept as "no address", so it works again when turned off
       const wait = lastGeoReq + 1200 - Date.now();
       if (wait > 0) await new Promise((r) => setTimeout(r, wait));
+      if (privateMode) throw new Error('private mode'); // turned on while this one was waiting
       lastGeoReq = Date.now();
       const r = await fetch(`${GEO_URL}&lat=${(+lat).toFixed(5)}&lon=${(+lon).toFixed(5)}`);
       if (!r.ok) throw new Error('address lookup ' + r.status);
@@ -1505,8 +1514,76 @@
         ${row(tr('Clock'), '', sel('clock', [['auto', tr('Automatic')], ['12', tr('12-hour')], ['24', tr('24-hour')]]))}
         ${row(tr('Language'), '', sel('lang', langs))}
         <div class="row" style="margin-top:14px"><button class="btn small ghost" data-act="pref-reset">${tr('Reset to defaults')}</button></div>
+        ${this._privateHtml()}
         ${this._speedingHtml()}
         ${this._isAdmin() ? `<div class="hint" style="margin-top:14px">${tr('Other family-wide settings (how long history is kept, the crash check, when phones switch to live tracking) are in Home Assistant: Settings → Devices & services → Clan Radar → Configure.')}</div>` : ''}`;
+    }
+
+    _privateHtml() {
+      const on = !!privateMode, admin = this._isAdmin();
+      const ctl = admin ? `<input type="checkbox" data-private aria-label="${esc(tr('Private mode'))}" ${on ? 'checked' : ''}>` : `<b>${on ? tr('On') : tr('Off')}</b>`;
+      return `<div class="sech" style="margin-top:18px"><div class="sec">${tr('Private mode (whole family)')}</div></div>
+        <div class="pref"><label>${tr('Private mode')}<span class="d">${tr('Never send a location to public road and address services.')}${admin ? '' : ' ' + tr('Set by your Home Assistant admin for the whole family.')}</span></label>${ctl}</div>
+        ${this._privMsg ? `<div class="msg">${esc(this._privMsg)}</div>` : ''}`;
+    }
+
+    // What private mode does, before it's turned on. OK turns it on; Cancel, Escape or a tap outside leaves it off.
+    _privateAsk() {
+      if (this._privHost) return;
+      const host = this._privHost = document.createElement('div');
+      host.className = 'cr-private-ask';
+      const own = geoOwn;
+      const sr = host.attachShadow({ mode: 'open' });
+      sr.innerHTML = `<style>
+        .bg{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;padding:20px;background:rgba(0,0,0,.6);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+        .box{max-width:420px;width:100%;max-height:calc(100vh - 40px);overflow:auto;box-sizing:border-box;padding:22px 20px;border-radius:18px;background:#0f1b2b;border:1px solid rgba(79,209,255,.35);box-shadow:0 10px 40px rgba(0,0,0,.6);color:#e8f4ff;font-size:15px;line-height:1.5}
+        h2{margin:0 0 10px;font-size:20px}
+        ul{margin:8px 0 12px;padding-left:20px}
+        li{margin:4px 0}
+        button{display:block;width:100%;margin-top:16px;padding:13px;border:0;border-radius:12px;background:#4fd1ff;color:#03121e;font:700 16px system-ui,sans-serif;cursor:pointer}
+        button.no{margin-top:8px;background:transparent;color:#9fd8ff}
+      </style>
+      <div class="bg"><div class="box" role="dialog" aria-modal="true" aria-labelledby="t">
+        <h2 id="t">🔒 ${tr('Turn on private mode?')}</h2>
+        <div>${tr("Clan Radar will stop sending your family's locations to the public services that draw trips along roads and look up addresses. This is for the whole family:")}</div>
+        <ul><li>${tr('Trips are drawn as the phone recorded them, so corners can look cut off.')}</li>
+        <li>${tr("Drive time and miles home by road aren't shown.")}</li>
+        <li>${own ? tr('Street names keep working, because you use your own address server.') : tr("Street names aren't looked up, and you can't search for an address. Saved places still show their names.")}</li></ul>
+        <div>${tr('Map pictures still come from public map companies, which can see the area you look at. Notifications still go through Apple or Google.')}</div>
+        <div style="margin-top:8px">${tr('You can turn it off again here any time.')}</div>
+        <button type="button" class="ok">${tr('OK')}</button><button type="button" class="no">${tr('Cancel')}</button></div></div>`;
+      const done = (ok) => {
+        document.removeEventListener('keydown', key);
+        host.remove();
+        this._privHost = null;
+        if (ok) this._privateSet(true);
+        else { this._sig = ''; this._update(); }
+      };
+      const key = (e) => { if (e.key === 'Escape') done(false); };
+      document.addEventListener('keydown', key);
+      sr.querySelector('.ok').addEventListener('click', () => done(true));
+      sr.querySelector('.no').addEventListener('click', () => done(false));
+      sr.querySelector('.bg').addEventListener('click', (e) => { if (e.target.className === 'bg') done(false); });
+      document.body.appendChild(host);
+      sr.querySelector('.ok').focus();
+    }
+
+    async _privateSet(on) {
+      const before = privateMode;
+      if (on) privateMode = true; // stop asking right away, not when Home Assistant has answered
+      this._privMsg = null;
+      try {
+        privateMode = !!(await this._hass.callWS({ type: 'family_locator/settings/set', private_mode: on })).private_mode;
+        if (privateMode) this._drive = {};
+        else { snapMem.clear(); for (const k of [...geoMem.keys()]) if (k.endsWith('f')) geoMem.delete(k); } // look up what was skipped
+      } catch (e) {
+        privateMode = before;
+        this._privMsg = tr("Couldn't save: {err}", { err: ((e && e.message) || e) });
+      }
+      this._userRender = true;
+      this._sig = '';
+      this._update();
+      if (!privateMode && this._person) this._refresh(true);
     }
 
     // The family's speeding speed, in this login's units.
@@ -1967,7 +2044,7 @@
       this._flBusy = true;
       // Admins: tell Clan Radar which page the card is on, so tapped notifications open it.
       const page = h.user && h.user.is_admin ? (location.pathname || '').split('?')[0] : '';
-      h.callWS(page.length > 1 ? { type: 'family_locator/members', page } : { type: 'family_locator/members' }).then((r) => { setGeo(r.own_geocoder, (m) => this._hass.callWS(m)); this._fl = r.members || []; setFlHeld(this._fl); this._flOk = true; this._me = r.me || null; this._hidden = r.hidden || []; this._things = r.things || []; this._settings = r.settings || this._settings || null; this._ownPhones = r.my_phones || []; this._places = r.places || {}; this._flOwners(); })
+      h.callWS(page.length > 1 ? { type: 'family_locator/members', page } : { type: 'family_locator/members' }).then((r) => { setGeo(r.own_geocoder, r.private_mode, (m) => this._hass.callWS(m)); this._fl = r.members || []; setFlHeld(this._fl); this._flOk = true; this._me = r.me || null; this._hidden = r.hidden || []; this._things = r.things || []; this._settings = r.settings || this._settings || null; this._ownPhones = r.my_phones || []; this._places = r.places || {}; this._flOwners(); })
         .catch(() => { this._flOk = false; })
         .finally(() => { this._flBusy = false; this._meReady = true; this._flAt = Date.now(); this._sig = ''; this._update(); });
     }
@@ -2758,6 +2835,13 @@
 
     _formInput(e) {
       const t = e.target, f = this._form;
+      if (t.dataset && t.dataset.private != null) {
+        if (e.type !== 'change') return;
+        if (!t.checked) { this._privateSet(false); return; }
+        t.checked = false; // it stays off until they tap OK
+        this._privateAsk();
+        return;
+      }
       if (t.dataset && t.dataset.pref) {
         if (e.type === 'input' && t.type !== 'color') return;
         const k = t.dataset.pref;
@@ -2805,7 +2889,12 @@
       try {
         await geoReady;
         if (geoOwn) f.results = (await geoWS({ type: 'family_locator/geocode', q: f.q.trim().slice(0, 200) })).result;
-        else {
+        else if (privateMode) {
+          f.searching = false;
+          f.err = tr('Address search is off in private mode. Move the map to the spot and use the middle of the map instead.');
+          if (this._form === f) this._showForm();
+          return;
+        } else {
         const r = await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5' + (/^[a-z]{2}$/i.test(this._hass.config.country || '') ? '&countrycodes=' + this._hass.config.country.toLowerCase() : '') + '&q=' + encodeURIComponent(f.q.trim()));
         f.results = r.ok ? await r.json() : [];
         }

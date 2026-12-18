@@ -78,6 +78,9 @@ you trust with that.
 
 ## Outside services the map uses
 
+**Private mode** (**⋮ → Settings** on the map, off by default) turns off the address, road and drive time lookups below. See
+[docs/private-mode.md](docs/private-mode.md).
+
 Some features send coordinates to free public services. They receive no names or account details, but they do see
 the coordinates they are asked about:
 
@@ -86,7 +89,7 @@ the coordinates they are asked about:
 | Satellite and street map tiles | Esri, OpenFreeMap | The map area being viewed |
 | Street addresses and place names | OpenStreetMap Nominatim | The coordinates being looked up |
 | Trip lines that follow the roads, and the drive time home | OSRM (project-osrm.org, routing.openstreetmap.de) | The trip's points / the start and home coordinates |
-| "Are you OK?" and alert notifications | The Home Assistant app's push service (Google Firebase on Android, Apple on iPhone) | The notification text |
+| "Are you OK?" and alert notifications | The Home Assistant app's push service (Google Firebase on Android, Apple on iPhone) | The notification text. A crash alert also has the spot, for **Open in Maps** |
 
 You can use your own Nominatim server for street addresses, with no fallback to the public one: see
 [docs/address-server.md](docs/address-server.md). Using your own OSRM is on the wish list for a future version.

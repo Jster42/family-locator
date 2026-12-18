@@ -23,7 +23,8 @@ To go back to the public one, empty the box and save.
 - Your Home Assistant asks your server, so it works away from home and with plain `http` addresses.
 - Street names a phone or browser already looked up are kept there and aren't asked for again.
 - If your server has no `/search`, finding a place by typing its address won't work. Move the map to the spot instead.
-- **This covers addresses only.** Trip lines, drive times and map pictures still use the public services listed in
+- **This covers addresses only.** Trip lines and drive times still use public services, unless you also turn on
+  [Private mode](private-mode.md). Map pictures always do. They're listed in
   [SECURITY.md](../SECURITY.md#outside-services-the-map-uses).
 
 ## It doesn't work
