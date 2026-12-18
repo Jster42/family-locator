@@ -162,7 +162,8 @@ their own colours, and **From / To** picks any time to look back at.
 
 ### Trip lines look wrong
 Trip lines follow roads using the free OSRM service. If it's busy, lines are drawn as recorded and fixed on the
-next load. Off-road stretches are always drawn as recorded. In [Private mode](private-mode.md) every trip is.
+next load. Off-road stretches are always drawn as recorded. In [Private mode](private-mode.md) every trip is,
+unless you have [your own road server](valhalla.md).
 
 ### Arrive and leave alerts go off when nobody moved
 Make the place bigger: open **Saved places**, tap **Remove** on it, then add it again with **+ Add place** and a larger

@@ -31,13 +31,17 @@
           "speeding_mph": "Count it as speeding at or above this speed (mph)",
           "crash_check": "Crash check (ask \"Are you OK?\" after a possible crash, then alert the family)",
           "public_url": "Public address phones use (only if Home Assistant doesn't know it, e.g. a Cloudflare Tunnel; empty = Home Assistant's own)",
-          "geocoder_url": "Your own address lookup server (Nominatim-compatible, e.g. http://192.168.1.10:8080; empty = the public OpenStreetMap one)"
+          "geocoder_url": "Your own address lookup server (Nominatim or Photon, e.g. http://192.168.1.10:8080; empty = the public OpenStreetMap one)",
+          "geocoder_backend": "What your address lookup server is (only matters if you have one)",
+          "valhalla_urls": "Your own road server (Valhalla, e.g. http://192.168.1.10:8002). Public road services are then never used, even if yours is off. Empty = the public ones, unless private mode is on",
+          "owntracks_recorder_url": "Your own OwnTracks Recorder, to import older locations from (e.g. http://192.168.1.10:8083; empty = none)"
         }
       }
     },
     "error": {
       "bad_url": "Use the full https address phones reach from outside your home, like {example} (not an IP address or a .local name).",
-      "bad_geocoder": "Use your server's web address, like http://192.168.1.10:8080."
+      "bad_geocoder": "Use your server's web address, like http://192.168.1.10:8080.",
+      "not_home": "Use an address inside your home, like http://192.168.1.10:8002. Clan Radar doesn't send locations to a server on the internet here."
     }
   },
   "services": {
@@ -62,6 +66,24 @@
         "member": {
           "name": "Member",
           "description": "The person's Clan Radar tracker (device_tracker.family_locator_…). Their member id on its own also works."
+        }
+      }
+    },
+    "import_owntracks": {
+      "name": "Import from OwnTracks Recorder",
+      "description": "Copy someone's older locations from your own OwnTracks Recorder. Set its address in Clan Radar's options first. Running it again adds nothing twice.",
+      "fields": {
+        "member": {
+          "name": "Member",
+          "description": "The person's Clan Radar tracker (device_tracker.family_locator_…). Their member id on its own also works."
+        },
+        "user": {
+          "name": "Recorder user",
+          "description": "Their user name in the Recorder. Empty = the same as their Home Assistant person, like jeff for person.jeff."
+        },
+        "days": {
+          "name": "Days",
+          "description": "How far back to look. Empty = as long as Clan Radar keeps history."
         }
       }
     }

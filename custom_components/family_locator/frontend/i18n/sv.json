@@ -25,6 +25,7 @@
  "Clan Radar will stop sending your family's locations to the public services that draw trips along roads and look up addresses. This is for the whole family:": "Clan Radar slutar skicka familjens platser till de offentliga tjänster som ritar resor längs vägar och slår upp adresser. Det gäller hela familjen:",
  "Trips are drawn as the phone recorded them, so corners can look cut off.": "Resor ritas som telefonen spelade in dem, så kurvor kan se avklippta ut.",
  "Drive time and miles home by road aren't shown.": "Körtid och avstånd hem längs vägen visas inte.",
+ "Trip lines and the drive home keep working, because you use your own road server.": "Reselinjer och vägen hem fortsätter att fungera, eftersom du använder en egen vägserver.",
  "Street names keep working, because you use your own address server.": "Gatunamn fortsätter att fungera, eftersom du använder en egen adresserver.",
  "Street names aren't looked up, and you can't search for an address. Saved places still show their names.": "Gatunamn slås inte upp och du kan inte söka efter en adress. Sparade platser visar fortfarande sina namn.",
  "Map pictures still come from public map companies, which can see the area you look at. Notifications still go through Apple or Google.": "Kartbilder kommer fortfarande från offentliga karttjänster, som kan se vilket område du tittar på. Aviseringar går fortfarande via Apple eller Google.",

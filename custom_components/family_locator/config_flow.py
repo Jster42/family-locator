@@ -15,6 +15,9 @@ from .const import (
     CONF_GEOCODER_URL,
     CONF_PRIVATE_MODE,
     CONF_PUBLIC_URL,
+    CONF_GEOCODER_BACKEND,
+    CONF_RECORDER_URL,
+    CONF_VALHALLA_URLS,
     CONF_MOVE_SPEED_MPH,
     CONF_RETENTION_DAYS,
     CONF_SPEEDING_MPH,
@@ -23,8 +26,11 @@ from .const import (
     DEFAULT_RETENTION_DAYS,
     DEFAULT_SPEEDING_MPH,
     DOMAIN,
+    GEOCODER_BACKEND_NOMINATIM,
+    GEOCODER_BACKEND_PHOTON,
 )
-from .geocoder import clean_geocoder_url
+from .geocoder import clean_geocoder_backend, clean_geocoder_url
+from .valhalla import clean_home_url, clean_urls
 
 
 def clean_public_url(value: str) -> str | None:
@@ -128,6 +134,13 @@ class FamilyLocatorOptions(OptionsFlow):
                     user_input = {**user_input, CONF_GEOCODER_URL: url}
             else:
                 user_input = {**user_input, CONF_GEOCODER_URL: ""}  # empty: the public OpenStreetMap lookup
+            for key, clean in ((CONF_VALHALLA_URLS, clean_urls), (CONF_RECORDER_URL, clean_home_url)):
+                if not str(user_input.get(key) or "").strip():
+                    user_input = {**user_input, key: ""}
+                elif (url := clean(user_input[key])) is None:
+                    errors[key] = "not_home"
+                else:
+                    user_input = {**user_input, key: url}
             if not errors:
                 # Private mode is changed on the map, where it is explained: saving this form must never turn it off.
                 private = self.config_entry.options.get(CONF_PRIVATE_MODE, False)
@@ -145,6 +158,10 @@ class FamilyLocatorOptions(OptionsFlow):
                     vol.All(vol.Coerce(int), vol.Range(min=30, max=120)),
                 vol.Optional(CONF_PUBLIC_URL, description={"suggested_value": o.get(CONF_PUBLIC_URL, self.config_entry.data.get(CONF_PUBLIC_URL, ""))}): str,
                 vol.Optional(CONF_GEOCODER_URL, description={"suggested_value": (user_input or o).get(CONF_GEOCODER_URL, "")}): str,
+                vol.Required(CONF_GEOCODER_BACKEND, default=clean_geocoder_backend((user_input or o).get(CONF_GEOCODER_BACKEND))):
+                    vol.In({GEOCODER_BACKEND_NOMINATIM: "Nominatim", GEOCODER_BACKEND_PHOTON: "Photon"}),
+                vol.Optional(CONF_VALHALLA_URLS, description={"suggested_value": (user_input or o).get(CONF_VALHALLA_URLS, "")}): str,
+                vol.Optional(CONF_RECORDER_URL, description={"suggested_value": (user_input or o).get(CONF_RECORDER_URL, "")}): str,
             }),
             errors=errors,
             description_placeholders={"example": EXAMPLE_URL},

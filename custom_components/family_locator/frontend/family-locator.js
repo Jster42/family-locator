@@ -1,4 +1,4 @@
-// Clan Radar card v2.25.0  https://github.com/hurrell87/clan-radar
+// Clan Radar card v2.26.0  https://github.com/hurrell87/clan-radar
 // custom:people-map-card -> live family map (Map / Satellite / 3D), trips, alerts, saved places, phones
 (() => {
   const ML_VER = '4.7.1';
@@ -18,8 +18,9 @@
   const GUIDE_URL = 'https://github.com/hurrell87/clan-radar/blob/main/docs/troubleshooting.md';
   const ISSUES_URL = 'https://github.com/hurrell87/clan-radar/issues';
   const RELEASES_URL = 'https://github.com/hurrell87/clan-radar/releases';
-  const NEW_VERSION = '0.8.14';
+  const NEW_VERSION = '0.8.15';
   const NEW_IN = [
+    'Use your own road server (Valhalla) for trip lines and the drive home. Public road services are then never asked. Photon works for street names too. Settings \u2192 Devices & services \u2192 Clan Radar \u2192 Configure.',
     'Private mode: your family\u2019s locations are never sent to the public road and address services. An admin turns it on under \u22ee \u2192 Settings.',
     'Choose 24h, 3d or 7d on a person\u2019s page, right above their trips. It starts at the last 24 hours each time you open someone.',
     'Family Locator is now called Clan Radar. Only the name changed: your people, history, alerts and setup links stay as they are.',
@@ -562,7 +563,7 @@
     return trips.reverse();
   }
 
-  /* ---------- road snapping (public OSRM servers; never used in private mode) ---------- */
+  /* ---------- road snapping (public OSRM servers; never used in private mode or with the family's own road server) ---------- */
   const SNAP_URL = {
     car: 'https://router.project-osrm.org/match/v1/driving/',
     foot: 'https://routing.openstreetmap.de/routed-foot/match/v1/driving/',
@@ -574,7 +575,7 @@
     const p = snapQ.then(async () => {
       const wait = lastSnapReq + 1100 - Date.now();
       if (wait > 0) await new Promise((r) => setTimeout(r, wait));
-      if (privateMode) throw new Error('private mode'); // turned on while this one was waiting
+      if (privateMode || ownRoads) throw new Error('no public services'); // changed while this one was waiting
       lastSnapReq = Date.now();
       return fn();
     });
@@ -610,6 +611,18 @@
     for (const p of t.pts) { const q = pts[pts.length - 1]; if (!q || mi(q, p) > 0.01) pts.push(p); }
     if (pts.length < 2) return null;
     await geoReady;
+    if (ownRoads) {
+      // The family's own road server, through Home Assistant. If it can't help, the trip is drawn as recorded: never on
+      // to the public service below.
+      try {
+        const r = await geoWS({ type: 'family_locator/roads/match', foot: !!(t.maxMph && t.maxMph < 12), points: pts.map((p) => [+p.lat, +p.lon]) });
+        if (!r || !(r.coordinates || []).length) throw new Error('no road there');
+        const val = { coords: r.coordinates, miles: r.miles, offroadMiles: r.offroad_miles };
+        snapMem.set(key, val);
+        if (!t.live) snapSave(key, val);
+        return val;
+      } catch (e) { snapMem.set(key, { fail: Date.now() }); return null; }
+    }
     if (privateMode) return null; // the trip is drawn as recorded
     const coords = [];
     const add = (c) => { const q = coords[coords.length - 1]; if (!q || q[0] !== c[0] || q[1] !== c[1]) coords.push(c); };
@@ -663,6 +676,11 @@
 
   async function driveHome(lat, lon, hLat, hLon) {
     await geoReady;
+    if (ownRoads) {
+      const r = await geoWS({ type: 'family_locator/roads/home', lat: +lat, lon: +lon });
+      if (!r) throw new Error('no route');
+      return { mi: r.miles, min: r.minutes };
+    }
     if (privateMode) throw new Error('private mode');
     const url = SNAP_URL.car.replace('/match/', '/route/') + lon.toFixed(5) + ',' + lat.toFixed(5) + ';' + hLon.toFixed(5) + ',' + hLat.toFixed(5) + '?overview=false';
     const res = await snapQueued(() => fetch(url).then((r) => r.json()));
@@ -672,10 +690,10 @@
 
   /* ---------- address + business names: the public OpenStreetMap lookup, or the family's own server ---------- */
   // null until Clan Radar says what may be used: nothing public is asked before that, so a family in private mode or
-  // with its own address server never has a coordinate sent to a public one.
-  let geoOwn = null, privateMode = null, geoWS = null, geoKnown;
+  // with its own address or road server never has a coordinate sent to a public one.
+  let geoOwn = null, ownRoads = null, privateMode = null, geoWS = null, geoKnown;
   const geoReady = new Promise((r) => { geoKnown = r; });
-  const setGeo = (own, priv, callWS) => { geoOwn = !!own; privateMode = !!priv; geoWS = callWS; geoKnown(); };
+  const setGeo = (own, roads, priv, callWS) => { geoOwn = !!own; ownRoads = !!roads; privateMode = !!priv; geoWS = callWS; geoKnown(); };
   const GEO_URL = 'https://nominatim.openstreetmap.org/reverse?format=jsonv2&addressdetails=1&zoom=18';
   let geoQ = Promise.resolve();
   let lastGeoReq = 0;
@@ -1546,8 +1564,8 @@
       <div class="bg"><div class="box" role="dialog" aria-modal="true" aria-labelledby="t">
         <h2 id="t">🔒 ${tr('Turn on private mode?')}</h2>
         <div>${tr("Clan Radar will stop sending your family's locations to the public services that draw trips along roads and look up addresses. This is for the whole family:")}</div>
-        <ul><li>${tr('Trips are drawn as the phone recorded them, so corners can look cut off.')}</li>
-        <li>${tr("Drive time and miles home by road aren't shown.")}</li>
+        <ul>${ownRoads ? `<li>${tr('Trip lines and the drive home keep working, because you use your own road server.')}</li>` : `<li>${tr('Trips are drawn as the phone recorded them, so corners can look cut off.')}</li>
+        <li>${tr("Drive time and miles home by road aren't shown.")}</li>`}
         <li>${own ? tr('Street names keep working, because you use your own address server.') : tr("Street names aren't looked up, and you can't search for an address. Saved places still show their names.")}</li></ul>
         <div>${tr('Map pictures still come from public map companies, which can see the area you look at. Notifications still go through Apple or Google.')}</div>
         <div style="margin-top:8px">${tr('You can turn it off again here any time.')}</div>
@@ -2044,7 +2062,7 @@
       this._flBusy = true;
       // Admins: tell Clan Radar which page the card is on, so tapped notifications open it.
       const page = h.user && h.user.is_admin ? (location.pathname || '').split('?')[0] : '';
-      h.callWS(page.length > 1 ? { type: 'family_locator/members', page } : { type: 'family_locator/members' }).then((r) => { setGeo(r.own_geocoder, r.private_mode, (m) => this._hass.callWS(m)); this._fl = r.members || []; setFlHeld(this._fl); this._flOk = true; this._me = r.me || null; this._hidden = r.hidden || []; this._things = r.things || []; this._settings = r.settings || this._settings || null; this._ownPhones = r.my_phones || []; this._places = r.places || {}; this._flOwners(); })
+      h.callWS(page.length > 1 ? { type: 'family_locator/members', page } : { type: 'family_locator/members' }).then((r) => { setGeo(r.own_geocoder, r.own_roads, r.private_mode, (m) => this._hass.callWS(m)); this._fl = r.members || []; setFlHeld(this._fl); this._flOk = true; this._me = r.me || null; this._hidden = r.hidden || []; this._things = r.things || []; this._settings = r.settings || this._settings || null; this._ownPhones = r.my_phones || []; this._places = r.places || {}; this._flOwners(); })
         .catch(() => { this._flOk = false; })
         .finally(() => { this._flBusy = false; this._meReady = true; this._flAt = Date.now(); this._sig = ''; this._update(); });
     }

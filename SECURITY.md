@@ -91,8 +91,10 @@ the coordinates they are asked about:
 | Trip lines that follow the roads, and the drive time home | OSRM (project-osrm.org, routing.openstreetmap.de) | The trip's points / the start and home coordinates |
 | "Are you OK?" and alert notifications | The Home Assistant app's push service (Google Firebase on Android, Apple on iPhone) | The notification text. A crash alert also has the spot, for **Open in Maps** |
 
-You can use your own Nominatim server for street addresses, with no fallback to the public one: see
-[docs/address-server.md](docs/address-server.md). Using your own OSRM is on the wish list for a future version.
+You can use your own servers instead, and Clan Radar then never falls back to the public ones, even if yours is off:
+- **Street addresses:** your own Nominatim or Photon server. See [docs/address-server.md](docs/address-server.md).
+- **Trip lines and the drive home:** your own Valhalla server. See [docs/valhalla.md](docs/valhalla.md). Only addresses
+  inside your home are accepted, so locations can't be sent to a road server on the internet by mistake.
 
 The map library itself (MapLibre GL, BSD-3 licence) ships inside the integration and is served by your own Home
 Assistant, so no code is downloaded from a CDN when the map opens.
