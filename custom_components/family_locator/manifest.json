@@ -25,5 +25,5 @@
     "pyicloud>=2.3.0"
   ],
   "single_config_entry": true,
-  "version": "0.12.5"
+  "version": "0.12.6"
 }

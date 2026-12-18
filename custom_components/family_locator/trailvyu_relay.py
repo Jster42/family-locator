@@ -141,9 +141,13 @@ class RelayClient:
                         v = point.get(key)
                         return v if isinstance(v, (int, float)) and math.isfinite(v) and low <= v <= high else None
                     batt, charging = self.fl.battery(member_id)
+                    since = info.get("since")
+                    quiet = info.get("quiet")
                     members.append({
                         "id": member_id, "name": str(info["name"])[:80], "tid": str(info["tid"])[:8],
                         "kid": bool(info.get("kid")), "status": info["status"], "motion": info.get("motion"),
+                        "since": since if type(since) is int and 0 <= since <= 4102444800 else None,
+                        "quiet": quiet if quiet in ("no_signal", "phone_dead") else None,
                         "mode": info["mode"], "connected": bool(info["connected"]), "platform": info.get("platform"),
                         "source": info.get("source"), "source_kind": info.get("source_kind"),
                         "lat": num("lat", -90, 90), "lon": num("lon", -180, 180),

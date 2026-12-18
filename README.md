@@ -1,6 +1,6 @@
 # ClanRadar for Home Assistant
 
-> Derived from the original MIT-licensed [Family Locator](https://github.com/hurrell87/family-locator). Upstream credit and license retained.
+> Derived from the original MIT-licensed [Family Locator](https://github.com/hurrell87/Clan-Radar). Upstream credit and license retained.
 
 Existing `family_locator` identifiers are retained for in-place upgrades. Older screenshots and videos may show the original branding.
 
@@ -50,7 +50,7 @@ Free and open source. Works with **iPhone and Android** through the free [OwnTra
 | 🧭 **Trips** | Every trip is logged with start, end, miles, time, average and top speed. Trip lines follow the real roads. |
 | 🌲 **Off-road aware** | Leave the road on an ATV or a trail and the line follows exactly where you went instead of jumping to the nearest road. |
 | 📶 **No-signal gaps filled in** | The phone saves its path while it has no signal and sends it later. The map draws that stretch as a dotted line. |
-| 🪫 **"No signal" vs "Phone dead"** | If a phone goes quiet, ClanRadar checks on it. It tells you whether the phone lost signal or the battery died, using the last battery reading. |
+| 🪫 **"No signal" vs "Phone dead"** | If a phone goes quiet, ClanRadar checks on it. It tells you whether the phone lost signal or the battery died, using the last battery reading. When someone was last seen stopped, the map retains their last known place and arrival time; the separate phone status still reports the lost signal or low battery. |
 | 🔔 **Smart alerts** | "Tell me when Mia gets home", "when Grandma leaves her house", or "if Leo isn't at school by 8:00 on weekdays". Alerts skip weeks when that person is somewhere else. |
 | 🆘 **Crash check** | After a sudden stop from driving speed, the phone sounds an alarm and asks "Are you OK?". If nobody answers in 60 seconds, the family is alerted with the location. |
 | 👶 **Kid accounts** | Kids are tracked but can't change ClanRadar settings or receive the parents' safety alerts. Their Home Assistant login isn't changed; an administrator login still has administrator permissions. |
@@ -122,7 +122,7 @@ GPS is only as good as the phone's view of the sky. Inside buildings, a location
 
 ### Home Assistant 2026.11 and newer: Marketplace (recommended)
 
-1. Go to **Settings → Marketplace → Add from link** and enter `hurrell87/family-locator`.
+1. Go to **Settings → Marketplace → Add from link** and enter `Tasumin/family-locator`.
 2. Connect GitHub if it asks, then install **ClanRadar**.
 3. **Restart Home Assistant.**
 4. Go to **Settings → Devices & services → Add integration → ClanRadar**.
@@ -130,7 +130,7 @@ GPS is only as good as the phone's view of the sky. Inside buildings, a location
 ### Home Assistant 2026.10 and older: HACS
 
 1. In HACS, open the ⋮ menu → **Custom repositories**.
-2. Add `https://github.com/hurrell87/family-locator` with type **Integration**.
+2. Add `https://github.com/Tasumin/family-locator` with type **Integration**.
 3. Search for **ClanRadar**, install it, then **restart Home Assistant**.
 4. Go to **Settings → Devices & services → Add integration → ClanRadar**.
 
@@ -192,6 +192,8 @@ Full walkthrough with screenshots: **[docs/adding-family.md](docs/adding-family.
 When it's connected, the Phones list shows **Live** or **Online · 🔒 encrypted**.
 
 Got a new phone? Tap **New phone** next to the person and send them the fresh link. The old phone stops working right away.
+
+**Trip history:** Open a person to choose 24 hours, 3 days or 7 days. Opening another person restores the configured default (24 hours unless changed).
 
 ### iPhones: Find My as a backup
 
@@ -391,7 +393,7 @@ The map library (MapLibre) ships with the integration. The map uses free public 
 
 ## Support this project
 
-ClanRadar is free and always will be. **If you'd like to support this project, that would be wonderful.** If not, I'd still love to hear how it works for you, and please let me know if you have any problems by opening an [issue](https://github.com/hurrell87/family-locator/issues). Thank you! 🙏
+ClanRadar is free and always will be. **If you'd like to support this project, that would be wonderful.** If not, I'd still love to hear how it works for you, and please let me know if you have any problems by opening an [issue](https://github.com/Tasumin/family-locator/issues). Thank you! 🙏
 
 <p align="center">
   <a href="https://www.paypal.me/sjock2006"><img src="https://img.shields.io/badge/Support%20on-PayPal-00457C?style=for-the-badge&logo=paypal&logoColor=white" alt="Support on PayPal"></a>

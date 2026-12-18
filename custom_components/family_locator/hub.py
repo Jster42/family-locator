@@ -63,6 +63,7 @@ from .const import (
     SIGNAL_MEMBER_ADDED,
     SIGNAL_MEMBER_UPDATED,
     STALE_MINUTES,
+    STAY_DAYS,
     STATUS_LIVE,
     STATUS_LOCATION_OFF,
     STATUS_NO_SIGNAL,
@@ -85,6 +86,7 @@ from .db import PointDB
 from .findmy_service import FindMyService
 from .i18n import from_accept_language
 from .page import render_page
+from .stay import StayTracker, Zone, replay
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -150,6 +152,10 @@ class FamilyLocator:
         self.week_stats: dict[str, dict[str, Any]] = {}
         self._stats_at: dict[str, float] = {}
         self._stats_dirty: set[str] = set(self.data["members"])
+        # Where everyone is staying and since when (stay.py), and who has to be worked out again.
+        self._stays: dict[str, StayTracker] = {}
+        self._stays_dirty: set[str] = set()
+        self._stay_zones: list[Zone] = []
 
     # ---------- settings ----------
     @property
@@ -184,14 +190,12 @@ class FamilyLocator:
         self.safety = CrashWatch(self)
         stored = await self._store.async_load()
         if stored:
-            self.data = {
-                "members": stored.get("members", {}),
-                "invites": stored.get("invites", {}),
-                "access": stored.get("access", {}),
-                "hidden": stored.get("hidden", []),  # people an admin hid from the map (e.g. an mqtt login)
-                "things": stored.get("things", []),  # tags and trackers shown on the map: Tile, AirTag, a car (#15, #25)
-                "card_page": stored.get("card_page"),  # the dashboard page the card is on, for notifications to open
-            }
+            # Keep everything that was saved. Listing the keys here once lost the places' own addresses and the
+            # Find My links on every restart, because they were added to the file but not to the list.
+            # hidden: people an admin hid from the map (e.g. an mqtt login). things: tags and trackers shown on the
+            # map: Tile, AirTag, a car (#15, #25). card_page: the dashboard page the card is on, for notifications.
+            # places: a saved place's own address (#65). fm_links: Find My setup links.
+            self.data = {**self.data, "things": [], "card_page": None, **stored}
             if "access" not in stored:
                 # Upgrading from a version without permissions: nobody loses anything they could do before.
                 await async_grandfather(self)
@@ -207,6 +211,7 @@ class FamilyLocator:
                 self._ot_seen[mid] = ot[-1]
             elif latest and latest.get("trig") not in ("findmy", "tracker"):
                 self._ot_seen[mid] = latest
+        await self._refresh_stays()
         now = time.time()
         self._stats_dirty = set(self.members)  # sensors get this week's totals on the first tick
         for token, inv in list(self.data["invites"].items()):
@@ -280,6 +285,7 @@ class FamilyLocator:
                 self.watch_until.pop(mid)
                 if not self._is_moving(mid):
                     self._set_mode(mid, MODE_SIGNIFICANT)
+        await self._refresh_stays()
         if self.safety:
             self.safety.tick(now)
         if self.findmy:
@@ -892,6 +898,7 @@ class FamilyLocator:
         if delete_history:
             await self.hass.async_add_executor_job(self.db.delete_member, mid)
         self.last.pop(mid, None)
+        self._stays.pop(mid, None)
         await self._save()
         self._listen_sources()
         async_dispatcher_send(self.hass, SIGNAL_MEMBER_UPDATED.format(mid))
@@ -1132,6 +1139,9 @@ class FamilyLocator:
         prev = self.last.get(mid)
         if prev is None or p["tst"] >= prev["tst"]:
             self.last[mid] = p
+            self._stays.setdefault(mid, StayTracker()).add(p, self._stay_zones)
+        else:
+            self._stays_dirty.add(mid)   # sent late: it may change when they arrived
         self._unreachable.pop(mid, None)   # we just heard from it
         self._rechecked.pop(mid, None)
         if not p["backfilled"]:
@@ -1304,13 +1314,60 @@ class FamilyLocator:
             })
         return out
 
+    # ---------- where they're staying, and since when (stay.py) ----------
+    def _zones(self) -> list[Zone]:
+        out = []
+        for st in self.hass.states.async_all("zone"):
+            a = st.attributes
+            if a.get("latitude") is None or a.get("longitude") is None or a.get("passive") or st.state == "unavailable":
+                continue
+            out.append(Zone(st.entity_id, float(a["latitude"]), float(a["longitude"]), float(a.get("radius", 100))))
+        return sorted(out, key=lambda z: z.id)
+
+    async def _refresh_stays(self) -> None:
+        """Work stays out again from the saved points where needed: at startup, after late points, when a place changes."""
+        zones = self._zones()
+        if zones != self._stay_zones:
+            self._stay_zones = zones
+            self._stays_dirty.update(self.members)
+        self._stays_dirty.update(mid for mid in self.last if mid not in self._stays)
+        for mid in list(self._stays_dirty):
+            self._stays_dirty.discard(mid)
+            if mid not in self.members:
+                self._stays.pop(mid, None)
+                continue
+            now = int(time.time())
+
+            def _work(mid: str = mid) -> StayTracker:
+                return replay(self.db.driving_points(mid, now - STAY_DAYS * 86400, now + 60), zones)
+
+            tracker = await self.hass.async_add_executor_job(_work)
+            last = self.last.get(mid)
+            if last and (tracker.now is None or last["tst"] > tracker.now.last):
+                tracker.add(last, zones)  # came in while we were reading
+            self._stays[mid] = tracker
+
+    def stay_since(self, mid: str) -> int | None:
+        """When they arrived where they are now."""
+        t, p = self._stays.get(mid), self.last.get(mid)
+        return t.now.since if t and t.now and p and t.now.last == p["tst"] else None
+
+    def _settled(self, mid: str, p: dict[str, Any]) -> bool:
+        """Last heard from staying somewhere, not on the way. A phone that isn't moving has nothing to report, so
+        however long it's quiet, they're still there as far as anyone knows."""
+        mph = self._mph(p)
+        if self.in_zone(p):
+            return mph < DRIVING_MPH
+        since = self.stay_since(mid)
+        return mph < 2 or (mph < 5 and since is not None and p["tst"] - since >= STOP_MINUTES * 60)
+
     # ---------- status ----------
     def status(self, mid: str) -> dict[str, Any]:
         m = self.members[mid]
         p = self.last.get(mid)
         now = time.time()
         if not p:
-            return {"status": STATUS_WAITING, "age": None}
+            return {"status": STATUS_WAITING, "age": None, "quiet": None, "since": None}
         age = now - p["tst"]
         mph = self._mph(p)
         # How long a silence is normal right now. In live mode the phone reports every 10-15 s,
@@ -1351,8 +1408,14 @@ class FamilyLocator:
             st = lost                  # no Home Assistant app to check with: fall back to a long silence
         else:
             st = STATUS_STATIONARY
+        # Quiet while staying somewhere: their status stays that place until they're heard moving again.
+        # What's up with the phone is still told, as "quiet".
+        quiet = None
+        if st == lost and self._settled(mid, p):
+            quiet, st = lost, STATUS_STATIONARY
         checked = self._checked_at(mid)
-        return {"status": st, "age": int(age), "mph": round(mph, 1), "checked": int(checked) if checked else None}
+        return {"status": st, "age": int(age), "mph": round(mph, 1), "checked": int(checked) if checked else None,
+                "quiet": quiet, "since": self.stay_since(mid)}
 
     def motion(self, mid: str, now: float | None = None) -> str | None:
         """drive, drive_stopped, walk or stop right now, with stop-and-go traffic kept as a drive (movement.py)."""

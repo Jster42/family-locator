@@ -84,6 +84,7 @@
  "Hi {name}! Join Family Locator": "Cześć {name}! Dołącz do Family Locator",
  "Hi {name}! Tap this link on your phone to join our Family Locator:": "Cześć {name}! Dotknij tego linku w telefonie, żeby dołączyć do naszego Family Locator:",
  "Hidden by this card's exclude setting": "Ukryte przez ustawienie wykluczeń tej karty",
+ "To show them again: edit your dashboard, tap Edit on this card, delete their names under exclude, then save.": "Aby pokazać je ponownie: edytuj pulpit, dotknij Edytuj na tej karcie, usuń ich nazwy pod exclude i zapisz.",
  "Hidden for everyone": "Ukryte dla wszystkich",
  "Hidden from the map": "Ukryte na mapie",
  "Hide from map": "Ukryj na mapie",
@@ -482,5 +483,6 @@
  "{n} alert": "{n} alert",
  "{n} alerts": "Alerty: {n}",
  "{n} place": "{n} miejsce",
- "{n} places": "Miejsca: {n}"
+ "{n} places": "Miejsca: {n}",
+ "Since {time}": "Od {time}"
 }

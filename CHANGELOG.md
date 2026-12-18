@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.12.6
+- Ported upstream Clan-Radar improvements: persistent arrival times from saved points; a stationary person remains at their last known place even if their phone goes quiet. Phone connectivity is reported separately as the tracker/status sensor attribute `quiet`; automations that depend on lost-signal status should check both `status` and `quiet`.
+- Improved Find My session recovery using the existing encrypted saved-password opt-in.
+- Saved addresses, setup links and other stored settings survive restarts.
+- Improved driving detection for sparse, slow-reported fixes; walking is still excluded.
+- Moved the 24h / 3d / 7d history controls onto the person’s trips page; opening a person restores the configured default.
+- Added guidance for restoring people excluded from the card and corrected repository help links.
+- Added arrival and quiet fields to the permission-gated web-card relay response; the hosted adapter must forward them to display them in the browser. Existing household sharing selections and history permissions are unchanged.
+- Includes upstream regression tests and a relay permission regression test.
+
 ## 0.12.5
 - Opening the map no longer reattaches a tracker you removed. If attaching a new phone fails, the setup screen tells you how to link it yourself.
 - Marking a person as a kid no longer changes their Home Assistant login or administrator rights. The map shows a warning instead.

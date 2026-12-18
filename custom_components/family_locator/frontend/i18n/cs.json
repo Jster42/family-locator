@@ -84,6 +84,7 @@
  "Hi {name}! Join Family Locator": "Ahoj {name}! Přidej se k Family Locator",
  "Hi {name}! Tap this link on your phone to join our Family Locator:": "Ahoj {name}! Klepni na tento odkaz v telefonu a přidej se k našemu Family Locator:",
  "Hidden by this card's exclude setting": "Skryto nastavením vyloučení této karty",
+ "To show them again: edit your dashboard, tap Edit on this card, delete their names under exclude, then save.": "Chcete-li je znovu zobrazit: upravte ovládací panel, klepněte u této karty na Upravit, smažte jejich jména pod exclude a uložte.",
  "Hidden for everyone": "Skryto pro všechny",
  "Hidden from the map": "Skryto na mapě",
  "Hide from map": "Skrýt z mapy",
@@ -482,5 +483,6 @@
  "{n} alert": "{n} upozornění",
  "{n} alerts": "{n} upozornění",
  "{n} place": "{n} místo",
- "{n} places": "Místa: {n}"
+ "{n} places": "Místa: {n}",
+ "Since {time}": "Od {time}"
 }

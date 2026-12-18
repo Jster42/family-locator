@@ -23,3 +23,22 @@ async def test_web_card_default_denies_and_history_is_separate():
     entry.options["web_view_history"] = True
     assert (await call("web_track",member="b"))[0] == 403
     assert (await call("web_track",member="a",start=0,end=9999999999))[0] == 400
+
+@pytest.mark.asyncio
+async def test_web_card_arrival_and_quiet_only_for_shared_members():
+    entry = SimpleNamespace(data={}, options={"web_view_members": ["a"]})
+    info = {"name": "A", "tid": "AA", "status": "stationary",
+            "quiet": "no_signal", "since": 1700000000,
+            "mode": "battery_saver", "connected": True}
+    fl = SimpleNamespace(entry=entry, members={"a": {}, "b": {}}, speeding_mph=70,
+                         last={}, member_info=lambda mid: info,
+                         battery=lambda mid: (50, False))
+    ws = SimpleNamespace(send_json=AsyncMock())
+    await RelayClient(fl, {}).web_card(ws, {"id": "a"*32, "type": "web_card"})
+    response = ws.send_json.call_args.args[0]
+    assert response["status"] == 200
+    result = json.loads(base64.b64decode(response["body"]))
+    assert [m["id"] for m in result["members"]] == ["a"]
+    assert result["members"][0]["since"] == 1700000000
+    assert result["members"][0]["quiet"] == "no_signal"
+    assert result["history"] is False

@@ -154,7 +154,11 @@ class MemberStatus(SensorEntity, RestoreEntity):
 
     def _refresh(self) -> None:
         label = self._compute()
-        if label != self._label:
+        arrived = None if label in MOVING or label in OFF_LABELS.values() else self._fl.stay_since(self._mid)
+        if arrived:
+            # Since they got there, whatever the phone did in between (stay.py).
+            self._label, self._since = label, float(arrived)
+        elif label != self._label:
             self._label, self._since = label, time.time()
 
     @property
