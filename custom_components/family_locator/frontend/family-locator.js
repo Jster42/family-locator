@@ -1,8 +1,8 @@
-// ClanRadar card v2.21.7  https://github.com/Tasumin/family-locator
+// ClanRadar card v2.21.8  https://github.com/Tasumin/family-locator
 // custom:people-map-card -> live family map (Map / Satellite / 3D), trips, alerts, saved places, phones
 (() => {
   const ML_VER = '4.7.1';
-  const CARD_VER = '2.21.7';
+  const CARD_VER = '2.21.8';
   const WEB_PORTAL = ['/relay/account','/account'].includes(location.pathname);
   const ASSET_ROOT = WEB_PORTAL ? location.pathname + '/assets' : '/family_locator_static';
   // Served by the integration itself (no CDN): works without internet access to unpkg and can't be swapped out.
@@ -20,8 +20,11 @@
   const GUIDE_URL = 'https://github.com/Tasumin/family-locator/blob/main/docs/troubleshooting.md';
   const ISSUES_URL = 'https://github.com/Tasumin/family-locator/issues';
   const RELEASES_URL = 'https://github.com/Tasumin/family-locator/releases';
-  const NEW_VERSION = '0.12.9';
+  const NEW_VERSION = '0.12.10';
   const NEW_IN = [
+    'Everyone can have their own Home, and travel mode makes another saved place Home for up to 14 days. Tap yourself on the map to set it.',
+    'If your own road or address server stops answering, admins get a push and a note at the top of the map. Nothing is sent to the public services instead.',
+
     "Use your own Photon address server and Valhalla road server, and import older locations from OwnTracks Recorder.",
     "Trips can show recorded speeds in colour; tap a route to see the speed and time.",
     "Hosted OwnTracks phone reports now require encryption.",
@@ -73,6 +76,7 @@
     ['Still "not allowed" after turning it on', 'Newer OwnTracks for iPhone (26.2.3 and later) turns Allow external configuration off again after an update. Check it is still on, also turn on Remote configuration if you see it, then open the setup link again.'],
   ];
   const FIXED = [
+    ["0.12.10", ["When your own address or road server is off, admins are told why street names or road lines are missing."]],
     ["0.12.9", ["Private mode keeps your configured local road server working."]],
     ['0.12.8', ['Hosted setup no longer sends saved-place coordinates in readable configuration.']],
     ['0.12.7', ['Private mode blocks public road and address lookups; browser sharing permissions are unchanged.']],
@@ -712,7 +716,9 @@
     if (ownRoads) {
       try {
         const got = await geoWS({ type: 'family_locator/roads/match', points: pts.map(p => [p.lat, p.lon]), foot: !!(t.maxMph && t.maxMph < 12) });
-        if (!ownRoads || !got || !got.coordinates) return null;
+        if (!ownRoads) return null;
+        noteUp("roads");
+        if (!got || !got.coordinates) return null;
         const val = { coords: got.coordinates, miles: got.miles, offroadMiles: got.offroad_miles };
         snapMem.set(key, val);
         if (!t.live) snapSave(key, val);
@@ -770,12 +776,14 @@
     return val;
   }
 
-  async function driveHome(lat, lon, hLat, hLon) {
+  async function driveHome(lat, lon, hLat, hLon, zone) {
     if (WEB_PORTAL) throw new Error('browser road lookup disabled');
     await geoReady;
     if (ownRoads) {
-      const got = await geoWS({ type: 'family_locator/roads/home', lat, lon });
-      if (!ownRoads || !got) throw new Error('no route');
+      const got = await geoWS({ type: 'family_locator/roads/home', lat, lon, ...(zone && zone !== 'zone.home' ? { zone } : {}) });
+      if (!ownRoads) throw new Error('no route');
+      noteUp('roads');
+      if (!got) throw new Error('no route');
       return { mi: got.miles, min: got.minutes };
     }
     if (privateMode) throw new Error('private mode');
@@ -791,6 +799,22 @@
   let geoOwn = null, ownRoads = null, privateMode = null, geoWS = null, geoKnown;
   const geoReady = new Promise((r) => { geoKnown = r; });
   const setGeo = (own, roads, priv, callWS) => { geoOwn = !!own; ownRoads = roads === true; privateMode = priv !== false || typeof roads !== "boolean"; geoWS = callWS; geoKnown(); };
+  // The family's own road / address server is down: the map says so (see _downBanner). Only Clan Radar decides that
+  // (one failed lookup is often just a blip); an answer here clears it straight away.
+  const svcDown = { roads: false, geocoder: false };
+  const noteUp = (what) => { svcDown[what] = false; };
+  const isDown = (what) => svcDown[what];
+  const setDown = (list) => { for (const k of Object.keys(svcDown)) svcDown[k] = (list || []).includes(k); };
+  async function ownGeo(msg) {
+    try {
+      const r = (await geoWS(msg)).result;
+      noteUp('geocoder');
+      return r;
+    } catch (e) {
+      if (e && e.code === 'geocoder') noteUp('geocoder'); // it answered, just with no address
+      throw e;
+    }
+  }
   const GEO_URL = 'https://nominatim.openstreetmap.org/reverse?format=jsonv2&addressdetails=1&zoom=18';
   let geoQ = Promise.resolve();
   let lastGeoReq = 0;
@@ -823,7 +847,7 @@
     const failAt = geoMem.get(k + 'f');
     if (failAt && Date.now() - failAt < 5 * 60e3) return Promise.resolve(null);
     const run = Promise.all([geoQ, geoReady]).then(async () => {
-      if (geoOwn) return (await geoWS({ type: 'family_locator/geocode', lat: +lat, lon: +lon })).result;
+      if (geoOwn) return ownGeo({ type: 'family_locator/geocode', lat: +lat, lon: +lon });
       if (privateMode) throw new Error('private mode'); // not kept as "no address", so it works again when turned off
       const wait = lastGeoReq + 1200 - Date.now();
       if (wait > 0) await new Promise((r) => setTimeout(r, wait));
@@ -1041,6 +1065,7 @@
   .pw{font-size:13px;color:#c5d6e6;text-align:right}
   .dim{color:#6f879c}
   .hint{font-size:12px;color:#7fa3c2;padding:4px 2px 8px;line-height:1.4}
+  .homebox{margin:8px 0;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.04)}.homebox ha-icon{--mdc-icon-size:16px;margin-right:6px;vertical-align:-2px}
   .empty{padding:14px;border-radius:14px;background:rgba(255,255,255,.04);color:#c5d6e6;font-size:14px}
   .sech{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:6px}
   .form{display:flex;flex-direction:column;gap:9px;padding:14px;border-radius:16px;background:rgba(255,255,255,.04);border:1px solid rgba(79,209,255,.25)}
@@ -1152,6 +1177,7 @@
   .updbar{display:flex;align-items:center;gap:10px;margin:2px 0 12px;padding:10px 12px;border-radius:14px;background:linear-gradient(90deg,rgba(79,209,255,.16),rgba(86,240,168,.12));border:1px solid rgba(79,209,255,.35)}
   .updbar ha-icon{color:#4fd1ff;--mdc-icon-size:26px;flex:none}
   .updbar .t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;font-size:13px}
+  .downbar{background:rgba(255,176,32,.12);border-color:rgba(255,176,32,.45)}.downbar ha-icon{color:#ffb020}
   .updbar .t b{font-size:14px}.updbar .t span{opacity:.8}.updbar .lnk{background:none;border:0;padding:0;font:inherit;color:#4fd1ff;text-decoration:underline;cursor:pointer}
   .dfilter{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:14px 0 2px;padding:10px 12px;border-radius:12px;background:rgba(79,209,255,.08);border:1px solid rgba(79,209,255,.25);font-size:13px;color:#cfe9ff}
   .chip.bad.hl{box-shadow:0 0 0 2px #ff6b75 inset;color:#fff}
@@ -1641,6 +1667,24 @@
         + `<button class="btn small" data-act="upd-open">${esc(tr('Update'))}</button><button class="btn small ghost" data-act="upd-later">${esc(tr('Later'))}</button></div>`;
     }
 
+    // The family's own road or address server isn't answering: say so at the top of the map and in Troubleshooting,
+    // for admins only (they can fix it; Home Assistant also sends them a push).
+    _downNotes() {
+      const out = [];
+      if (WEB_PORTAL || !this._isAdmin()) return out;
+      if (ownRoads && isDown('roads')) {
+        out.push([tr("Your road server isn't answering"), tr("Trips are drawn as recorded, with no drive home, until it's back. Nothing is sent to the public road services instead.")]);
+      }
+      if (geoOwn && isDown('geocoder')) {
+        out.push([tr("Your address server isn't answering"), tr("Street names are missing until it's back. Nothing is sent to the public lookup instead.")]);
+      }
+      return out;
+    }
+
+    _downBanner() {
+      return this._downNotes().map(([b, s]) => `<div class="updbar downbar"><ha-icon icon="mdi:server-network-off"></ha-icon><div class="t"><b>${esc(b)}</b><span>${esc(s)}</span></div></div>`).join('');
+    }
+
     _settingsHtml() {
       const sel = (k, opts) => `<select data-pref="${k}">${opts.map(([v, l]) => `<option value="${esc(v)}" ${String(PREF[k]) === String(v) ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>`;
       const row = (label, desc, ctl) => `<div class="pref"><label>${label}${desc ? `<span class="d">${desc}</span>` : ''}</label>${ctl}</div>`;
@@ -1775,6 +1819,7 @@
         if (m.findmy && m.findmy.state === 'reauth') out.push(['bad', tr('Find My needs {name} to sign in again', { name: first }), tr('Phones → {name} → Reconnect Find My, then send them the link.', { name: first }) + goPh]);
       }
       if (admin && !this._myPhones().length) out.push(['bad', tr("Your phone can't get alerts"), tr('Sign in to the Home Assistant app on your phone with the same login you use here. Then it shows up under Send to when you make an alert.')]);
+      for (const [b, s] of this._downNotes()) out.push(['bad', esc(b), esc(s)]);
       const u = this._update_info();
       if (u.update) out.push(['info', tr('Version {v} is available', { v: esc(u.latest) }), tr('Update it in Home Assistant: Settings → Updates.')]);
       return out;
@@ -2242,8 +2287,8 @@
       const revision = this._flRevision || 0;
       // Admins: tell ClanRadar which page the card is on, so tapped notifications open it.
       const page = h.user && h.user.is_admin ? (location.pathname || '').split('?')[0] : '';
-      h.callWS(page.length > 1 ? { type: 'family_locator/members', page } : { type: 'family_locator/members' }).then((r) => { if (revision !== (this._flRevision || 0)) return; setGeo(r.own_geocoder, r.own_roads, r.private_mode, (m) => this._hass.callWS(m)); if (privateMode && !ownRoads) this._drive = {}; this._fl = r.members || []; setFlHeld(this._fl); this._flOk = true; this._me = r.me || null; this._hidden = r.hidden || []; this._things = r.things || []; this._settings = r.settings || this._settings || null; this._ownPhones = r.my_phones || []; this._places = r.places || {}; this._flOwners(); })
-        .catch(() => { this._flOk = false; privateMode = true; ownRoads = false; })
+      h.callWS(page.length > 1 ? { type: 'family_locator/members', page } : { type: 'family_locator/members' }).then((r) => { if (revision !== (this._flRevision || 0)) return; setGeo(r.own_geocoder, r.own_roads, r.private_mode, (m) => this._hass.callWS(m)); if (privateMode && !ownRoads) this._drive = {}; if (!WEB_PORTAL) setDown(r.down); else setDown([]); this._personHomes = WEB_PORTAL ? {} : r.person_homes || {}; this._fl = r.members || []; setFlHeld(this._fl); this._flOk = true; this._me = r.me || null; this._hidden = r.hidden || []; this._things = r.things || []; this._settings = r.settings || this._settings || null; this._ownPhones = r.my_phones || []; this._places = r.places || {}; this._flOwners(); })
+        .catch(() => { this._flOk = false; privateMode = true; ownRoads = false; setDown([]); this._personHomes = {}; })
         .finally(() => { this._flBusy = false; this._meReady = true; this._flAt = revision === (this._flRevision || 0) ? Date.now() : 0; this._sig = ''; this._update(); });
     }
 
@@ -2389,17 +2434,18 @@
 
     _ensureDrive(pid) {
       if (WEB_PORTAL || (privateMode && !ownRoads) || this._lite()) return;
-      const h = this._hass, s = h.states[pid], a = s.attributes, home = h.states['zone.home'];
-      if (!home || home.attributes.latitude == null || a.latitude == null || s.state === 'home') return;
+      const h = this._hass, s = h.states[pid], a = s.attributes, zone = this._homeOf(pid), home = h.states[zone];
+      if (!home || home.attributes.latitude == null || a.latitude == null || this._statusOf(pid).atHome) return;
       const ft = h.states[this._trk(pid)];
       if (ft && ft.attributes.member_id) return; // ClanRadar works this out on the server
       this._drive = this._drive || {};
-      const key = (+a.latitude).toFixed(3) + ',' + (+a.longitude).toFixed(3);
+      const key = zone + ':' + home.attributes.latitude + ',' + home.attributes.longitude + ':' + (+a.latitude).toFixed(3) + ',' + (+a.longitude).toFixed(3);
       const cur = this._drive[pid];
-      if (cur && (cur.loading || (cur.key === key && cur.ok) || Date.now() - cur.at < 120000)) return;
-      const rec = { key, loading: true, at: Date.now(), mi: cur ? cur.mi : null, min: cur ? cur.min : null };
+      const same = cur && cur.zone === zone && cur.homeLat === home.attributes.latitude && cur.homeLon === home.attributes.longitude;
+      if (same && (cur.loading || (cur.key === key && cur.ok) || Date.now() - cur.at < 120000)) return;
+      const rec = { key, zone, homeLat: home.attributes.latitude, homeLon: home.attributes.longitude, loading: true, at: Date.now(), mi: same ? cur.mi : null, min: same ? cur.min : null };
       this._drive[pid] = rec;
-      driveHome(+a.latitude, +a.longitude, +home.attributes.latitude, +home.attributes.longitude)
+      driveHome(+a.latitude, +a.longitude, +home.attributes.latitude, +home.attributes.longitude, zone)
         .then((r) => { rec.mi = r.mi; rec.min = r.min; rec.ok = true; })
         .catch(() => {})
         .finally(() => { rec.loading = false; rec.at = Date.now(); this._sig = ''; this._update(); });
@@ -3023,7 +3069,7 @@
       const side = this._root.querySelector('.side');
       if (!this._form) { this._drawPreview(); this._sig = ''; this._update(); return; }
       const k = this._form.kind;
-      side.innerHTML = k === 'thing' ? this._thingFormHtml() : k === 'alert' ? this._alertFormHtml() : k === 'fladd' ? this._flAddFormHtml() : k === 'fllink' ? this._flLinkHtml()
+      side.innerHTML = k === 'thing' ? this._thingFormHtml() : k === 'alert' ? this._alertFormHtml() : k === 'fladd' ? this._flAddFormHtml() : k === 'fllink' ? this._flLinkHtml() : k === 'travel' ? this._travelFormHtml()
         : k === 'access' ? this._accessFormHtml() : k === 'acclist' ? this._accListHtml() : k === 'source' ? this._sourceFormHtml() : k === 'srcwarn' ? this._srcWarnHtml() : k === 'fmlink' ? this._fmLinkHtml() : this._placeFormHtml();
       this._drawPreview();
     }
@@ -3077,6 +3123,14 @@
         this._draw(false);
         return;
       }
+      if (t.dataset && t.dataset.home) {
+        if (WEB_PORTAL) return;
+        if (e.type !== 'change') return;
+        this._hass.callWS({ type: 'family_locator/home/set', member: t.dataset.home, zone: t.value === 'zone.home' ? null : t.value })
+          .then(() => { this._flash = tr('Home is saved.'); this._homeRefresh(); })
+          .catch((err) => { this._flash = tr("Couldn't change that: {err}", { err: ((err && err.message) || err) }); this._sig = ''; this._update(); });
+        return;
+      }
       if (t.name === 'speedmph') { this._speedDraft = t.value; return; }
       if (!f || !t.name) return;
       if (t.name === 'notify') {
@@ -3103,7 +3157,7 @@
       this._showForm();
       try {
         await geoReady;
-        if (geoOwn) f.results = (await geoWS({ type: 'family_locator/geocode', q: f.q.trim().slice(0, 200) })).result;
+        if (geoOwn) f.results = await ownGeo({ type: 'family_locator/geocode', q: f.q.trim().slice(0, 200) });
         else if (privateMode) {
           f.searching = false;
           f.err = tr('Address search is off in private mode. Move the map to the spot and use the middle of the map instead.');
@@ -3115,7 +3169,9 @@
         }
         if (!f.results.length) f.err = tr('No matches. Try adding the city, or move the map to the spot and use the middle of the map.');
       } catch (e) {
-        f.err = tr("Address search isn't available right now. Move the map to the spot and use the middle of the map instead.");
+        f.err = e && e.code === 'geocoder_down' && this._isAdmin()
+          ? tr("Your address server isn't answering. Move the map to the spot and use the middle of the map instead.")
+          : tr("Address search isn't available right now. Move the map to the spot and use the middle of the map instead.");
       }
       f.searching = false;
       if (this._form === f) this._showForm();
@@ -3589,6 +3645,38 @@
         this._sig = '';
         return this._update();
       }
+      if (act === 'travel-open') {
+        if (WEB_PORTAL) return;
+        const pid = el.dataset.pid, zones = this._homeZones().filter((z) => z !== this._homeOf(pid));
+        this._form = { kind: 'travel', mid: el.dataset.id, pid, zone: zones[0] || 'zone.home', hours: '72', until: '' };
+        return this._showForm();
+      }
+      if (act === 'travel-save' && f && f.kind === 'travel' && !f.saving) {
+        if (WEB_PORTAL) return;
+        const msg = { type: 'family_locator/travel/set', member: f.mid, zone: f.zone };
+        if (f.until) {
+          const until = new Date(f.until).getTime();
+          if (!(until > Date.now())) { f.err = tr('Pick a time that hasn\u2019t passed yet.'); return this._showForm(); }
+          msg.until = Math.round(until / 1000);
+        } else msg.hours = +f.hours;
+        f.saving = true; f.err = null; this._showForm();
+        try {
+          await h.callWS(msg);
+          this._form = null;
+          this._flash = tr('Travel mode is on: {place} counts as Home for {name}.', { place: this._zoneName(f.zone), name: this._first(f.pid) });
+          this._homeRefresh();
+        } catch (e) { f.saving = false; f.err = tr("Couldn't save: {err}", { err: ((e && e.message) || e) }); }
+        return this._showForm();
+      }
+      if (act === 'travel-end') {
+        if (WEB_PORTAL) return;
+        try {
+          await h.callWS({ type: 'family_locator/travel/end', member: el.dataset.id });
+          this._flash = tr('Travel mode is off.');
+          this._homeRefresh();
+        } catch (e) { this._flash = tr("Couldn't change that: {err}", { err: ((e && e.message) || e) }); }
+        this._sig = ''; return this._update();
+      }
       if (act === 'kid-toggle') {
         const pid = el.dataset.id;
         const makeKid = !this._isKidPerson(pid);
@@ -3688,7 +3776,7 @@
         const admin = this._isAdmin();
         if (this._flash && !this._flashT) this._flashT = setTimeout(() => { this._flash = null; this._flashT = null; this._sig = ''; this._update(); }, 10000);
         const greet = this._holidayOn() ? `<div class="xmasline">🎄 <span>${tr('Happy Holidays from ClanRadar!')}</span><button class="lnk" data-act="holiday-off">${tr('Turn off')}</button></div>` : '';
-        side.innerHTML = this._updateBanner() + greet + `<div class="sec people-heading">${tr('People')}</div>${this._peopleHtml()}${admin ? this._hiddenHtml() : ''}`
+        side.innerHTML = this._downBanner() + this._updateBanner() + greet + `<div class="sec people-heading">${tr('People')}</div>${this._peopleHtml()}${admin ? this._hiddenHtml() : ''}`
           + (this._flash ? `<div class="msg flashmsg">${esc(this._flash)}</div>` : '')
           + (admin ? this._foldHtml('openAlerts', tr('Alerts'), this._alertsSum(), () => {
             const others = this._rulesHtml('others');
@@ -3717,22 +3805,25 @@
     }
 
     _peopleHtml() {
-      const h = this._hass, home = h.states['zone.home'];
+      const h = this._hass;
       if (!this._persons.length) return `<div class="empty">${tr('No people yet. Add them in Settings → People.')}</div>`;
       return this._persons.map((id) => {
         const s = h.states[id], a = s.attributes;
         const name = a.friendly_name || id;
-        const { status, cls, fls, has, trk, tState, since } = this._statusOf(id);
+        const { status, cls, fls, has, trk, tState, since, atHome, travel } = this._statusOf(id);
+        const home = h.states[this._homeOf(id)];
         const ts = tState || s;
         const ageMin = (Date.now() - new Date(seenAt(ts)).getTime()) / 60000;
         const chips = [];
+        if (travel) chips.push(`<span class="chip"><ha-icon icon="mdi:bag-suitcase-outline"></ha-icon>${esc(tr('Travel · {place}', { place: this._zoneName(travel.zone) }))}</span>`);
+
         if (since) chips.push(`<span class="chip"><ha-icon icon="mdi:clock-outline"></ha-icon>${esc(tr('Since {time}', { time: sinceTime(since) }))} · ${fmtDur(Date.now() - since)}</span>`);
         const ms = tState ? speedMs(h, trk) : null;
         if (has && ms != null && ageMin < 15) {
           const mph = +ms * 2.23694;
           chips.push(`<span class="chip ${mph >= 5 ? 'moving' : ''}"><ha-icon icon="${mph >= 5 ? 'mdi:speedometer' : 'mdi:map-marker'}"></ha-icon>${mph >= 1 ? spd(mph) + ' ' + spdU() : tr('Stopped')}</span>`);
         }
-        if (has && home && s.state !== 'home' && home.attributes.latitude != null) {
+        if (!WEB_PORTAL && !(privateMode && !ownRoads) && has && home && !atHome && home.attributes.latitude != null) {
           // Distance home by road: from ClanRadar when it has it, else worked out here. Never a straight line.
           const fa = tState && tState.attributes;
           const dr = fa && fa.drive_home_miles != null ? { mi: +fa.drive_home_miles, min: +fa.drive_home_minutes } : this._drive && this._drive[id];
@@ -3796,13 +3887,40 @@
         else status = this._placeHere(id) || (tState && tState.attributes.since ? tr('Stopped') : status);
       }
       let cls = !has && s.state !== 'home' && s.state !== 'not_home' ? 'off' : s.state === 'home' ? 'home' : s.state === 'not_home' ? 'away' : 'zone';
+      // Their own Home (#116): Home Assistant's state says "home" only in zone.home, so work out the rest here.
+      const myHome = this._homeOf(id), travel = this._travelOf(id);
+      const atHome = has && (myHome === 'zone.home' ? s.state === 'home' : this._zoneIdAt(+a.latitude, +a.longitude) === myHome);
+      if (!fls && has && myHome !== 'zone.home') {
+        if (atHome) { moving = false; status = travel ? tr('Home ({place})', { place: this._zoneName(myHome) }) : tr('Home'); cls = 'home'; }
+        else if (s.state === 'home') { status = (h.states['zone.home'] && h.states['zone.home'].attributes.friendly_name) || tr('Home'); cls = 'zone'; }
+      }
       if (fls) cls = 'off';
       else if (moving) cls = 'drive';
       // When they arrived, from Family Locator: it doesn't start over when the phone goes quiet or Home Assistant restarts.
       const webMember = WEB_PORTAL && (this._fl || []).find((m) => m.id === this._flMemberOf(id));
       const at = !fls && !moving && ((tState && tState.attributes.since) || (webMember && webMember.since));
       const arrival = typeof at === 'number' ? at * 1000 : (at ? new Date(at).getTime() : null);
-      return { status, cls, fls, has, moving, mph, trk, tState, since: Number.isFinite(arrival) ? arrival : null };
+      return { status, cls, fls, has, moving, mph, trk, tState, atHome, travel, since: Number.isFinite(arrival) ? arrival : null };
+    }
+
+    // The place that counts as Home for someone (their own, or travel mode's), from their Clan Radar tracker.
+    // People Clan Radar doesn't track (say, with the Home Assistant app) have theirs kept under their person.
+    _homeOf(id) {
+      if (WEB_PORTAL) return 'zone.home';
+      const t = this._trk(id), st = t && this._hass.states[t];
+      const ph = (this._personHomes || {})[id];
+      const tv = this._travelOf(id);
+      const z = st && st.attributes.member_id ? st.attributes.home_zone : tv ? tv.zone : ph && ph.home;
+      return z && this._hass.states[z] ? z : 'zone.home';
+    }
+
+    _travelOf(id) {
+      if (WEB_PORTAL) return null;
+      const t = this._trk(id), st = t && this._hass.states[t], a = st && st.attributes;
+      let zone, until;
+      if (a && a.member_id) { zone = a.travel_zone; until = zone && new Date(a.travel_until).getTime(); }
+      else { const tv = ((this._personHomes || {})[id] || {}).travel; zone = tv && tv.zone; until = tv && tv.until * 1000; }
+      return zone && this._hass.states[zone] && until > Date.now() ? { zone, until } : null;
     }
 
     _placeHere(id) {
@@ -4113,6 +4231,52 @@
       </div>`;
     }
 
+    // Saved places someone can pick as Home, the family's Home first.
+    _homeZones() {
+      return Object.keys(this._hass.states).filter((id) => id.startsWith('zone.') && !this._hass.states[id].attributes.passive)
+        .sort((a, b) => (a === 'zone.home' ? -1 : b === 'zone.home' ? 1 : this._zoneName(a).localeCompare(this._zoneName(b))));
+    }
+
+    _homeRefresh() { this._flAt = 0; this._sig = ''; this._update(); this._flPoll(); }
+
+    // Their own Home and travel mode (#116), on their page. They change it themselves (kids can't); admins for anyone.
+    _homeBoxHtml(pid) {
+      if (WEB_PORTAL || !this._flOk || !pid.startsWith('person.')) return '';
+      const fm = this._flMemberOf(pid);
+      const mid = fm || pid;  // Clan Radar keeps it on their member, or under their person
+      const m = fm ? (this._fl || []).find((x) => x.id === fm) : (this._personHomes || {})[pid] || {};
+      if (!m) return '';
+      const edit = this._realAdmin() || (this._isOwn(pid) && !this._isKidPerson(pid) && !m.kid);
+      const picked = m.home || 'zone.home', travel = this._travelOf(pid), first = this._first(pid);
+      if (!edit && picked === 'zone.home' && !travel) return '';
+      const when = travel ? new Date(travel.until).toLocaleString(LOC(), { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '';
+      const pick = edit
+        ? `<select class="in" data-home="${esc(mid)}">${this._homeZones().map((z) => `<option value="${esc(z)}" ${z === picked ? 'selected' : ''}>${esc(this._zoneName(z))}</option>`).join('')}</select>`
+        : `<span>${esc(this._zoneName(picked))}</span>`;
+      return `<div class="homebox"><label class="f"><ha-icon icon="mdi:home-outline"></ha-icon>${tr("{name}'s home", { name: esc(first) })}</label>${pick}`
+        + (travel ? `<div class="sub"><ha-icon icon="mdi:bag-suitcase-outline"></ha-icon>${esc(tr('Travel mode: {place} counts as Home until {when}.', { place: this._zoneName(travel.zone), when }))}</div>` : '')
+        + (edit ? `<div class="row">${travel ? `<button class="btn small ghost" data-act="travel-end" data-id="${esc(mid)}">${tr('End travel mode')}</button>` : `<button class="btn small ghost" data-act="travel-open" data-id="${esc(mid)}" data-pid="${esc(pid)}"><ha-icon icon="mdi:bag-suitcase-outline"></ha-icon>${tr('Travel mode…')}</button>`}</div>` : '')
+        + (edit ? `<div class="hint">${tr('Home counts for Home or Away, "since" times and the drive home. Alerts set on Home still mean the family\u2019s Home.')}</div>` : '')
+        + '</div>';
+    }
+
+    _travelFormHtml() {
+      const f = this._form, first = this._first(f.pid);
+      const lengths = [[1, tn(1, '{n} hour', '{n} hours')], [3, tn(3, '{n} hour', '{n} hours')], [12, tn(12, '{n} hour', '{n} hours')], [24, tn(1, '{n} day', '{n} days')], [48, tn(2, '{n} day', '{n} days')], [72, tn(3, '{n} day', '{n} days')], [168, tn(7, '{n} day', '{n} days')], [336, tn(14, '{n} day', '{n} days')]];
+      return `<div class="form">
+        <div class="fh">${tr('Travel mode for {name}', { name: esc(first) })}</div>
+        <div class="sub">${tr('A saved place counts as Home for a while. Their usual Home comes back on its own afterwards.')}</div>
+        <label class="f">${tr('Place')}</label>
+        <select class="in" name="zone">${this._homeZones().map((z) => `<option value="${esc(z)}" ${z === f.zone ? 'selected' : ''}>${esc(this._zoneName(z))}</option>`).join('')}</select>
+        <label class="f">${tr('For')}</label>
+        <select class="in" name="hours">${lengths.map(([v, l]) => `<option value="${v}" ${+f.hours === v ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>
+        <label class="f">${tr('Or until (optional)')}</label>
+        <input class="in" type="datetime-local" name="until" value="${esc(f.until || '')}">
+        ${f.err ? `<div class="msg">${esc(f.err)}</div>` : ''}
+        <div class="row"><button class="btn ghost" data-act="cancel">${tr('Cancel')}</button><button class="btn" data-act="travel-save">${f.saving ? tr('Saving…') : tr('Turn on travel mode')}</button></div>
+      </div>`;
+    }
+
     _flLinkHtml() {
       const f = this._form, first = f.name.split(' ')[0];
       const exp = new Date(f.expires * 1000).toLocaleString(LOC(), { weekday: 'short', hour: 'numeric', minute: '2-digit' });
@@ -4152,6 +4316,7 @@
       let html = `<button class="allback"><ha-icon icon="mdi:chevron-left"></ha-icon>${tr('Everyone')}</button>
         <div class="tphead">${this._avatar(pid, true)}<div><div class="nm">${tr("{name}'s trips", { name: esc(first) })}</div><div class="sub">${tn(trips.length, '{n} trip', '{n} trips')} · ${dist(total)} · ${range}</div></div></div>`
         + (this._flMemberOf(pid) && this._canHist(pid) ? `<div class="row"><button class="btn small" data-act="drv-open" data-id="${esc(this._flMemberOf(pid))}" data-back="${esc(pid)}"><ha-icon icon="mdi:steering"></ha-icon>${tr('Driving report')}</button></div>` : '')
+        + this._homeBoxHtml(pid)
         + (this._isAdmin() ? `<div class="row acts"><button class="btn small ghost" data-act="new-alert" data-for="${esc(pid)}">${tr('+ New alert for {name}', { name: esc(first) })}</button>${a.user_id && a.user_id !== this._hass.user.id ? `<button class="btn small ghost" data-act="kid-toggle" data-id="${esc(pid)}">${this._isKidPerson(pid) ? tr('Kid ✓ (tap to undo)') : tr('Mark as kid')}</button><button class="btn small ghost" data-act="acc-open" data-uid="${esc(a.user_id)}" data-pid="${esc(pid)}"><ha-icon icon="mdi:account-lock-outline"></ha-icon>${tr('Permissions')}</button>` : ''}${!this._isOwn(pid) && this._flOk ? `<button class="btn small ghost" data-act="hide-person" data-id="${esc(pid)}"><ha-icon icon="mdi:eye-off-outline"></ha-icon>${this._confirm === 'hide:' + pid ? tr('Tap again to hide') : tr('Hide from map')}</button>` : ''}</div>` : '');
       if (this._isAdmin() && this._isKidPerson(pid) && this._kidIsAdmin(pid)) html += `<div class="warn"><div class="wi"><ha-icon icon="mdi:information-outline" style="color:#ffb020"></ha-icon><span>${esc(this._kidAdminText(pid))}</span></div></div>`;
       if (a.fl_thing) html += `<div class="hint">${tr('Tags only update when a phone with their app passes nearby, so they can be minutes or hours behind. Great for “where did I leave it”, not for following live.')}</div>`;

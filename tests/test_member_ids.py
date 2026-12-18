@@ -272,7 +272,7 @@ async def test_removal_that_failed_can_be_tried_again(hass: HomeAssistant) -> No
 
 # Dicts and sets that aren't kept per person, or are cleared some other way (links go with async_drop_links).
 NOT_PER_MEMBER = {
-    "hub": {"data", "_removing", "_point_locks", "_sources", "_backups", "other_seen"},
+    "hub": {"data", "_removing", "_point_locks", "_sources", "_backups", "other_seen", "_down", "_failing", "_told", "_tell_try"},
     "safety": set(),
     "findmy": {"links", "_pending"},
 }
@@ -350,6 +350,7 @@ async def test_late_drive_home_answer_is_dropped(hass: HomeAssistant, monkeypatc
             fl._driving_q.add("sam")  # the new Sam's own lookup, still running
 
     monkeypatch.setattr(hub, "async_get_clientsession", lambda hass: _Route(meanwhile))
+    hass.states.async_set("zone.home", "0", {"latitude": 51.6, "longitude": -0.1, "radius": 100})
     fl._driving_q.add("sam")
     await fl._drive_home("sam", {"lat": 51.5, "lon": -0.1}, 51.6, -0.1)
 

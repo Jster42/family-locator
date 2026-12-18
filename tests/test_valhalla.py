@@ -151,7 +151,7 @@ async def test_drive_home_never_goes_public(hass, server, public, mode, private)
     fl.last[m["id"]] = {"lat": 41.5, "lon": -82.5, "tst": int(time.time())}
     fl.drive[m["id"]] = {"lat": 40.0, "lon": -80.0, "at": 0, "miles": 1, "minutes": 1}  # from somewhere else
     fl._maybe_drive_home(m["id"], time.time())
-    await hass.async_block_till_done(wait_background_tasks=True)
+    await hass.async_block_till_done()
     assert not public and not server.leaked
     got = fl.drive.get(m["id"])
     assert (got and (got["miles"], got["minutes"])) == ((10.0, 15) if mode == "ok" else None)

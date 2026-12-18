@@ -84,7 +84,13 @@ class MemberTracker(TrackerEntity):
             "platform": info.get("platform"),
             "connected": info["connected"],
             "motion": info.get("motion"),  # drive, drive_stopped, walk or stop (movement.py)
+            # Their own Home (#116). The tracker's state still says "home" only in zone.home, so Home Assistant's
+            # "is anyone home" stays about the family's house.
+            "home_zone": info["home_zone"],
         }
+        if info.get("travel"):
+            attrs["travel_zone"] = info["travel"]["zone"]
+            attrs["travel_until"] = datetime.fromtimestamp(info["travel"]["until"], timezone.utc).isoformat()
         if info.get("app_backup"):
             attrs["backup"] = "home_assistant_app_active" if info.get("app_backup_active") else "home_assistant_app"
         if info.get("since"):  # when they arrived where they are now (stay.py)

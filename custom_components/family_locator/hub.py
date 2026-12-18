@@ -27,6 +27,7 @@ from homeassistant.core import Event, EventStateChangedData, HomeAssistant, Stat
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers import label_registry as lr
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.event import async_track_state_change_event
@@ -59,9 +60,13 @@ from .const import (
     DEFAULT_RETENTION_DAYS,
     DEFAULT_SPEEDING_MPH,
     DOMAIN,
+    DOWN_CONFIRM_SECONDS,
+    DOWN_PROBE_SECONDS,
     DRIVING_MPH,
     EVENT_DRIVING,
+    HOME_ZONE,
     STATS_EVERY_SECONDS,
+    TRAVEL_MAX_HOURS,
     INVITE_HOURS,
     MODE_MOVE,
     MODE_SIGNIFICANT,
@@ -89,8 +94,8 @@ from .const import (
 from .crypto import decrypt_payload, encrypt_payload, new_key
 from .db import PointDB
 from .findmy_service import FindMyService
-from .geocoder import clean_geocoder_backend
-from .i18n import from_accept_language
+from .geocoder import clean_geocoder_backend, status_url
+from .i18n import from_accept_language, tr
 from .page import render_page
 from .stay import StayTracker, Zone, replay
 
@@ -146,6 +151,10 @@ class FamilyLocator:
         self._unreachable: dict[str, float] = {}  # phone didn't answer a check since this time
         self.drive: dict[str, dict[str, Any]] = {}  # drive home by road, per member
         self._driving_q: set[str] = set()
+        self._down: dict[str, float] = {}  # "roads" / "geocoder": the family's own server is down (since when)
+        self._failing: dict[str, float] = {}  # a request to it failed at this time; its /status is being checked
+        self._told: set[str] = set()  # ...and admins' phones were told about it
+        self._tell_try: dict[str, float] = {}  # last try at telling them
         self._point_locks: dict[str, asyncio.Lock] = {}
         self._removing: set[str] = set()  # members whose removal is still running (their ids aren't free yet)
         self._started = time.time()  # app readings restored at startup aren't real check-ins
@@ -198,6 +207,94 @@ class FamilyLocator:
     def valhalla_urls(self) -> tuple[str, ...]:
         """The family's own road servers. With one set, the public road services are never asked, whatever happens."""
         return valhalla.split_urls(self.entry.options.get(CONF_VALHALLA_URLS))
+
+    def note_down(self, what: str) -> None:
+        """A request to the family's own road ("roads") or address ("geocoder") server failed. One miss isn't an
+        outage (a slow answer, a network blip, an odd query): its /status is checked until it answers, and only after
+        DOWN_CONFIRM_SECONDS without an answer is it down, logged and sent to admins."""
+        if what in self._failing or what in self._down:
+            return  # already being checked
+        self._failing[what] = time.time()
+        self.entry.async_create_background_task(self.hass, self._check_down(what), f"family_locator check {what}")
+
+    def note_up(self, what: str) -> None:
+        self._failing.pop(what, None)
+        self._back(what)
+
+    def _back(self, what: str) -> None:
+        if self._down.pop(what, None) is not None:
+            _LOGGER.info("Clan Radar: your own %s server is answering again", "road" if what == "roads" else "address")
+        self._tell_try.pop(what, None)
+        if what in self._told:
+            self._told.discard(what)
+            self.hass.async_create_task(self._tell_admins_down(what, False))
+
+    async def _check_down(self, what: str) -> None:
+        while what in self._failing or what in self._down:
+            await asyncio.sleep(DOWN_PROBE_SECONDS)
+            if what not in self._failing and what not in self._down:
+                return
+            if await self._answers(what):
+                self._failing.pop(what, None)
+                self._back(what)
+                return
+            now = time.time()
+            if what not in self._down:
+                if now - self._failing.get(what, now) < DOWN_CONFIRM_SECONDS:
+                    continue
+                self._failing.pop(what, None)
+                self._down[what] = now
+                _LOGGER.warning(
+                    "Clan Radar: your own %s server isn't answering. Nothing is sent to a public service instead.",
+                    "road" if what == "roads" else "address",
+                )
+            # Told only once a phone got it: right after a restart the app's notify service may not be there yet.
+            if what not in self._told and now - self._tell_try.get(what, 0) > 60:
+                self._tell_try[what] = now
+                await self._tell_admins_down(what, True)
+
+    async def _answers(self, what: str) -> bool:
+        """Whether the server answers /status at all. No server set: nothing to wait for."""
+        if what == "roads":
+            urls = [f"{base}/status" for base in self.valhalla_urls]
+        else:
+            urls = [status_url(self.geocoder_url)] if self.geocoder_url else []
+        return not urls or await valhalla.answers(self.hass, urls)
+
+    async def _tell_admins_down(self, what: str, down: bool) -> None:
+        """A push to every Home Assistant administrator's phone (kids left out). The back-up one replaces it."""
+        kids = {
+            st.attributes.get("user_id") for m in self.members.values()
+            if self.is_kid(m["id"]) and m.get("person") and (st := self.hass.states.get(m["person"])) is not None
+        }
+        if what == "roads":
+            title = tr("Your road server isn't answering") if down else tr("Your road server is answering again")
+            body = tr("Trips are drawn as recorded, with no drive home, until it's back. Nothing is sent to the public road services instead.")
+        else:
+            title = tr("Your address server isn't answering") if down else tr("Your address server is answering again")
+            body = tr("Street names are missing until it's back. Nothing is sent to the public lookup instead.")
+        if not down:
+            body = tr("Clan Radar is using it again.")
+        data = {"tag": f"fl_down_{what}", "channel": "Clan Radar notices", **self.open_card()}
+        told: list[str] = []
+        for user in await self.hass.auth.async_get_users():
+            if not user.is_admin or not user.is_active or user.system_generated or user.id in kids:
+                continue
+            for svc in self.notify_services_for(user.id):
+                await self.hass.services.async_call(
+                    "notify", svc["svc"], {"title": title, "message": body, "data": data}, blocking=False,
+                )
+                told.append(svc["svc"])
+        if told and down:
+            self._told.add(what)
+        if told:
+            _LOGGER.info("Clan Radar: told admins (%s) that the %s server %s", ", ".join(told), what, "is down" if down else "is back")
+        else:
+            _LOGGER.warning("Clan Radar: no administrator has the Home Assistant app to be told the %s server %s", what, "is down" if down else "is back")
+
+    def down_now(self) -> list[str]:
+        """Which of the family's own servers are down, for the card's warning."""
+        return sorted(self._down)
 
     @property
     def private_mode(self) -> bool:
@@ -306,6 +403,11 @@ class FamilyLocator:
         for token, inv in list(self.data["invites"].items()):
             if inv["expires"] <= now or inv.get("used"):
                 await self._drop_invite(token)
+                changed = True
+        for mid, m in [*self.members.items(), *list(self.data.get("person_homes", {}).items())]:
+            if m.get("travel") and (m["travel"].get("until", 0) <= now or not self._zone_ok(m["travel"].get("zone"))):
+                m.pop("travel")
+                self._home_changed(mid)
                 changed = True
         if changed:
             await self._save()
@@ -496,10 +598,12 @@ class FamilyLocator:
     @callback
     def _maybe_drive_home(self, mid: str, now: float) -> None:
         """Keep a by-road distance and time home for anyone who isn't home."""
+        if mid in self._removing:
+            return
         if self.private_mode and not self.valhalla_urls:
             return  # the other road services are public: they would get this position and the home address
         p = self.last.get(mid)
-        home = self.hass.states.get("zone.home")
+        home = self.hass.states.get(self.home_of(mid))
         if not p or home is None or mid in self._driving_q:
             return
         hlat, hlon = home.attributes.get("latitude"), home.attributes.get("longitude")
@@ -509,6 +613,9 @@ class FamilyLocator:
             self.drive.pop(mid, None)
             return
         cur = self.drive.get(mid)
+        if cur and (cur.get("home_lat"), cur.get("home_lon")) != (hlat, hlon):
+            self.drive.pop(mid, None)
+            cur = None
         if cur:
             moved = _meters(p, cur)
             if moved < 300 and now - cur["at"] < 3600:
@@ -524,12 +631,20 @@ class FamilyLocator:
             return
         try:
             if urls := self.valhalla_urls:
-                got = await valhalla.drive(self.hass, urls, (p["lat"], p["lon"]), (hlat, hlon))
-                if self.members.get(mid) is not who or mid in self._removing or self.valhalla_urls != urls:
+                try:
+                    got = await valhalla.drive(self.hass, urls, (p["lat"], p["lon"]), (hlat, hlon))
+                    if self.valhalla_urls == urls:
+                        self.note_up("roads")
+                except valhalla.ValhallaDown:
+                    if self.valhalla_urls == urls:
+                        self.note_down("roads")
+                    got = None
+                if self.members.get(mid) is not who or mid in self._removing or self.valhalla_urls != urls or self._home_moved(mid, hlat, hlon):
                     return
                 if got:
                     self.drive[mid] = {
                         "lat": p["lat"], "lon": p["lon"], "at": time.time(),
+                        "home_lat": hlat, "home_lon": hlon,
                         "miles": round(got["miles"], 1), "minutes": round(got["minutes"]),
                     }
                 elif self.drive.pop(mid, None) is None:
@@ -551,12 +666,13 @@ class FamilyLocator:
                         j = await r.json(content_type=None)
                 except (aiohttp.ClientError, TimeoutError, ValueError):
                     continue
-                if self.members.get(mid) is not who or mid in self._removing or self.private_mode or self.valhalla_urls:
+                if self.members.get(mid) is not who or mid in self._removing or self.private_mode or self.valhalla_urls or self._home_moved(mid, hlat, hlon):
                     return
                 if j.get("code") == "Ok" and j.get("routes"):
                     rt = j["routes"][0]
                     self.drive[mid] = {
                         "lat": p["lat"], "lon": p["lon"], "at": time.time(),
+                        "home_lat": hlat, "home_lon": hlon,
                         "miles": round(rt["distance"] / 1609.34, 1), "minutes": round(rt["duration"] / 60),
                     }
                     async_dispatcher_send(self.hass, SIGNAL_MEMBER_UPDATED.format(mid))
@@ -565,6 +681,12 @@ class FamilyLocator:
         finally:
             if self.members.get(mid) is who:  # the next "Sam" may have a lookup of their own running
                 self._driving_q.discard(mid)
+                if mid not in self._removing and self._home_moved(mid, hlat, hlon):  # they changed Home while this ran: go to the new one
+                    self._maybe_drive_home(mid, time.time())
+
+    def _home_moved(self, mid: str, hlat: float, hlon: float) -> bool:
+        home = self.hass.states.get(self.home_of(mid))
+        return home is None or (home.attributes.get("latitude"), home.attributes.get("longitude")) != (hlat, hlon)
 
     async def async_import_owntracks(self, mid: str, days: int | None = None, user: str | None = None) -> dict[str, int]:
         """Copy someone's older locations from the family's OwnTracks Recorder. Running it again adds nothing twice."""
@@ -962,6 +1084,91 @@ class FamilyLocator:
             # The relay checks entry settings on every request; no restart or tunnel disconnect is needed.
             self.skip_reload = True
             self.hass.config_entries.async_update_entry(self.entry, **changes)
+
+    # ---------- each person's own Home, and travel mode (#116) ----------
+    def _zone_ok(self, zone: str | None) -> bool:
+        return bool(zone) and str(zone).startswith("zone.") and self.hass.states.get(zone) is not None
+
+    def _home_rec(self, who: str) -> dict[str, Any]:
+        """Where someone's Home and travel mode are kept: on their member, or (for a person Clan Radar doesn't track,
+        say with the Home Assistant app) under their person entity."""
+        if who in self.members:
+            return self.members[who]
+        return self.data.setdefault("person_homes", {}).get(who) or {}
+
+    def can_have_home(self, who: str) -> bool:
+        return who in self.members or (who.startswith("person.") and self.hass.states.get(who) is not None)
+
+    def travel_of(self, mid: str) -> dict[str, Any] | None:
+        """Their travel mode while it's on and its place still exists."""
+        t = self._home_rec(mid).get("travel")
+        if t and t.get("until", 0) > time.time() and self._zone_ok(t.get("zone")):
+            return {"zone": t["zone"], "until": int(t["until"])}
+        return None
+
+    def home_of(self, mid: str) -> str:
+        """The place that counts as Home for them: travel mode's place, else the Home they picked, else zone.home."""
+        if t := self.travel_of(mid):
+            return t["zone"]
+        home = self._home_rec(mid).get("home")
+        return home if self._zone_ok(home) else HOME_ZONE
+
+    def home_info(self, who: str) -> dict[str, Any]:
+        home = self._home_rec(who).get("home")
+        return {"home": home if self._zone_ok(home) else None, "home_zone": self.home_of(who), "travel": self.travel_of(who)}
+
+    def is_kid(self, mid: str) -> bool:
+        """Marked as a kid here, or their Home Assistant person carries the Kid label (what the card's button sets)."""
+        if (self.members.get(mid) or {}).get("kid"):
+            return True
+        ent_reg = er.async_get(self.hass)
+        kid_labels = {"kid"} | {l.label_id for l in lr.async_get(self.hass).async_list_labels() if l.name.lower() == "kid"}
+        for key in access.member_keys(self, mid) if mid in self.members else {mid}:
+            ent = ent_reg.async_get(key)
+            if key.startswith("person.") and ent and ent.labels & kid_labels:
+                return True
+        return False
+
+    def _rec_for_change(self, who: str) -> dict[str, Any]:
+        if who in self.members:
+            return self.members[who]
+        return self.data.setdefault("person_homes", {}).setdefault(who, {})
+
+    def _home_changed(self, mid: str) -> None:
+        homes = self.data.get("person_homes", {})
+        if mid in homes and not homes[mid]:
+            homes.pop(mid)
+        if mid not in self.members:
+            return  # the card works out the drive home for people Clan Radar doesn't track
+        self.drive.pop(mid, None)  # it was the drive to the old Home
+        async_dispatcher_send(self.hass, SIGNAL_MEMBER_UPDATED.format(mid))
+        self._maybe_drive_home(mid, time.time())
+
+    async def async_set_home(self, mid: str, zone: str | None) -> None:
+        if zone is not None and not self._zone_ok(zone):
+            raise ValueError("not a saved place")
+        m = self._rec_for_change(mid)
+        if zone in (None, HOME_ZONE):
+            m.pop("home", None)
+        else:
+            m["home"] = zone
+        await self._save()
+        self._home_changed(mid)
+
+    async def async_set_travel(self, mid: str, zone: str, until: float) -> None:
+        now = time.time()
+        if not self._zone_ok(zone):
+            raise ValueError("not a saved place")
+        if not now < until <= now + TRAVEL_MAX_HOURS * 3600 + 60:
+            raise ValueError("travel mode lasts from now up to 14 days")
+        self._rec_for_change(mid)["travel"] = {"zone": zone, "until": int(until)}
+        await self._save()
+        self._home_changed(mid)
+
+    async def async_end_travel(self, mid: str) -> None:
+        if self._home_rec(mid).pop("travel", None) is not None:
+            await self._save()
+            self._home_changed(mid)
 
     async def async_remove_member(self, mid: str, delete_history: bool = True, hide_person: bool = False) -> None:
         if mid in self._removing or mid not in self.members:
@@ -1638,6 +1845,7 @@ class FamilyLocator:
             "held": mid in self.held,
             "findmy": self.findmy.info(mid) if self.findmy else None,
             "cfg_ver": m.get("cfg_ver", 1),
+            **self.home_info(mid),  # the Home they picked, what counts as Home now (travel mode included), travel
             **self.status(mid),
             "motion": self.motion(mid),
         }
