@@ -143,7 +143,7 @@ drive ends.
 They have a second location source, usually the Home Assistant app sharing its own location. On their phone open
 the Home Assistant app → **Settings → Companion app → Manage sensors**, and turn off **Background location**,
 **Location zone** and **Single accurate location**. Or remove that tracker from their person under
-**Settings → People**.
+**Settings → People**. Clan Radar never puts a tracker back after you take it off.
 
 ### The location is a few blocks off
 Indoors the phone may only have Wi-Fi or cell-tower location. It sharpens once they move or go outside. On
@@ -309,8 +309,9 @@ A few new phrases may not be translated yet in your language. Corrections and ne
 ## People, logins and privacy
 
 ### A kid can change settings or alerts
-Tap them and **Mark as kid**. If their Home Assistant login is an administrator, turn that off first in
-**Settings → People** (an admin can always see and do everything).
+Tap them and **Mark as kid**. If their Home Assistant login is an administrator, also turn that off in
+**Settings → People** (an admin can always see and do everything). Clan Radar doesn't change it for you, but their page
+on the map tells you when a kid's login is an administrator.
 
 ### How do I stop tracking someone?
 In **Phones**, tap them and **Remove**. Their phone stops being accepted right away. To keep their history but

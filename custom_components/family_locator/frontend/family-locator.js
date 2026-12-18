@@ -1,4 +1,4 @@
-// Clan Radar card v2.23.0  https://github.com/hurrell87/clan-radar
+// Clan Radar card v2.24.0  https://github.com/hurrell87/clan-radar
 // custom:people-map-card -> live family map (Map / Satellite / 3D), trips, alerts, saved places, phones
 (() => {
   const ML_VER = '4.7.1';
@@ -18,7 +18,7 @@
   const GUIDE_URL = 'https://github.com/hurrell87/clan-radar/blob/main/docs/troubleshooting.md';
   const ISSUES_URL = 'https://github.com/hurrell87/clan-radar/issues';
   const RELEASES_URL = 'https://github.com/hurrell87/clan-radar/releases';
-  const NEW_VERSION = '0.8.12';
+  const NEW_VERSION = '0.8.13';
   const NEW_IN = [
     'Choose 24h, 3d or 7d on a person\u2019s page, right above their trips. It starts at the last 24 hours each time you open someone.',
     'Family Locator is now called Clan Radar. Only the name changed: your people, history, alerts and setup links stay as they are.',
@@ -66,6 +66,7 @@
     ['Still "not allowed" after turning it on', 'Newer OwnTracks for iPhone (26.2.3 and later) turns Allow external configuration off again after an update. Check it is still on, also turn on Remote configuration if you see it, then open the setup link again.'],
   ];
   const FIXED = [
+    ['0.8.13', ['Opening the map could put a tracker back on a person after you took it off.', 'Marking someone as a kid also took away their Administrator setting in Home Assistant. Now it tells you instead.', 'Editing or removing a saved place could change a different place with the same name.']],
     ['0.8.12', ['The name at the top of the map was cut off on phones.']],
     ['0.8.10', ['The address you gave a saved place was forgotten when Home Assistant restarted.', 'Following someone at a saved place showed the looked-up address instead of the one you gave it.', 'Drives could be missing from the driving report for someone on the Home Assistant app.']],
     ['0.8.9', ['Find My could ask someone to sign in again within hours, even with Keep me signed in ticked.']],
@@ -1334,6 +1335,7 @@
       this._follow = this._tapFollows();
       if (this._follow) this._watch(pid);
       if (this._canHist(pid)) this._ensureHist(pid, true);
+      if (this._isAdmin() && this._isKidPerson(pid)) this._loadAdmins().then(() => { this._sig = ''; this._update(); });
       this._refresh(true);
     }
 
@@ -2030,14 +2032,12 @@
       const isFl = (t) => t.startsWith('device_tracker.family_locator_') || (st[t] && st[t].attributes.member_id);
       for (const [id, s] of Object.entries(st)) if (id.startsWith('person.') && (s.attributes.device_trackers || []).some(isFl)) taken.add(id);
       const first = (n) => String(n || '').trim().split(/\s+/)[0].toLowerCase();
-      const fix = [];
       for (const m of this._fl || []) {
         const trk = this._flTrkOf(m.id);
         if (!st[trk]) continue;
         if (Object.values(st).some((s) => s.entity_id && s.entity_id.startsWith('person.') && (s.attributes.device_trackers || []).includes(trk))) continue;
         let pid = m.person && st[m.person] ? m.person : null;
-        if (pid) fix.push([pid, trk]);
-        else {
+        if (!pid) {
           const hits = Object.keys(st).filter((id) => id.startsWith('person.') && !taken.has(id) && !own[id] && first(st[id].attributes.friendly_name) === first(m.name));
           if (hits.length === 1) pid = hits[0];
         }
@@ -2045,26 +2045,30 @@
       }
       setFlOwners(own);
       this._hass = thingView(flView(raw), this._things);
-      // Phones set up for a chosen profile but never attached to it (a failed save, or an older
-      // version): attach them now, once per page load. Needs an admin; others just see the merged view.
-      if (this._realAdmin()) {
-        this._fixed = this._fixed || new Set();
-        for (const [pid, trk] of fix) {
-          if (this._fixed.has(trk)) continue;
-          this._fixed.add(trk);
-          this._flLinkPerson(pid, trk, true).catch(() => {});
-        }
-      }
     }
 
+    // Puts a phone's tracker on a Home Assistant person, or takes it off. Only called when an admin adds someone
+    // and picks that person, or removes them: never by itself, since people belong to the family's own setup.
     async _flLinkPerson(pid, trk, add) {
       const h = this._hass;
       const list = await h.callWS({ type: 'person/list' });
       const p = (list.storage || []).find((x) => 'person.' + x.id === pid);
-      if (!p) return;
+      if (!p) return false;  // set up in Home Assistant's files: can't be changed from here
       const cur = p.device_trackers || [];
       const next = add ? [trk, ...cur.filter((t) => t !== trk)] : cur.filter((t) => t !== trk);
       await h.callWS({ type: 'person/update', person_id: p.id, name: p.name, user_id: p.user_id || null, device_trackers: next, picture: p.picture || null });
+      return true;
+    }
+
+    // After adding someone: their phone is already added by now, so a failure here is a note, not an error.
+    async _flAttach(pid, mid) {
+      try {
+        // The new tracker can take a moment to show up, and its name isn't always the expected one.
+        const known = () => Object.values((this._raw || this._hass).states).some((x) => x.entity_id.startsWith('device_tracker.') && x.attributes.member_id === mid);
+        for (let i = 0; i < 20 && !known(); i++) await new Promise((ok) => setTimeout(ok, 250));
+        if (await this._flLinkPerson(pid, this._flTrkOf(mid), true)) return null;
+      } catch (e) { /* the note below says what to do */ }
+      return tr("Their phone was added, but it couldn't be put on their Home Assistant person. You can do it under Settings → People → {name} → Track devices.", { name: (this._hass.states[pid] && this._hass.states[pid].attributes.friendly_name) || pid });
     }
 
     _devEnt(trk, suffix) {
@@ -2387,6 +2391,16 @@
 
     _zoneName(z) { return z === 'zone.home' ? tr('Home') : (this._hass.states[z] && this._hass.states[z].attributes.friendly_name) || z; }
 
+    // The stored zone behind a zone entity, matched by its id only. The entity registry knows the id even if the
+    // entity was renamed. Zones from configuration.yaml aren't in it and can't be changed here: null.
+    async _zoneItem(entity) {
+      const h = this._hass, st = h.states[entity];
+      if (st && st.attributes.editable === false) return null;
+      const reg = await h.callWS({ type: 'config/entity_registry/get', entity_id: entity }).catch(() => null);
+      if (!reg || !reg.unique_id) return null;
+      return (await h.callWS({ type: 'zone/list' })).find((z) => z.id === reg.unique_id) || null;
+    }
+
     // The saved place someone is in (the smallest one that contains them): its entity id, or null.
     _zoneIdAt(lat, lon) {
       let best = null, bestR = Infinity;
@@ -2516,6 +2530,24 @@
       const e = this._hass.entities && this._hass.entities[pid];
       const labels = (e && e.labels) || [];
       return labels.includes('kid') || (!!this._kidId && labels.includes(this._kidId));
+    }
+
+    // Which logins are Home Assistant administrators (read only). A kid's login that is one can still see and change
+    // everything: the card says so, and leaves changing it to Settings → People.
+    async _loadAdmins() {
+      try {
+        const r = await this._hass.callWS({ type: 'family_locator/access/list' });
+        this._adminIds = new Set((r.logins || []).filter((l) => l.admin).map((l) => l.id));
+      } catch (e) { /* no notice then */ }
+    }
+
+    _kidIsAdmin(pid) {
+      const s = this._hass.states[pid];
+      return !!(s && this._adminIds && this._adminIds.has(s.attributes.user_id));
+    }
+
+    _kidAdminText(pid) {
+      return tr('{name} is marked as a kid, but their login is an administrator, so they can still see and change everything in Home Assistant. To change that, turn off Administrator for them in Settings → People.', { name: this._first(pid) });
     }
 
     _meIsKid() {
@@ -2981,9 +3013,9 @@
         try {
           if (f.mode === 'add' && f.src === 'findmy') {
             const r = await h.callWS({ type: 'family_locator/add', name: f.name, kid: f.kid2, person: f.person, source: 'findmy' });
-            if (f.person) await this._flLinkPerson(f.person, this._flTrkOf(r.member.id), true);
+            const note = f.person ? await this._flAttach(f.person, r.member.id) : null;
             this._flAt = 0;
-            this._form = { kind: 'fmlink', name: r.member.name, url: r.invite.url, expires: r.invite.expires };
+            this._form = { kind: 'fmlink', note, name: r.member.name, url: r.invite.url, expires: r.invite.expires };
             return this._showForm();
           } else if (f.mode === 'set' && f.src === 'findmy' && !f.ready) {
             // Find My isn't set up for them yet: they sign in on a link, and it switches once they're done.
@@ -2993,8 +3025,8 @@
             return this._showForm();
           } else if (f.mode === 'add') {
             const r = await h.callWS({ type: 'family_locator/add', name: f.name, kid: f.kid2, person: f.person, source: f.src });
-            await this._flLinkPerson(f.person, this._flTrkOf(r.member.id), true);
-            this._flash = tr('{name} is on the map, located by {source}.', { name: f.name.split(' ')[0], source: SRC[f.kind2] || SRC.other });
+            const note = await this._flAttach(f.person, r.member.id);
+            this._flash = tr('{name} is on the map, located by {source}.', { name: f.name.split(' ')[0], source: SRC[f.kind2] || SRC.other }) + (note ? ' ' + note : '');
           } else {
             await h.callWS({ type: 'family_locator/set_source', member: f.mid, source: f.src });
             this._flash = tr('{name} is now located by {source}.', { name: f.name.split(' ')[0], source: SRC[f.kind2] || SRC.other });
@@ -3038,9 +3070,9 @@
         this._showForm();
         try {
           const r = await h.callWS({ type: 'family_locator/add', name: f.name.trim(), kid: !!f.kid, person: f.person || null, findmy_backup: !!f.fmbackup });
-          if (f.person) await this._flLinkPerson(f.person, this._flTrkOf(r.member.id), true);
+          const note = f.person ? await this._flAttach(f.person, r.member.id) : null;
           this._flAt = 0;
-          this._form = { kind: 'fllink', name: r.member.name, url: r.invite.url, expires: r.invite.expires };
+          this._form = { kind: 'fllink', note, name: r.member.name, url: r.invite.url, expires: r.invite.expires };
         } catch (e) { f.saving = false; f.err = tr("Couldn't create the link: {err}", { err: ((e && e.message) || e) }); }
         return this._showForm();
       }
@@ -3185,8 +3217,7 @@
           if (f.edit) {
             const o = f.orig, moved = f.edit !== 'zone.home' && (f.name.trim() !== o.name || f.lat !== o.lat || f.lon !== o.lon || +f.radius !== +o.radius);
             if (moved) {
-              const list = await h.callWS({ type: 'zone/list' });
-              const item = list.find((z) => 'zone.' + z.id === f.edit) || list.find((z) => z.name === o.name);
+              const item = await this._zoneItem(f.edit);
               if (!item) throw new Error(tr("this place was set up in Home Assistant's files, so only its address can be changed here"));
               await h.callWS({ type: 'zone/update', zone_id: item.id, name: f.name.trim(), latitude: f.lat, longitude: f.lon, radius: +f.radius, icon: item.icon || 'mdi:map-marker', passive: !!item.passive });
             }
@@ -3243,13 +3274,8 @@
           const cur = (ent && ent.labels) || [];
           const next = makeKid ? [...new Set([...cur, kidId])] : cur.filter((x) => x !== kidId && x !== 'kid');
           await h.callWS({ type: 'config/entity_registry/update', entity_id: pid, labels: next });
-          const uidK = h.states[pid].attributes.user_id;
-          if (makeKid && uidK && uidK !== h.user.id) {
-            const users = await h.callWS({ type: 'config/auth/list' });
-            const u = users.find((x) => x.id === uidK);
-            if (u && (u.group_ids || []).includes('system-admin')) await h.callWS({ type: 'config/auth/update', user_id: uidK, group_ids: ['system-users'] });
-          }
-          this._flash = makeKid ? tr("{name} is now marked as a kid. Their login can't change settings or alerts.", { name: this._first(pid) }) : tr('{name} is no longer marked as a kid. To let them manage alerts too, turn on Administrator for their login in Settings → People.', { name: this._first(pid) });
+          if (makeKid) await this._loadAdmins();
+          this._flash = makeKid ? this._kidIsAdmin(pid) ? this._kidAdminText(pid) : tr("{name} is now marked as a kid. Their login can't change settings or alerts.", { name: this._first(pid) }) : tr('{name} is no longer marked as a kid. To let them manage alerts too, turn on Administrator for their login in Settings → People.', { name: this._first(pid) });
         } catch (e) {
           this._flash = tr("Couldn't change that: {err}", { err: ((e && e.message) || e) });
         }
@@ -3276,10 +3302,9 @@
             if (r) await h.callApi('DELETE', 'config/automation/config/' + r.id);
             if (this._rules) delete this._rules[id];
           } else {
-            const list = await h.callWS({ type: 'zone/list' });
-            const name = this._zoneName(id);
-            const item = list.find((z) => 'zone.' + z.id === id) || list.find((z) => z.name === name);
+            const item = await this._zoneItem(id);
             if (item) await h.callWS({ type: 'zone/delete', zone_id: item.id });
+            else this._flashNow(tr("This place was set up in Home Assistant's files, so it can't be removed here."));
           }
         } catch (e) {
           // A place that didn't delete stays listed. An alert says why.
@@ -3678,6 +3703,7 @@
       return `<div class="form">
         <div class="fh"><ha-icon icon="mdi:apple"></ha-icon> ${tr('Find My link for {name}', { name: esc(f.name) })}</div>
         <div class="sub">${tr("Send this to {name}'s iPhone. They open it and sign in to their own Apple Account; you never see their password. It works once and expires {when}.", { name: esc(first), when: esc(exp) })}</div>
+        ${f.note ? `<div class="msg">${esc(f.note)}</div>` : ''}
         <input class="in" readonly value="${esc(f.url)}">
         ${f.copied ? `<div class="sub">${tr('Copied.')}</div>` : f.copyFailed ? `<div class="msg">${tr("Couldn't copy it here. Press and hold the link above to copy it, or use Share.")}</div>` : ''}
         <div class="row">${navigator.share ? `<button class="btn" data-act="fl-share">${tr('Share…')}</button>` : ''}<button class="btn ghost" data-act="fl-copy">${tr('Copy link')}</button></div>
@@ -3762,6 +3788,7 @@
       return `<div class="form">
         <div class="fh">${tr('Setup link for {name}', { name: esc(f.name) })}</div>
         <div class="sub">${tr("Send this to {name}'s phone. They open it, install OwnTracks, and tap Connect. It works once and expires {when}.", { name: esc(first), when: esc(exp) })}</div>
+        ${f.note ? `<div class="msg">${esc(f.note)}</div>` : ''}
         <input class="in" readonly value="${esc(f.url)}">
         ${f.copied ? `<div class="sub">${tr('Copied.')}</div>` : f.copyFailed ? `<div class="msg">${tr("Couldn't copy it here. Press and hold the link above to copy it, or use Share.")}</div>` : ''}
         <div class="row">${navigator.share ? `<button class="btn" data-act="fl-share">${tr('Share…')}</button>` : ''}<button class="btn ghost" data-act="fl-copy">${tr('Copy link')}</button></div>
@@ -3794,6 +3821,7 @@
         <div class="tphead">${this._avatar(pid, true)}<div><div class="nm">${tr("{name}'s trips", { name: esc(first) })}</div><div class="sub">${tn(trips.length, '{n} trip', '{n} trips')} · ${dist(total)} · ${range}</div></div></div>`
         + (this._flMemberOf(pid) && this._canHist(pid) ? `<div class="row"><button class="btn small" data-act="drv-open" data-id="${esc(this._flMemberOf(pid))}" data-back="${esc(pid)}"><ha-icon icon="mdi:steering"></ha-icon>${tr('Driving report')}</button></div>` : '')
         + (this._isAdmin() ? `<div class="row acts"><button class="btn small ghost" data-act="new-alert" data-for="${esc(pid)}">${tr('+ New alert for {name}', { name: esc(first) })}</button>${a.user_id && a.user_id !== this._hass.user.id ? `<button class="btn small ghost" data-act="kid-toggle" data-id="${esc(pid)}">${this._isKidPerson(pid) ? tr('Kid ✓ (tap to undo)') : tr('Mark as kid')}</button><button class="btn small ghost" data-act="acc-open" data-uid="${esc(a.user_id)}" data-pid="${esc(pid)}"><ha-icon icon="mdi:account-lock-outline"></ha-icon>${tr('Permissions')}</button>` : ''}${!this._isOwn(pid) && this._flOk ? `<button class="btn small ghost" data-act="hide-person" data-id="${esc(pid)}"><ha-icon icon="mdi:eye-off-outline"></ha-icon>${this._confirm === 'hide:' + pid ? tr('Tap again to hide') : tr('Hide from map')}</button>` : ''}</div>` : '');
+      if (this._isAdmin() && this._isKidPerson(pid) && this._kidIsAdmin(pid)) html += `<div class="warn"><div class="wi"><ha-icon icon="mdi:information-outline" style="color:#ffb020"></ha-icon><span>${esc(this._kidAdminText(pid))}</span></div></div>`;
       if (a.fl_thing) html += `<div class="hint">${tr('Tags only update when a phone with their app passes nearby, so they can be minutes or hours behind. Great for “where did I leave it”, not for following live.')}</div>`;
       if (!this._canHist(pid)) return html + `<div class="empty">${tr('Trip history for {name} is turned off for your login. An admin can change this under Permissions.', { name: esc(first) })}</div>`;
       if (this._trk(pid)) {
