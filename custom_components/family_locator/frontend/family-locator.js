@@ -1,8 +1,8 @@
-// ClanRadar card v2.21.9  https://github.com/Tasumin/family-locator
+// ClanRadar card v2.28.2  https://github.com/hurrell87/Clan-Radar
 // custom:people-map-card -> live family map (Map / Satellite / 3D), trips, alerts, saved places, phones
 (() => {
   const ML_VER = '4.7.1';
-  const CARD_VER = '2.21.9';
+  const CARD_VER = '2.28.2';
   const WEB_PORTAL = ['/relay/account','/account'].includes(location.pathname);
   const ASSET_ROOT = WEB_PORTAL ? location.pathname + '/assets' : '/family_locator_static';
   // Served by the integration itself (no CDN): works without internet access to unpkg and can't be swapped out.
@@ -16,11 +16,11 @@
   const SRC_EN = { owntracks: 'OwnTracks', findmy: 'iPhone Find My', google: 'Google Maps', app: 'Home Assistant app', other: 'Other tracker' };
   const SRC = new Proxy(SRC_EN, { get: (o, k) => (o[k] == null ? undefined : tr(o[k])) });
   const SRC_ICON = { owntracks: 'mdi:lock', findmy: 'mdi:apple', google: 'mdi:google-maps', app: 'mdi:home-assistant', other: 'mdi:crosshairs-gps' };
-  const GMAPS_GUIDE = 'https://github.com/Tasumin/family-locator/blob/main/docs/google-maps.md';
-  const GUIDE_URL = 'https://github.com/Tasumin/family-locator/blob/main/docs/troubleshooting.md';
-  const ISSUES_URL = 'https://github.com/Tasumin/family-locator/issues';
-  const RELEASES_URL = 'https://github.com/Tasumin/family-locator/releases';
-  const NEW_VERSION = '0.12.11';
+  const GMAPS_GUIDE = 'https://github.com/hurrell87/Clan-Radar/blob/main/docs/google-maps.md';
+  const GUIDE_URL = 'https://github.com/hurrell87/Clan-Radar/blob/main/docs/troubleshooting.md';
+  const ISSUES_URL = 'https://github.com/hurrell87/Clan-Radar/issues';
+  const RELEASES_URL = 'https://github.com/hurrell87/Clan-Radar/releases';
+  const NEW_VERSION = '0.8.18';
   const NEW_IN = [
     'Everyone can have their own Home, and travel mode makes another saved place Home for up to 14 days. Tap yourself on the map to set it.',
     'If your own road or address server stops answering, admins get a push and a note at the top of the map. Nothing is sent to the public services instead.',
@@ -76,6 +76,7 @@
     ['Still "not allowed" after turning it on', 'Newer OwnTracks for iPhone (26.2.3 and later) turns Allow external configuration off again after an update. Check it is still on, also turn on Remote configuration if you see it, then open the setup link again.'],
   ];
   const FIXED = [
+    ['0.8.18', ['The update banner recognises both Clan Radar and Family Locator update entities.', 'Dashboards still named Family Locator now show Clan Radar; your own title stays as it was.']],
     ["0.12.10", ["When your own address or road server is off, admins are told why street names or road lines are missing."]],
     ["0.12.9", ["Private mode keeps your configured local road server working."]],
     ['0.12.8', ['Hosted setup no longer sends saved-place coordinates in readable configuration.']],
@@ -1290,7 +1291,7 @@
         <div class="wrap ${mobile ? 'mobile' : ''} ${this._lite() ? 'lite' : ''} ${this._config.map_only ? 'maponly' : ''} ${this._config.hide_header === true ? 'compact-header' : ''}">
           <header>
             <button class="back" title="${tr('Back')}"><ha-icon icon="mdi:chevron-left"></ha-icon></button>
-            <div class="ttl"><ha-icon icon="mdi:radar"></ha-icon><span class="ttlt">${esc(this._config.title || tr('ClanRadar'))}</span></div>
+            <div class="ttl"><ha-icon icon="mdi:radar"></ha-icon><span class="ttlt">${esc(this._title())}</span></div>
             <button class="more" title="${tr('More')}"><ha-icon icon="mdi:dots-vertical"></ha-icon></button>
             <div class="menu"></div>
           </header>
@@ -1475,7 +1476,7 @@
       r.querySelectorAll('.modes button').forEach((b) => { const sp = b.querySelector('span'); if (sp) sp.textContent = tr(lab[b.dataset.m]); });
       r.querySelector('.back').title = tr('Back');
       r.querySelector('.recenter').title = tr('Re-center');
-      r.querySelector('.ttlt').textContent = this._config.title || tr('ClanRadar');
+      r.querySelector('.ttlt').textContent = this._title();
     }
 
     _refresh(fit) {
@@ -1646,8 +1647,14 @@
       this._update();
     }
 
+    // Migrate only the old default; a family's custom dashboard title is theirs to keep.
+    _title() {
+      const t = this._config.title;
+      return t && t !== 'Family Locator' ? t : tr('Clan Radar');
+    }
+
     _update_info() {
-      const h = this._hass, st = Object.values(h.states).find((x) => x.entity_id.startsWith('update.') && /family.?locator/i.test(x.entity_id + ' ' + (x.attributes.title || '') + ' ' + (x.attributes.friendly_name || '')));
+      const h = this._hass, st = Object.values(h.states).find((x) => x.entity_id.startsWith('update.') && /family.?locator|clan.?radar/i.test(x.entity_id + ' ' + (x.attributes.title || '') + ' ' + (x.attributes.friendly_name || '')));
       if (!st) return {};
       const a = st.attributes;
       return { installed: a.installed_version, latest: a.latest_version, update: st.state === 'on', url: a.release_url, summary: a.release_summary, entity: st.entity_id };

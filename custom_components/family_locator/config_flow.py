@@ -35,6 +35,7 @@ from .const import (
     DEFAULT_RETENTION_DAYS,
     DEFAULT_SPEEDING_MPH,
     DOMAIN,
+    NAME,
 )
 from .geocoder import clean_geocoder_backend, clean_geocoder_url
 from .valhalla import clean_home_url, clean_urls
@@ -146,7 +147,7 @@ def household_schema(user_input=None, default_web=False):
 
 
 EXAMPLE_URL = "https://ha.example.com"
-REMOTE_ACCESS_GUIDE = "https://github.com/hurrell87/family-locator/blob/main/docs/remote-access.md"
+REMOTE_ACCESS_GUIDE = "https://github.com/hurrell87/Clan-Radar/blob/main/docs/remote-access.md"
 
 
 class FamilyLocatorConfigFlow(ConfigFlow, domain=DOMAIN):
@@ -167,7 +168,7 @@ class FamilyLocatorConfigFlow(ConfigFlow, domain=DOMAIN):
             except (aiohttp.ClientError, TimeoutError, ValueError, TypeError, OSError):
                 errors["base"] = "bad_registration"
             else:
-                return self.async_create_entry(title="ClanRadar", data={**settings, "web_view_all_members": user_input.get("web_view_all_members", False)})
+                return self.async_create_entry(title=NAME, data={**settings, "web_view_all_members": user_input.get("web_view_all_members", False)})
         return self.async_show_form(step_id="relay_new", data_schema=household_schema(user_input), errors=errors)
 
     async def async_step_relay_existing(self, user_input=None):
@@ -182,7 +183,7 @@ class FamilyLocatorConfigFlow(ConfigFlow, domain=DOMAIN):
             except (aiohttp.ClientError, TimeoutError, ValueError, TypeError, OSError):
                 errors["base"] = "bad_pairing"
             else:
-                return self.async_create_entry(title="ClanRadar", data={**settings, "web_view_all_members": user_input.get("web_view_all_members", False)})
+                return self.async_create_entry(title=NAME, data={**settings, "web_view_all_members": user_input.get("web_view_all_members", False)})
         return self.async_show_form(
             step_id=step_id,
             data_schema=vol.Schema({
@@ -198,7 +199,7 @@ class FamilyLocatorConfigFlow(ConfigFlow, domain=DOMAIN):
         if via is None:
             return await self.async_step_public_url()
         if user_input is not None:
-            return self.async_create_entry(title="ClanRadar", data={})
+            return self.async_create_entry(title=NAME, data={})
         return self.async_show_form(step_id="direct", description_placeholders={"via": via})
 
     async def async_step_public_url(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
@@ -208,7 +209,7 @@ class FamilyLocatorConfigFlow(ConfigFlow, domain=DOMAIN):
             if url is None:
                 errors[CONF_PUBLIC_URL] = "bad_url"
             else:
-                return self.async_create_entry(title="ClanRadar", data={CONF_PUBLIC_URL: url})
+                return self.async_create_entry(title=NAME, data={CONF_PUBLIC_URL: url})
         return self.async_show_form(
             step_id="public_url",
             data_schema=vol.Schema({vol.Required(CONF_PUBLIC_URL, default=(user_input or {}).get(CONF_PUBLIC_URL, "")): str}),

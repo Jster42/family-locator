@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.8.18
+- The map recognises Clan Radar's renamed update entity as well as the old Family Locator one, so admins see the update banner again.
+- Dashboards still named Family Locator now show Clan Radar. Your custom title stays as it was.
+- Help and release links point to the canonical Clan Radar repository. The card version advances to 2.28.2 so updated browsers reload it.
+- The combined build retains optional hosted household registration and encrypted OwnTracks relay access, the permission-gated browser dashboard, the Home Assistant sidebar, and speed-coloured recorded routes from the Tasumin development build. Direct Home Assistant access still works without a hosted account.
+- This version is prepared for the upstream release sequence. Existing Tasumin installations at 0.12.11 need to switch to the canonical repository rather than update to a lower version.
+
 ## 0.12.11
 Release version refresh; includes all changes from v0.12.10. No additional functionality changes.
 
