@@ -1007,6 +1007,8 @@ class FamilyLocator:
         m["enc_key"] = new_key()
         m["cfg_ver"] = 2  # 0.7.0 setup links (iPhone +follow region); the card suggests a new link for older ones
         m["enc_on"] = False
+        # Hosted setup omits saved places; deliver them only after authenticated encryption.
+        m["places_due"] = 3 if self.public_url in ("https://clanradar.net", "https://trailvyu.com") else 0
         token = secrets.token_urlsafe(18)
         inv = {"member": mid, "created": int(time.time()), "expires": int(time.time() + hours * 3600), "used": False}
         if fm_link:
@@ -1057,13 +1059,19 @@ class FamilyLocator:
         m = self.members[inv["member"]]
         url = await self.async_public_url(m["webhook_id"])
         cfg = self.owntracks_config(m, url)
+        from .trailvyu_relay import via_relay
+        if via_relay(request) or self.public_url in ("https://clanradar.net", "https://trailvyu.com"):
+            cfg.pop("waypoints", None)
+            if not m.get("places_due"):
+                m["places_due"] = 3
+                await self._save()
         raw = json.dumps(cfg, separators=(",", ":")).encode()
         # OwnTracks wants standard, padded Base64, URL-encoded (+ / = must survive the query string).
         # The page adds the encryption key from the link's #fragment before building its own link.
         link = "owntracks:///config?inline=" + quote(base64.b64encode(raw).decode(), safe="")
         fm_url = None
         # Do not send even the Apple enrollment capability link to the relay.
-        if self.public_url not in ("https://trailvyu.com", "https://clanradar.net") and inv.get("fm") and self.findmy and inv["fm"] in self.findmy.links:
+        if not via_relay(request) and self.public_url not in ("https://trailvyu.com", "https://clanradar.net") and inv.get("fm") and self.findmy and inv["fm"] in self.findmy.links:
             fm_url = await self.findmy.async_link_url(inv["fm"])
         return web.Response(text=render_page(m, link, ua, cfg, lang, fm_url), content_type="text/html")
 
@@ -1129,6 +1137,10 @@ class FamilyLocator:
 
         if not active():
             return web.json_response([])
+        from .trailvyu_relay import encrypted_phone_body, via_relay
+        hosted = via_relay(request)
+        if hosted and not encrypted_phone_body(body):
+            return web.json_response([], status=403)
         msgs = body if isinstance(body, list) else [body]
         key = m.get("enc_key")
         clear: list[Any] = []
@@ -1154,6 +1166,8 @@ class FamilyLocator:
                 clear.append(msg)
         if not active():
             return web.json_response([])
+        if hosted and not any(isinstance(msg, dict) for msg in clear):
+            return web.json_response([], status=403)
         msgs = clear
         ua = request.headers.get("User-Agent", "")
         if not m.get("platform"):
@@ -1198,10 +1212,17 @@ class FamilyLocator:
         if not active():
             return web.json_response([])
         out = self._reply(mid)
+        if key and m.get("enc_on") and m.get("places_due", 0) > 0:
+            m["places_due"] -= 1
+            out.append({"_type": "cmd", "action": "setWaypoints",
+                        "waypoints": {"_type": "waypoints", "waypoints": self._waypoints()}})
+            await self._save()
+            if not active():
+                return web.json_response([])
         if out and key and m.get("enc_on"):
             # OwnTracks (iOS and the Recorder) expect ONE {"_type":"encrypted"} object here, not a list holding it.
             return web.json_response({"_type": "encrypted", "data": encrypt_payload(key, json.dumps(out, separators=(",", ":")))})
-        return web.json_response(out)
+        return web.json_response([] if hosted else out)
 
     async def _add_point(self, mid: str, msg: dict[str, Any]) -> bool:
         who = self.members.get(mid)

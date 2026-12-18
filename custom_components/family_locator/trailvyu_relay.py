@@ -194,30 +194,67 @@ class RelayClient:
         await ws.send_json({"id": rid, "status": status, "body": base64.b64encode(data).decode(), "content_type": "application/json"})
 
     async def forward(self, session, ws, req):
+        """Dispatch only known phone/setup hooks; browser requests use web_card separately."""
         status, body, ct = 403, b"", "text/plain"
         hook = req.get("hook", "")
         method = req.get("method")
-        if hook in self.hooks() and method in (("GET", "HEAD") if hook.startswith("fljoin_") else ("POST", "PUT")):
+        if isinstance(hook, str) and hook in self.hooks() and method in (("GET", "HEAD") if hook.startswith("fljoin_") else ("POST", "PUT")):
             try:
-                payload = base64.b64decode(req["body"], validate=True)
+                payload = base64.b64decode(req.get("body", ""), validate=True)
                 if len(payload) > MAX:
                     raise ValueError("payload limit")
-                url = self.cfg.get("ha_url", "http://127.0.0.1:8123").rstrip("/") + "/api/webhook/" + hook
-                if req.get("query"):
-                    url += "?" + req["query"]
-                async with session.request(method, url, data=payload, headers={"Content-Type": req["content_type"], "User-Agent": req.get("user_agent", ""), "Accept-Language": req.get("accept_language", "")}, allow_redirects=False) as response:
-                    status, ct = response.status, response.headers.get("Content-Type", "application/octet-stream")
-                    chunks = bytearray()
-                    async for chunk in response.content.iter_chunked(8192):
-                        chunks.extend(chunk)
-                        if len(chunks) > MAX:
-                            raise ValueError("response limit")
-                    body = bytes(chunks)
-                    if 300 <= status < 400:
-                        status, body = 502, b""
-            except (aiohttp.ClientError, OSError, ValueError, KeyError, asyncio.TimeoutError):
+                request = RelayPhoneRequest(payload, {
+                    "Content-Type": req.get("content_type") or "",
+                    "User-Agent": req.get("user_agent") or "",
+                    "Accept-Language": req.get("accept_language") or "",
+                })
+                if hook.startswith("fljoin_"):
+                    response = await self.fl._handle_invite_hook(self.fl.hass, hook, request)
+                elif not encrypted_phone_body(await request.json()):
+                    # Reject plaintext before it can reach the location handler or storage.
+                    status, ct, body = 403, "application/json", b"[]"
+                    _LOGGER.warning("ClanRadar rejected an unencrypted hosted phone report; reconnect the phone with a new setup link")
+                    response = None
+                else:
+                    response = await self.fl._handle_location_hook(self.fl.hass, hook, request)
+                if response is not None:
+                    status, ct = response.status, response.content_type
+                    body = response.body or b""
+                    if len(body) > MAX:
+                        raise ValueError("response limit")
+                    if method == "HEAD":
+                        body = b""
+            except (ValueError, TypeError, KeyError, UnicodeError):
+                status, body = 400, b""
+            except Exception:  # Do not log request data or credentials.
                 status, body = 502, b""
+                _LOGGER.warning("ClanRadar could not answer a hosted phone")
         await ws.send_json({"id": req["id"], "status": status, "body": base64.b64encode(body).decode(), "content_type": ct})
+
+
+class RelayPhoneRequest:
+    """Internal-only request marker, not a header supplied by a phone."""
+
+    def __init__(self, body, headers):
+        self._body = body
+        self.headers = headers
+
+    async def json(self):
+        return json.loads(self._body)
+
+
+def via_relay(request):
+    return isinstance(request, RelayPhoneRequest)
+
+
+def encrypted_phone_body(body):
+    messages = body if isinstance(body, list) else [body]
+    return bool(messages) and all(
+        isinstance(message, dict) and message.get("_type") == "encrypted"
+        and isinstance(message.get("data"), str) and bool(message["data"])
+        for message in messages
+    )
+
 
 RELAY_ORIGIN = "https://clanradar.net"
 CONF_RELAY_ENABLED = "relay_enabled"

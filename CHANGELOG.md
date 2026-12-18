@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.12.8
+- **Speed-coloured routes.** See recorded driving speed in colour, tap a route segment for its speed and time, and choose automatic colours or your own speed bands in Settings. Grey means no recorded speed. This does not show posted speed limits. Based on upstream PR #96 by Xento.
+- **Hosted phone encryption required.** ClanRadar refuses unencrypted phone reports through its hosted connection. Phones already sending encrypted reports keep working; reconnect older unencrypted phones with a new setup link. Direct Home Assistant connections retain existing behaviour.
+- Hosted setup links no longer send saved-place coordinates in readable configuration. The phone receives them after its first encrypted reports. Browser sharing is unchanged.
+
 ## 0.12.7
 - **Private mode.** An administrator can turn it on in the map’s Settings to stop public road and address lookups. It is off until enabled; your own address server still works.
 - Optional hosted relay and browser-sharing permissions are unchanged. The household browser skips precise public address, road-matching and drive-home lookups regardless of this setting.
