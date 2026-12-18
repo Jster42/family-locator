@@ -93,7 +93,11 @@ async def _ask(hass: HomeAssistant, urls: tuple[str, ...], what: str, payload: d
                 # No redirects: they could send coordinates to a different server.
                 f"{base}/{what}", json=payload, timeout=aiohttp.ClientTimeout(total=TIMEOUT), allow_redirects=False,
             ) as r:
-                body = await r.content.read(MAX_BYTES + 1)
+                body = b""
+                async for chunk in r.content.iter_chunked(64 * 1024):  # read() alone stops at what has arrived (#119)
+                    body += chunk
+                    if len(body) > MAX_BYTES:
+                        break
                 if r.status == 400:  # "no road there", in Valhalla's words. The next server may have that area.
                     answered = True
                     continue

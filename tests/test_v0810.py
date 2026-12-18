@@ -1,4 +1,4 @@
-"""0.8.10: what Clan Radar saves survives a restart, and drives from the Home Assistant app aren't dropped."""
+"""0.8.10: what Family Locator saves survives a restart, and drives from the Home Assistant app aren't dropped."""
 from __future__ import annotations
 
 from pathlib import Path

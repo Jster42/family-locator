@@ -1,6 +1,6 @@
 # iPhones with Find My
 
-Clan Radar can locate an iPhone through Apple's **Find My**, either as a **backup for OwnTracks** or as the
+Family Locator can locate an iPhone through Apple's **Find My**, either as a **backup for OwnTracks** or as the
 person's **only** source. Find My is built into every iPhone, so it keeps working even if someone closes all their
 apps.
 
@@ -22,7 +22,7 @@ or types their Apple password. Only the person being located needs an iPhone; th
 **Adding someone new:** tap **Add person**. Under **How to find them**:
 - keep **OwnTracks** and tick **Also use Find My as a backup (iPhone)**. Their setup link gets an extra step,
   "Backup for iPhone: Find My", that they can do or skip; or
-- choose **iPhone Find My** to use only Find My. Clan Radar first shows what that means (no crash check, less
+- choose **iPhone Find My** to use only Find My. Family Locator first shows what that means (no crash check, less
   exact). Their link is just the Apple sign-in.
 
 **Someone already on the map:** open **Phones**, tap them, then **Add Find My backup**, or **Change source → iPhone
@@ -40,8 +40,8 @@ minute while they move, every 5 minutes when they're out, and every 15 at home. 
 "via Find My".
 
 If Find My shows they've gone somewhere (more than 300 m from where OwnTracks last saw them), OwnTracks was closed,
-not just sitting still. Clan Radar then sends a reminder:
-- to **them**, if they have the Home Assistant app: "Clan Radar isn't running. Tap to open OwnTracks."
+not just sitting still. Family Locator then sends a reminder:
+- to **them**, if they have the Home Assistant app: "Family Locator isn't running. Tap to open OwnTracks."
 - otherwise to the **parents** (everyone on the map who isn't a kid and has the Home Assistant app): "Alexa's
   OwnTracks stopped at 2:15 PM. Ask them to open OwnTracks."
 
@@ -63,11 +63,11 @@ At most one reminder every 3 hours, none between 10 PM and 7 AM. As soon as OwnT
   it's valid, so only use this if the person trusts whoever runs your Home Assistant.
 - To stop it: an admin taps **Stop Find My** (this deletes the session and any kept password), or the person
   changes their Apple Account password (a kept password that stops working is deleted on its own).
-- Find My locations aren't end-to-end encrypted by Clan Radar the way OwnTracks locations are.
+- Find My locations aren't end-to-end encrypted by Family Locator the way OwnTracks locations are.
 
 ## When Apple ends the session
 
-With **Keep me signed in**, Clan Radar signs back in by itself and nobody notices. Without it, Apple ends the
+With **Keep me signed in**, Family Locator signs back in by itself and nobody notices. Without it, Apple ends the
 session within about a day. The person's row then says **Apple sign-in expired**, and the parents get a
 notification. Tap **Reconnect Find My** and send them the new link; they sign in again themselves, this time ticking
 **Keep me signed in**. A row that says "Apple signs it out daily" is set up without it: reconnect once to fix that.

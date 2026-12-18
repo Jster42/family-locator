@@ -1,4 +1,4 @@
-"""A tapped Clan Radar notification opens the card, on the page an admin last opened it on."""
+"""A tapped Family Locator notification opens the card, on the page an admin last opened it on."""
 
 from __future__ import annotations
 

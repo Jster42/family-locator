@@ -79,6 +79,8 @@ async def test_turning_it_on_and_off(hass, hass_ws_client, hass_read_only_access
 async def test_saving_the_other_options_keeps_it(hass):
     fl = await _setup(hass, {CONF_PRIVATE_MODE: True})
     r = await hass.config_entries.options.async_init(fl.entry.entry_id)
+    assert r["type"] == "menu"
+    r = await hass.config_entries.options.async_configure(r["flow_id"], {"next_step_id": "settings"})
     assert CONF_PRIVATE_MODE not in r["data_schema"].schema
     r = await hass.config_entries.options.async_configure(r["flow_id"], {
         "retention_days": 30, "move_speed_mph": 15, "crash_check": True, "speeding_mph": 80,
@@ -110,16 +112,19 @@ def _between(start: str, end: str) -> str:
 
 
 @needs_node
-@pytest.mark.parametrize(("own", "private", "hosts", "ws"), [
-    (False, False, {"router.project-osrm.org", "nominatim.openstreetmap.org"}, 0),
-    (False, True, set(), 0),
-    (True, True, set(), 2),
-    (None, None, set(), 0),  # Clan Radar hasn't answered yet: ask nobody
+@pytest.mark.parametrize(("own", "private", "hosts", "ws", "portal"), [
+    (False, False, {"router.project-osrm.org", "nominatim.openstreetmap.org"}, 0, False),
+    (False, True, set(), 0, False),
+    (True, True, set(), 2, False),
+    (False, False, set(), 0, True),
+    (False, True, set(), 0, True),
+    (False, None, set(), 0, False),
+    (None, None, set(), 0, False),  # Clan Radar hasn't answered yet: ask nobody
 ])
-def test_what_the_card_asks(own, private, hosts, ws):
+def test_what_the_card_asks(own, private, hosts, ws, portal):
     """Runs the card's real lookup code, the typed address search included, with a stand-in for the internet."""
     search = "async _placeSearch() {" + CARD.split("\n    async _placeSearch() {", 1)[1].split("\n    }\n", 1)[0] + "\n}"
-    js = """
+    js = "const WEB_PORTAL = " + json.dumps(portal) + ";\n" + """
 const asked = []; let ws = 0;
 globalThis.fetch = async (u) => { asked.push(new URL(u).host); return { ok: true, status: 200, json: async () => ({ code: 'NoMatch' }) }; };
 globalThis.localStorage = { getItem: () => null, setItem() {}, removeItem() {} };

@@ -272,7 +272,7 @@ async def test_removal_that_failed_can_be_tried_again(hass: HomeAssistant) -> No
 
 # Dicts and sets that aren't kept per person, or are cleared some other way (links go with async_drop_links).
 NOT_PER_MEMBER = {
-    "hub": {"data", "_removing", "_sources", "_backups", "other_seen", "_down", "_failing", "_told", "_tell_try"},
+    "hub": {"data", "_removing", "_point_locks", "_sources", "_backups", "other_seen", "_down", "_failing", "_told", "_tell_try"},
     "safety": set(),
     "findmy": {"links", "_pending"},
 }
@@ -381,3 +381,59 @@ async def test_sign_in_that_finishes_after_removal_keeps_nothing(hass: HomeAssis
     assert (await step)["state"] == "error"
     assert token not in fl.findmy._pending
     assert not list(Path(fl.findmy.base).glob("pending_*"))  # nor the kept password inside
+
+
+async def test_removed_member_does_not_inherit_hosted_sharing(hass: HomeAssistant) -> None:
+    from custom_components.family_locator.trailvyu_relay import web_members
+
+    fl = await _setup(hass)
+    await fl.async_add_member("Sam")
+    await fl.async_add_member("Ann")
+    fl.skip_reload = True
+    hass.config_entries.async_update_entry(
+        fl.entry,
+        data={**fl.entry.data, "web_view_members": ["sam", "ann"]},
+        options={**fl.entry.options, "web_view_members": ["sam", "ann"], "web_view_history": True},
+    )
+    await hass.async_block_till_done()
+    await fl.async_remove_member("sam")
+    await hass.async_block_till_done()
+    assert fl.entry.data["web_view_members"] == ["ann"]
+    assert fl.entry.options["web_view_members"] == ["ann"]
+    assert fl.entry.options["web_view_history"] is True
+    assert (await fl.async_add_member("Sam"))["id"] == "sam"
+    assert web_members({**fl.entry.data, **fl.entry.options}, fl.members) == {"ann"}
+
+    fl.skip_reload = True
+    hass.config_entries.async_update_entry(
+        fl.entry, options={**fl.entry.options, "web_view_all_members": True}
+    )
+    await hass.async_block_till_done()
+    await fl.async_remove_member("sam")
+    await fl.async_add_member("Sam")
+    assert web_members({**fl.entry.data, **fl.entry.options}, fl.members) == {"sam", "ann"}
+
+
+async def test_removal_waits_for_inflight_point(hass: HomeAssistant, monkeypatch) -> None:
+    fl = await _setup(hass)
+    await fl.async_add_member("Sam")
+    started, release = threading.Event(), threading.Event()
+    add = fl.db.add
+
+    def delayed(mid, point):
+        started.set()
+        release.wait(10)
+        return add(mid, point)
+
+    monkeypatch.setattr(fl.db, "add", delayed)
+    old = asyncio.create_task(fl._add_point("sam", {"lat": 51.5, "lon": -0.1}))
+    assert await hass.async_add_executor_job(started.wait, 5)
+    removal = asyncio.create_task(fl.async_remove_member("sam"))
+    await asyncio.sleep(0)
+    assert "sam" in fl._removing
+    assert not removal.done()
+    release.set()
+    assert await old is False
+    await removal
+    assert (await fl.async_add_member("Sam"))["id"] == "sam"
+    assert await hass.async_add_executor_job(fl.db.track, "sam", 0, 2**31) == []

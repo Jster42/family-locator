@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 import shutil
 import subprocess
@@ -15,7 +16,7 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 from homeassistant.exceptions import HomeAssistantError, Unauthorized
 from homeassistant.setup import async_setup_component
 
-from custom_components.family_locator import hub, valhalla
+from custom_components.family_locator import hub, valhalla, import_otr
 from custom_components.family_locator.const import CONF_PRIVATE_MODE, CONF_RECORDER_URL, CONF_VALHALLA_URLS, DOMAIN
 
 CARD = (Path(__file__).parent.parent / "custom_components/family_locator/frontend/family-locator.js").read_text(encoding="utf-8")
@@ -87,6 +88,15 @@ async def server(aiohttp_server, socket_enabled):
             return web.json_response({"error_code": 171}, status=400)
         if s.mode == "broken":
             return web.Response(text="<html>")
+        if s.mode == "slow":  # a big answer arrives in pieces (#119)
+            text = json.dumps(ANSWER).encode()
+            r = web.StreamResponse(headers={"Content-Type": "application/json"})
+            await r.prepare(request)
+            await r.write(text[:40])
+            await asyncio.sleep(0.05)
+            await r.write(text[40:])
+            await r.write_eof()
+            return r
         if request.path == "/route":
             return web.json_response({"trip": {"summary": {"length": 16.0934, "time": 900}}})
         return web.json_response(ANSWER if len(body["shape"]) == len(TRIP) else {})
@@ -98,8 +108,9 @@ async def server(aiohttp_server, socket_enabled):
     async def devices(request):
         return web.json_response({"results": ["phone"] if request.query["user"] == "sam" else []})
 
+    now = int(time.time())  # Recorder history stays fixed across repeat imports
+
     async def locations(_request):
-        now = int(time.time())
         rows = [{"tst": now - 86400 * d, "lat": 41.0, "lon": -82.0, "acc": 10, "vel": 5, "t": "u"} for d in (1, 2, 50)]
         rows += [{"tst": now - 5, "lat": 41.0, "lon": -82.0, "acc": 900}, {"tst": now - 6, "lat": "x", "lon": 1}, "junk"]
         return web.json_response({"data": rows})
@@ -186,10 +197,18 @@ async def test_the_card_asks_home_assistant(hass, hass_ws_client, server, public
     assert not public and not server.leaked
 
 
+async def test_an_answer_in_pieces_is_read_whole(hass, server):
+    fl = await _setup(hass, {CONF_VALHALLA_URLS: server.url})
+    server.mode = "slow"
+    got = await valhalla.match(hass, fl.valhalla_urls, TRIP)
+    assert got and got["offroad_miles"] == 0 and got["miles"] > 1.8
+
+
 async def test_configure_refuses_the_internet(hass):
     fl = await _setup(hass, {})
     base = {"retention_days": 30, "move_speed_mph": 15, "crash_check": True, "speeding_mph": 80}
     r = await hass.config_entries.options.async_init(fl.entry.entry_id)
+    r = await hass.config_entries.options.async_configure(r["flow_id"], {"next_step_id": "settings"})
     r = await hass.config_entries.options.async_configure(r["flow_id"], {
         **base, CONF_VALHALLA_URLS: "https://valhalla1.openstreetmap.de", CONF_RECORDER_URL: "https://example.com",
     })
@@ -226,11 +245,13 @@ async def test_import_from_the_recorder(hass, server, hass_read_only_user):
 
 @needs_node
 @pytest.mark.parametrize("private", [False, True])
+@pytest.mark.parametrize("portal", [False, True])
 @pytest.mark.parametrize("server_answer", ["{ coordinates: [[-82, 41], [-82.1, 41.1]], miles: 9, offroad_miles: 0, minutes: 12 }", "null", "undefined", "FAIL"])
-def test_the_card_never_goes_public(server_answer, private):
+def test_the_card_never_goes_public(server_answer, private, portal):
     """The card's real lookup code with a road server set, whatever that server does."""
     lookups = CARD[CARD.index("  /* ---------- road snapping") : CARD.index("  /* ---------- alert rules")]
-    js = """
+    js = ("""
+const WEB_PORTAL = IS_BROWSER;
 const asked = [], ws = [];
 globalThis.fetch = async (u) => { asked.push(u); throw new Error('x'); };
 globalThis.localStorage = { getItem: () => null, setItem() {}, removeItem() {} };
@@ -244,7 +265,32 @@ const pts = [{ t: 1e6, lat: 41, lon: -82 }, { t: 2e6, lat: 41.1, lon: -82.1 }];
   await snapQueued(() => fetch('late')).catch(() => {});
   console.log(JSON.stringify({ asked, ws, trip: trip && trip.miles, home: home && home.min }));
 })();
-""".replace("PRIVATE", json.dumps(private)).replace("'ANSWER'", "'FAIL'" if server_answer == "FAIL" else "''").replace("ANSWER", "0" if server_answer == "FAIL" else server_answer)
+""").replace("IS_BROWSER", json.dumps(portal)).replace("PRIVATE", json.dumps(private)).replace("'ANSWER'", "'FAIL'" if server_answer == "FAIL" else "''").replace("ANSWER", "0" if server_answer == "FAIL" else server_answer)
     out = json.loads(subprocess.run(["node", "-e", js], capture_output=True, text=True, check=True, timeout=30).stdout)
-    assert out["asked"] == [] and out["ws"] == ["family_locator/roads/match", "family_locator/roads/home"]
+    assert out["asked"] == []
+    if portal:
+        assert out["ws"] == [] and out["trip"] is None and out["home"] is None
+        return
+    assert out["ws"] == ["family_locator/roads/match", "family_locator/roads/home"]
     assert (out["trip"], out["home"]) == ((9, 12) if "miles" in server_answer else (None, None))
+
+
+@pytest.mark.parametrize("bad", [float("nan"), float("inf"), float("-inf")])
+def test_recorder_bad_numbers(bad):
+    assert import_otr.point_from_recorder({"lat": 41, "lon": -82, "tst": bad}, 100) is None
+    row = import_otr.point_from_recorder({"lat": 41, "lon": -82, "tst": 99, "batt": bad}, 100)
+    assert row["batt"] is None
+
+
+async def test_import_rejects_member_removed_during_fetch(hass, server, monkeypatch):
+    fl = await _setup(hass, {CONF_RECORDER_URL: server.url})
+    m = await fl.async_add_member("Sam")
+    mid = m["id"]
+
+    async def delayed(*args):
+        await fl.async_remove_member(mid)
+        return []
+
+    monkeypatch.setattr(import_otr, "fetch_points", delayed)
+    with pytest.raises(import_otr.RecorderError, match="removed"):
+        await fl.async_import_owntracks(mid)

@@ -310,6 +310,7 @@ async def test_back_up_and_no_address_isnt_down(hass, hass_ws_client, own):
 def _run_card(js_tail: str) -> dict:
     lookups = CARD[CARD.index("  /* ---------- road snapping") : CARD.index("  /* ---------- alert rules")]
     js = """
+const WEB_PORTAL = false;
 const asked = [], ws = [];
 globalThis.fetch = async (u) => { asked.push(new URL(u).host); return { ok: true, status: 200, json: async () => ({ code: 'NoMatch' }) }; };
 globalThis.localStorage = { getItem: () => null, setItem() {}, removeItem() {} };
@@ -359,5 +360,5 @@ def test_the_map_says_so():
     assert "this._downBanner() + this._updateBanner()" in CARD
     assert "for (const [b, s] of this._downNotes())" in CARD
     notes = CARD[CARD.index("    _downNotes() {") : CARD.index("    _downBanner() {")]
-    assert "if (!this._isAdmin()) return out;" in notes  # admins only: they're the ones who can fix it
+    assert "if (WEB_PORTAL || !this._isAdmin()) return out;" in notes  # admins only: they're the ones who can fix it
     assert CARD.count("setDown(r.down)") == 1

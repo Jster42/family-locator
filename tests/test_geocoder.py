@@ -208,19 +208,14 @@ async def test_off_by_default(hass, hass_ws_client):
 
 async def test_options_form(hass):
     entry = await _entry(hass, {})
-    base = {
-        "retention_days": 30, "move_speed_mph": 15, "crash_check": True, "speeding_mph": 80,
-        CONF_GEOCODER_BACKEND: "nominatim",
-    }
+    base = {"retention_days": 30, "move_speed_mph": 15, "crash_check": True, "speeding_mph": 80}
     r = await hass.config_entries.options.async_init(entry.entry_id)
+    assert r["type"] == "menu"
+    r = await hass.config_entries.options.async_configure(r["flow_id"], {"next_step_id": "settings"})
     r = await hass.config_entries.options.async_configure(r["flow_id"], {**base, CONF_GEOCODER_URL: "ftp://nope"})
     assert r["errors"] == {CONF_GEOCODER_URL: "bad_geocoder"}
-    r = await hass.config_entries.options.async_configure(
-        r["flow_id"],
-        {**base, CONF_GEOCODER_URL: "http://geo:8080/reverse", CONF_GEOCODER_BACKEND: "photon"},
-    )
-    assert r["type"] == "create_entry"
-    assert r["data"][CONF_GEOCODER_URL] == "http://geo:8080"
+    r = await hass.config_entries.options.async_configure(r["flow_id"], {**base, CONF_GEOCODER_URL: "http://geo:8080/reverse", CONF_GEOCODER_BACKEND: "photon"})
+    assert r["type"] == "create_entry" and r["data"][CONF_GEOCODER_URL] == "http://geo:8080"
     assert r["data"][CONF_GEOCODER_BACKEND] == "photon"
     await hass.async_block_till_done()
 
@@ -246,5 +241,5 @@ def test_the_card_waits_before_using_the_public_service():
     rev = src[src.index("function reverseGeo") : src.index("/* ---------- alert rules")]
     assert re.search(r"Promise\.all\(\[geoQ, geoReady\]\).*?if \(geoOwn\) return.*?fetch\(`\$\{GEO_URL\}", rev, re.S)
     find = src[src.index("async _placeSearch()") : src.index("async _act(act, el)")]
-    assert re.search(r"await geoReady;\s*if \(geoOwn\) .*?else \{\s*const r = await fetch\('https://nominatim", find, re.S)
+    assert re.search(r"await geoReady;\s*if \(geoOwn\) .*?else if \(privateMode\).*?else \{\s*const r = await fetch\('https://nominatim", find, re.S)
     assert src.count("nominatim.openstreetmap.org") == 2

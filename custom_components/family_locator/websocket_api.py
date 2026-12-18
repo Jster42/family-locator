@@ -1,4 +1,4 @@
-"""Websocket commands used by the Clan Radar map card."""
+"""Websocket commands used by the Family Locator map card."""
 
 from __future__ import annotations
 
@@ -34,7 +34,7 @@ def async_register_websocket(hass: HomeAssistant) -> None:
 
 
 def _not_ready(connection, msg) -> None:
-    connection.send_error(msg["id"], "not_ready", "Clan Radar is not set up")
+    connection.send_error(msg["id"], "not_ready", "Family Locator is not set up")
 
 
 def _not_allowed(connection, msg) -> None:
@@ -51,11 +51,13 @@ def ws_members(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
     if msg.get("page") and user and user.is_admin:
         # Where the card is, so a tapped notification (crash alert, Find My, OwnTracks stopped) opens it.
         hass.async_create_task(fl.async_set_card_page(msg["page"]))
+    perms = access.perms_for(fl, user)
+    see = perms["see"]
     connection.send_result(msg["id"], {
         "members": [fl.member_info(mid) for mid in fl.members if access.can_see(fl, user, mid)],
         "now": int(time.time()),
         "admin": bool(user and user.is_admin),
-        "me": access.perms_for(fl, user),
+        "me": perms,
         "hidden": sorted(fl.data.get("hidden", [])),
         "things": fl.data.get("things", []),
         "places": fl.data.get("places", {}),
@@ -63,11 +65,8 @@ def ws_members(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
         "private_mode": fl.private_mode,
         "own_roads": bool(fl.valhalla_urls),
         "own_geocoder": bool(fl.geocoder_url),  # the address itself stays here: it can hold a key
-        "down": fl.down_now(),  # own servers that aren't answering right now: the card warns
-        "person_homes": {
-            p: fl.home_info(p) for p in fl.data.get("person_homes", {})
-            if fl.hass.states.get(p) and access.can_see_person(fl, user, p)
-        },
+        "down": fl.down_now() if user and user.is_admin else [],
+        "person_homes": {p: fl.home_info(p) for p in fl.data.get("person_homes", {}) if (st := fl.hass.states.get(p)) and user and (user.is_admin or user.id == st.attributes.get("user_id") or see == "all" or p in see)},
         "my_phones": fl.notify_services_for(connection.user.id if connection.user else None),
     })
 
@@ -265,8 +264,8 @@ async def ws_remove(hass: HomeAssistant, connection, msg: dict[str, Any]) -> Non
     fl = _fl(hass)
     if fl is None or msg["member"] not in fl.members:
         return connection.send_error(msg["id"], "not_found", "Unknown member")
-    await fl.async_remove_member(msg["member"], msg["delete_history"])
-    connection.send_result(msg["id"], {"removed": msg["member"]})
+    await fl.async_remove_member(msg["member"], msg["delete_history"], hide_person=True)
+    connection.send_result(msg["id"], {"removed": msg["member"], "hidden": fl.data.get("hidden", [])})
 
 
 @websocket_api.websocket_command({
@@ -510,7 +509,7 @@ async def ws_settings_set(hass: HomeAssistant, connection, msg: dict[str, Any]) 
     if opts != dict(fl.entry.options):
         fl.skip_reload = True
         hass.config_entries.async_update_entry(fl.entry, options=opts)
-    if fl.private_mode and fl.drive:
+    if fl.private_mode and not fl.valhalla_urls and fl.drive:
         gone = list(fl.drive)
         fl.drive.clear()  # the drive home came from a public service: don't keep showing an old one
         for mid in gone:

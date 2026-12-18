@@ -8,19 +8,19 @@
 
 ## On your Home Assistant (you)
 
-1. Open the Clan Radar map and scroll down to **Phones**.
+1. Open the Family Locator map and scroll down to **Phones**.
 2. Tap **Add person**.
    - **Name:** how they show on the map.
-   - **Person (optional):** link them to their Home Assistant person, so the person entity follows this phone. Their tracker is put on that
-     person once, now. You can take it off again under **Settings → People**.
-   - **Kid:** tick this for children. Kids are tracked but can't manage anything, and they don't get the parents' safety alerts.
+   - **Person (optional):** link them to their Home Assistant person, so the person entity follows this phone.
+   - **Kid:** tick this for children. Kids are tracked but can't manage ClanRadar or get the parents' safety alerts. Their Home Assistant login is not changed; administrators retain their privileges.
+   - If the tracker cannot be linked, add it manually in **Settings → People → Track devices**. Removing a tracker there will not cause ClanRadar to reattach it.
 3. Tap **Save**. You get a **setup link**.
 4. Tap **Share…** or **Copy link** and send it **privately** (a text message is fine).
    The link works **once** and expires after **24 hours**. It contains that phone's encryption key, so don't post it anywhere public.
 
 ## On their phone (them)
 
-1. **Open the link.** A page opens: "Hi Nana! Join Clan Radar".
+1. **Open the link.** A page opens: "Hi Nana! Join Family Locator".
 2. **Install OwnTracks** with the App Store or Google Play button, open it once, then come back to the page.
 3. In OwnTracks, turn on **Allow external configuration**. It can be turned off again once setup is done.
    - **Android:** ☰ → **Preferences** → **Remote Control** → **Allow external configuration** → **Enable**.
@@ -49,7 +49,7 @@ Back on the map, the Phones list shows them as **Live** or **Online**, with **�
 
 If the person also has the **Home Assistant app** signed in on the same phone:
 - They can receive alerts and the crash check.
-- When their phone has been quiet for a while, Clan Radar can quietly ask that app whether the phone is still on. That's how it tells **"No signal"** from **"Phone dead"** and shows a near-live battery level.
+- When their phone has been quiet for a while, Family Locator can quietly ask that app whether the phone is still on. That's how it tells **"No signal"** from **"Phone dead"** and shows a near-live battery level.
 
 To avoid two location sources fighting, turn **off** the Home Assistant app's own location sensors on that phone (App settings → Manage sensors → Background location, Location zone, Single accurate location).
 

@@ -1,4 +1,4 @@
-"""Find My for iPhones: each person signs in to their own Apple account, then Clan Radar uses it
+"""Find My for iPhones: each person signs in to their own Apple account, then ClanRadar uses it
 either as their only source or as a backup for OwnTracks.
 
 * Setup: an admin sends a link (or ticks "Also use Find My as a backup" when adding someone). The
@@ -47,7 +47,7 @@ HOME_EVERY = 15 * 60
 REAUTH_RETRY = 60 * 60          # after Apple refused, try the saved token again this often
 # Android notification channel for Find My and "open OwnTracks" notices. Its own channel, so it can be
 # turned off in the phone's notification settings without silencing crash alarms or arrive/leave alerts.
-NOTICE_CHANNEL = "Clan Radar notices"
+NOTICE_CHANNEL = "ClanRadar notices"
 NUDGE_EVERY = 3 * 3600
 NUDGE_METERS = 300
 QUIET_HOURS = (22, 7)
@@ -101,12 +101,13 @@ class FindMyService:
     # ---------- links ----------
     async def async_create_link(self, mid: str, mode: str, hours: int = LINK_HOURS) -> dict[str, Any]:
         """A setup link for just the Find My step. mode: backup (OwnTracks stays) or only."""
-        await self.async_drop_links(mid)
         token = secrets.token_urlsafe(18)
+        url = await self.fl.async_public_url(_hook(token))
+        await self.async_drop_links(mid)
         self.links[token] = {"member": mid, "mode": mode, "expires": int(time.time() + hours * 3600), "used": False, "tries": 0}
         self._register(token)
         await self.fl.async_save()
-        return {"token": token, "url": await self.fl.async_public_url(_hook(token)),
+        return {"token": token, "url": url,
                 "expires": self.links[token]["expires"], "member": mid}
 
     async def async_link_url(self, token: str) -> str:
@@ -128,7 +129,7 @@ class FindMyService:
     @callback
     def _register(self, token: str) -> None:
         webhook.async_register(
-            self.hass, DOMAIN, "Clan Radar: Find My sign-in", _hook(token),
+            self.hass, DOMAIN, "ClanRadar: Find My sign-in", _hook(token),
             self._handle, local_only=False, allowed_methods=("GET", "POST"),
         )
 
@@ -442,7 +443,7 @@ class FindMyService:
         since = self.fl.clock(self._ot_last.get(mid, now))
         own = self.fl._companion(m)[0]
         if own:
-            self._notify(own, tr("Clan Radar isn't running"),
+            self._notify(own, tr("ClanRadar isn't running"),
                          tr("OwnTracks stopped at {time}, so your family sees a less exact location. Tap to open OwnTracks.", time=since),
                          {"url": "owntracks:///", "clickAction": "owntracks:///", "tag": f"fl_ot_{mid}", "channel": NOTICE_CHANNEL})
             return
@@ -464,7 +465,7 @@ class FindMyService:
             svc = self.fl._companion(o)[0]
             if svc:
                 self._notify(svc, tr("Find My needs {name} to sign in again", name=first),
-                             tr("Apple ended the Find My session for {name}. In Clan Radar, open Phones, tap {name} and choose Reconnect Find My to send them a new link.", name=first),
+                             tr("Apple ended the Find My session for {name}. In ClanRadar, open Phones, tap {name} and choose Reconnect Find My to send them a new link.", name=first),
                              {"tag": f"fl_fm_{mid}", "channel": NOTICE_CHANNEL, **self.fl.open_card()})
 
     def _notify(self, svc: str, title: str, message: str, data: dict[str, Any]) -> None:
