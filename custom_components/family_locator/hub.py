@@ -27,6 +27,7 @@ from homeassistant.core import Event, EventStateChangedData, HomeAssistant, Stat
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers import label_registry as lr
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.event import async_track_state_change_event
@@ -63,7 +64,9 @@ from .const import (
     DOWN_PROBE_SECONDS,
     DRIVING_MPH,
     EVENT_DRIVING,
+    HOME_ZONE,
     STATS_EVERY_SECONDS,
+    TRAVEL_MAX_HOURS,
     INVITE_HOURS,
     MODE_MOVE,
     MODE_SIGNIFICANT,
@@ -399,6 +402,11 @@ class FamilyLocator:
             if inv["expires"] <= now or inv.get("used"):
                 await self._drop_invite(token)
                 changed = True
+        for mid, m in self.members.items():
+            if m.get("travel") and m["travel"].get("until", 0) <= now:
+                m.pop("travel")
+                self._home_changed(mid)
+                changed = True
         if changed:
             await self._save()
         for mid, until in list(self.watch_until.items()):
@@ -591,7 +599,7 @@ class FamilyLocator:
         if self.private_mode and not self.valhalla_urls:
             return  # the other road services are public: they would get this position and the home address
         p = self.last.get(mid)
-        home = self.hass.states.get("zone.home")
+        home = self.hass.states.get(self.home_of(mid))
         if not p or home is None or mid in self._driving_q:
             return
         hlat, hlon = home.attributes.get("latitude"), home.attributes.get("longitude")
@@ -997,6 +1005,67 @@ class FamilyLocator:
         await self._save()
         async_dispatcher_send(self.hass, SIGNAL_MEMBER_UPDATED.format(mid))
         return m
+
+    # ---------- each person's own Home, and travel mode (#116) ----------
+    def _zone_ok(self, zone: str | None) -> bool:
+        return bool(zone) and str(zone).startswith("zone.") and self.hass.states.get(zone) is not None
+
+    def travel_of(self, mid: str) -> dict[str, Any] | None:
+        """Their travel mode while it's on and its place still exists."""
+        t = (self.members.get(mid) or {}).get("travel")
+        if t and t.get("until", 0) > time.time() and self._zone_ok(t.get("zone")):
+            return {"zone": t["zone"], "until": int(t["until"])}
+        return None
+
+    def home_of(self, mid: str) -> str:
+        """The place that counts as Home for them: travel mode's place, else the Home they picked, else zone.home."""
+        if t := self.travel_of(mid):
+            return t["zone"]
+        home = (self.members.get(mid) or {}).get("home")
+        return home if self._zone_ok(home) else HOME_ZONE
+
+    def is_kid(self, mid: str) -> bool:
+        """Marked as a kid here, or their Home Assistant person carries the Kid label (what the card's button sets)."""
+        if (self.members.get(mid) or {}).get("kid"):
+            return True
+        ent_reg = er.async_get(self.hass)
+        kid_labels = {"kid"} | {l.label_id for l in lr.async_get(self.hass).async_list_labels() if l.name.lower() == "kid"}
+        for key in access.member_keys(self, mid):
+            ent = ent_reg.async_get(key)
+            if key.startswith("person.") and ent and ent.labels & kid_labels:
+                return True
+        return False
+
+    def _home_changed(self, mid: str) -> None:
+        self.drive.pop(mid, None)  # it was the drive to the old Home
+        async_dispatcher_send(self.hass, SIGNAL_MEMBER_UPDATED.format(mid))
+        self._maybe_drive_home(mid, time.time())
+
+    async def async_set_home(self, mid: str, zone: str | None) -> None:
+        if zone is not None and not self._zone_ok(zone):
+            raise ValueError("not a saved place")
+        m = self.members[mid]
+        if zone in (None, HOME_ZONE):
+            m.pop("home", None)
+        else:
+            m["home"] = zone
+        await self._save()
+        self._home_changed(mid)
+
+    async def async_set_travel(self, mid: str, zone: str, until: float) -> None:
+        now = time.time()
+        if not self._zone_ok(zone):
+            raise ValueError("not a saved place")
+        if not now < until <= now + TRAVEL_MAX_HOURS * 3600 + 60:
+            raise ValueError("travel mode lasts from now up to 14 days")
+        self.members[mid]["travel"] = {"zone": zone, "until": int(until)}
+        await self._save()
+        self._home_changed(mid)
+
+    async def async_end_travel(self, mid: str) -> None:
+        if self.members[mid].pop("travel", None) is not None:
+            await self._save()
+            self._home_changed(mid)
 
     async def async_remove_member(self, mid: str, delete_history: bool = True) -> None:
         if mid in self._removing:
@@ -1587,6 +1656,9 @@ class FamilyLocator:
             "held": mid in self.held,
             "findmy": self.findmy.info(mid) if self.findmy else None,
             "cfg_ver": m.get("cfg_ver", 1),
+            "home": m.get("home") if self._zone_ok(m.get("home")) else None,  # the one they picked
+            "home_zone": self.home_of(mid),  # what counts as Home right now (travel mode included)
+            "travel": self.travel_of(mid),
             **self.status(mid),
             "motion": self.motion(mid),
         }

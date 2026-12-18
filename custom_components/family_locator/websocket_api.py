@@ -13,7 +13,8 @@ from homeassistant.helpers.dispatcher import async_dispatcher_send
 
 from . import access, geocoder, valhalla
 from .const import (
-    CONF_PRIVATE_MODE, CONF_SPEEDING_MPH, DOMAIN, INVITE_HOURS, SIGNAL_MEMBER_UPDATED, SOURCE_FINDMY, SOURCE_OWNTRACKS, WATCH_DEFAULT_MINUTES,
+    CONF_PRIVATE_MODE, CONF_SPEEDING_MPH, DOMAIN, INVITE_HOURS, SIGNAL_MEMBER_UPDATED, SOURCE_FINDMY, SOURCE_OWNTRACKS,
+    TRAVEL_MAX_HOURS, WATCH_DEFAULT_MINUTES,
 )
 
 
@@ -27,6 +28,7 @@ def async_register_websocket(hass: HomeAssistant) -> None:
         ws_members, ws_track, ws_driving, ws_add, ws_update, ws_remove, ws_invite, ws_revoke, ws_watch,
         ws_access_list, ws_access_set, ws_hidden_set, ws_things_set, ws_sources, ws_set_source, ws_set_app_backup, ws_findmy_link, ws_findmy_stop,
         ws_settings_set, ws_places_set, ws_geocode, ws_roads_match, ws_roads_home,
+        ws_home_set, ws_travel_set, ws_travel_end,
     ):
         websocket_api.async_register_command(hass, cmd)
 
@@ -532,3 +534,56 @@ async def ws_places_set(hass: HomeAssistant, connection, msg: dict[str, Any]) ->
     fl.data["places"] = places
     await fl.async_save()
     connection.send_result(msg["id"], {"places": places})
+
+
+# ---------- each person's own Home, and travel mode (#116) ----------
+def _may_change_home(fl, user, mid: str) -> bool:
+    """Admins for anyone; everyone else only for themselves, and kids not at all."""
+    if user is None:
+        return False
+    return user.is_admin or (access.is_own(fl, user, mid) and not fl.is_kid(mid))
+
+
+async def _home_change(hass: HomeAssistant, connection, msg: dict[str, Any], change) -> None:
+    fl = _fl(hass)
+    if fl is None:
+        return _not_ready(connection, msg)
+    if msg["member"] not in fl.members:
+        return connection.send_error(msg["id"], "not_found", "Unknown member")
+    if not _may_change_home(fl, connection.user, msg["member"]):
+        return _not_allowed(connection, msg)
+    try:
+        await change(fl)
+    except ValueError as err:
+        return connection.send_error(msg["id"], "invalid", str(err))
+    info = fl.member_info(msg["member"])
+    connection.send_result(msg["id"], {k: info[k] for k in ("home", "home_zone", "travel")})
+
+
+@websocket_api.websocket_command({
+    vol.Required("type"): "family_locator/home/set",
+    vol.Required("member"): str,
+    vol.Required("zone"): vol.Any(None, str),  # None: back to the family's Home (zone.home)
+})
+@websocket_api.async_response
+async def ws_home_set(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
+    await _home_change(hass, connection, msg, lambda fl: fl.async_set_home(msg["member"], msg["zone"]))
+
+
+@websocket_api.websocket_command({
+    vol.Required("type"): "family_locator/travel/set",
+    vol.Required("member"): str,
+    vol.Required("zone"): str,
+    vol.Exclusive("hours", "end"): vol.All(vol.Coerce(int), vol.Range(1, TRAVEL_MAX_HOURS)),
+    vol.Exclusive("until", "end"): vol.Coerce(int),  # unix time
+})
+@websocket_api.async_response
+async def ws_travel_set(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
+    until = msg.get("until") or time.time() + msg.get("hours", 72) * 3600
+    await _home_change(hass, connection, msg, lambda fl: fl.async_set_travel(msg["member"], msg["zone"], until))
+
+
+@websocket_api.websocket_command({vol.Required("type"): "family_locator/travel/end", vol.Required("member"): str})
+@websocket_api.async_response
+async def ws_travel_end(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
+    await _home_change(hass, connection, msg, lambda fl: fl.async_end_travel(msg["member"]))

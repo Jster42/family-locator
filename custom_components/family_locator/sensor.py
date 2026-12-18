@@ -127,7 +127,7 @@ class MemberStatus(SensorEntity, RestoreEntity):
             return None
         if z is None:
             return None
-        return "Home" if z.entity_id == "zone.home" else f"At {z.attributes.get('friendly_name') or z.name}"
+        return "Home" if z.entity_id == self._fl.home_of(self._mid) else f"At {z.attributes.get('friendly_name') or z.name}"
 
     def _compute(self) -> str:
         info = self._fl.status(self._mid)

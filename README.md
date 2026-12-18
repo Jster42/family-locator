@@ -42,6 +42,7 @@ Free and open source. Works with **iPhone and Android** through the free [OwnTra
 | 🪫 **"No signal" vs "Phone dead"** | If a phone goes quiet, Clan Radar checks on it. It tells you whether the phone lost signal or the battery died, using the last battery reading. |
 | 🔔 **Smart alerts** | "Tell me when Mia gets home", "when Grandma leaves her house", or "if Leo isn't at school by 8:00 on weekdays". Alerts skip weeks when that person is somewhere else. |
 | 🆘 **Crash check** | After a sudden stop from driving speed, the phone sounds an alarm and asks "Are you OK?". If nobody answers in 60 seconds, the family is alerted with the location. |
+| 🏡 **Everyone's own Home** | Grandparents, grown-up kids and split households each pick their own Home, and travel mode makes a cabin or dorm Home for a few days. [Guide](docs/own-home.md) |
 | 👶 **Kid accounts** | Kids are tracked but can't change Clan Radar's settings or receive the parents' safety alerts. Their Home Assistant login isn't changed. |
 | 🔐 **Permissions per login** | Choose who each login can see, whether they see trip history, and whether they can follow someone live. |
 | 🔗 **2-minute setup** | Send a one-time link. They install OwnTracks and tap Connect. |

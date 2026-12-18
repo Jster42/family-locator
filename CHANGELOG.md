@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.8.17
+- **Everyone can have their own Home** ([guide](docs/own-home.md)). Tap yourself on the map and pick one of your saved
+  places. It's what counts as Home for you: "Home" and "since" on the map, and the drive time home. Anyone who doesn't
+  pick one keeps the family's Home, so nothing changes until you do. Kids can't change theirs; an admin can do it for them.
+- **Travel mode.** Make another saved place your Home for 1 hour up to 14 days, or until a date and time. Your row says
+  **Travel · Cabin**, and you're **Home (Cabin)** while you're there. It ends on its own, or with **End travel mode**.
+- Home Assistant's own Home / Away for a person doesn't change: it still means the family's Home, so automations like
+  "everyone left" work as before. Alerts set on Home also still mean the family's Home.
+
 ## 0.8.16
 - **Admins are told when your own server is off.** If your own [road server](docs/valhalla.md) or
   [address server](docs/address-server.md) stops answering for about two minutes, admins get a push on their phone and a

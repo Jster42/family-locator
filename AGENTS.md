@@ -104,6 +104,13 @@ of the buttons as they appear in the card.
 When you stop, add a short entry at the top of this list. Say what you did, which branch or pull request it's
 on, what's unfinished, and anything the next agent must know.
 
+- 2026-12-18 (for Jster42): 0.8.17 on branch own-home (built on 0.8.16, #115): each person's own Home and travel mode
+  (#116). Stored on the member as `home` (zone id) and `travel` ({zone, until}); `fl.home_of(mid)` is the one to use
+  (travel, else picked, else zone.home; deleted zones fall back). Used by the drive home, Find My's home polling and the
+  status sensor. The tracker's state is left alone on purpose (HA's "anyone home" stays about zone.home); the card reads
+  `home_zone` / `travel_zone` / `travel_until` tracker attributes in `_statusOf`. Websocket `home/set`, `travel/set`,
+  `travel/end`: admins for anyone, others only themselves and never kids (`fl.is_kid`: member flag or the person's Kid
+  label). Not done: alerts on "their own Home" (would mean rewriting automations on every change), translations.
 - 2026-12-18 (for Jster42): 0.8.16 on branch road-fallback-warnings: admins are told when the family's own road or
   address server isn't answering: `fl.note_down` / `note_up` push to every HA administrator's companion app (kids skipped,
   tag `fl_down_<what>`, once per outage plus a back-up push) and log; the card's `_downNotes` banner and Troubleshooting
