@@ -1,62 +1,15 @@
 # Changelog
 
 ## 0.8.18
-- Trips drawn along the roads no longer fail at random with "The road server couldn't be reached". A large answer from your own Valhalla can arrive in pieces, and only the first piece was read, so it looked like the server was down. (#119)
-- The map recognises Clan Radar's renamed update entity as well as the old Family Locator one, so admins see the update banner again.
-- Dashboards still named Family Locator now show Clan Radar. Your custom title stays as it was.
-- Help and release links point to the canonical Clan Radar repository. The card version advances to 2.28.2 so updated browsers reload it.
-- The combined build retains optional hosted household registration and encrypted OwnTracks relay access, the permission-gated browser dashboard, the Home Assistant sidebar, and speed-coloured recorded routes from the Tasumin development build. Direct Home Assistant access still works without a hosted account.
-- This version is prepared for the upstream release sequence. Existing Tasumin installations at 0.12.11 need to switch to the canonical repository rather than update to a lower version.
-
-## 0.12.11
-Release version refresh; includes all changes from v0.12.10. No additional functionality changes.
-
-- **Server outage notices.** Administrators get a phone notification and map warning when their own Valhalla or Photon/Nominatim server remains unreachable, and a recovery notification when it answers again. No public fallback.
-- **Everyone can have their own Home.** Pick a saved place as home; drive-home estimates and status use that place. Existing Home Assistant Home/Away automations are unchanged.
-- **Travel mode.** Temporarily make a saved place Home for up to 14 days; the usual Home returns automatically. Kids cannot change their own Home or travel settings.
-- Existing hosted relay, read-only browser access and speed-coloured routes are preserved. Home and travel settings are available in the Home Assistant card, not the hosted browser portal. Based on upstream PRs #115 and #117.
-
-## 0.12.10
-- **Server outage notices.** Administrators get a phone notification and map warning when their own Valhalla or Photon/Nominatim server remains unreachable, and a recovery notification when it answers again. No public fallback.
-- **Everyone can have their own Home.** Pick a saved place as home; drive-home estimates and status use that place. Existing Home Assistant Home/Away automations are unchanged.
-- **Travel mode.** Temporarily make a saved place Home for up to 14 days; the usual Home returns automatically. Kids cannot change their own Home or travel settings.
-- Existing hosted relay, read-only browser access and speed-coloured routes are preserved. Home and travel settings are available in the Home Assistant card, not the hosted browser portal. Based on upstream PRs #115 and #117.
-
-## 0.12.9
-- **Your own road server.** Use Valhalla to match trip lines to roads and estimate the drive home, even in Private mode. No fallback to public routing if configured.
-- **Photon support.** Choose Photon or Nominatim for your own street address server.
-- **Import OwnTracks history.** Configure your local Recorder, then import a member’s previous locations without adding duplicates or exceeding your history retention.
-- Existing hosted connection, browser-sharing restrictions and speed colours are unchanged. Ported from upstream PR #114.
-
-## 0.12.8
-- **Speed-coloured routes.** See recorded driving speed in colour, tap a route segment for its speed and time, and choose automatic colours or your own speed bands in Settings. Grey means no recorded speed. This does not show posted speed limits. Based on upstream PR #96 by Xento.
-- **Hosted phone encryption required.** ClanRadar refuses unencrypted phone reports through its hosted connection. Phones already sending encrypted reports keep working; reconnect older unencrypted phones with a new setup link. Direct Home Assistant connections retain existing behaviour.
-- Hosted setup links no longer send saved-place coordinates in readable configuration. The phone receives them after its first encrypted reports. Browser sharing is unchanged.
-
-## 0.12.7
-- **Private mode.** An administrator can turn it on in the map’s Settings to stop public road and address lookups. It is off until enabled; your own address server still works.
-- Optional hosted relay and browser-sharing permissions are unchanged. The household browser skips precise public address, road-matching and drive-home lookups regardless of this setting.
-- Map imagery and enabled sharing still disclose the viewed map area or authorized locations respectively. See [Private mode](docs/private-mode.md).
-- Ported from upstream Clan Radar PR #113; upstream v0.8.15 self-hosted routing and import are separate.
-
-## 0.12.6
-- Ported member-removal privacy fixes from upstream (#107): retained history reserves member IDs, removed members lose permissions and cached state, and incomplete Find My enrollment is cleaned up. Hosted sharing selections are revoked for the removed member without changing other settings; late history responses from a replaced member are rejected.
-- The optional sidebar no longer blocks setup on Home Assistant 2025.1, and it leaves an existing panel alone.
-- New household web accounts share no locations by default. Turn on sharing only with member permission; existing choices are retained. Updated privacy documentation and canonical Clan Radar repository links.
-- Ported upstream Clan-Radar improvements: persistent arrival times from saved points; a stationary person remains at their last known place even if their phone goes quiet. Phone connectivity is reported separately as the tracker/status sensor attribute `quiet`; automations that depend on lost-signal status should check both `status` and `quiet`.
-- Improved Find My session recovery using the existing encrypted saved-password opt-in.
-- Saved addresses, setup links and other stored settings survive restarts.
-- Improved driving detection for sparse, slow-reported fixes; walking is still excluded.
-- Moved the 24h / 3d / 7d history controls onto the person’s trips page; opening a person restores the configured default.
-- Added guidance for restoring people excluded from the card and corrected repository help links.
-- Added arrival and quiet fields to the permission-gated web-card relay response; the hosted adapter must forward them to display them in the browser. Existing household sharing selections and history permissions are unchanged.
-- Includes upstream regression tests and a relay permission regression test.
-
-## 0.12.5
-- Opening the map no longer reattaches a tracker you removed. If attaching a new phone fails, the setup screen tells you how to link it yourself.
-- Marking a person as a kid no longer changes their Home Assistant login or administrator rights. The map shows a warning instead.
-- Editing or deleting a saved place only affects the selected place; places defined in Home Assistant configuration files cannot be deleted here.
-- Existing household, browser dashboard and relay features are unchanged.
+- **Everyone can set their own Home**, and **travel mode** borrows another saved place as Home for up to 14 days. Tap yourself on the map to set it.
+- **Server outage notices.** If your own road or address server stops answering, admins get a push and a note at the top of the map. Nothing is sent to the public services instead.
+- **Optional hosted connection.** Phones can reach your Home Assistant through clanradar.net, as an alternative to Nabu Casa, Cloudflare or Tailscale. It's opt-in, web sharing is off by default, and it still uses the free OwnTracks app.
+- **Speed-coloured trip routes.** See recorded driving speed in colour; tap a route for its speed and time.
+- **Private mode**, plus support for your own Photon address server, Valhalla road server, and OwnTracks Recorder import.
+- **Fixed:** the map could come up blank on a fresh page open.
+- **Fixed:** trips could fail at random on large replies from your own road server (#119).
+- **Fixed:** a malformed frame from the hosted connection could stop phones from reaching home.
+- Restored the project README.
 
 ## 0.8.6
 - **Less scrolling.** Alerts and Saved places are now one line each under the People list, like Phones. Tap one to
