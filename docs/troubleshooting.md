@@ -17,7 +17,7 @@ Find your problem below. Each answer starts with the most likely fix. If nothing
 
 ### Family Locator isn't in the list when I add an integration
 Install it first. On Home Assistant 2026.11 and newer: **Settings → Marketplace → Add from link**, enter
-`hurrell87/family-locator` (connect GitHub if it asks), install it, then **restart Home Assistant**. On 2026.10 and
+`hurrell87/Clan-Radar` (connect GitHub if it asks), install it, then **restart Home Assistant**. On 2026.10 and
 older, add it to HACS as a custom repository (see the [README](../README.md#install)). After the restart, go to
 **Settings → Devices & services → Add integration → Family Locator**.
 
@@ -298,7 +298,7 @@ change that in **Settings → Devices & services → Family Locator → Configur
 
 ## Still stuck?
 
-Open an [issue](https://github.com/hurrell87/family-locator/issues) and include:
+Open an [issue](https://github.com/hurrell87/Clan-Radar/issues) and include:
 
 - your Home Assistant version and Family Locator version (**Settings → Devices & services → Family Locator**),
 - the phone type and OwnTracks version,

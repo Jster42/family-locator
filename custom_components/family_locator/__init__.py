@@ -20,7 +20,7 @@ from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.service import async_register_admin_service
 
 from . import i18n
-from .const import DOMAIN, WATCH_DEFAULT_MINUTES
+from .const import DOMAIN, NAME, OLD_NAME, WATCH_DEFAULT_MINUTES
 from .hub import FamilyLocator
 from .import_otr import RecorderError
 from .trailvyu_relay import start_relay
@@ -32,7 +32,7 @@ CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 # The map card ships inside the integration and loads on every dashboard by itself:
 # no manual dashboard resource needed. Bump CARD_VERSION when the card changes so browsers reload it.
 CARD_URL = "/family_locator_static/family-locator.js"
-CARD_VERSION = "2.21.9"
+CARD_VERSION = "2.28.2"
 # The map library (MapLibre GL 4.7.1, BSD-3 licence) ships with the integration instead of coming from a CDN.
 # The card asks for it with its version in the URL, so browsers may cache these files for a long time.
 FRONTEND = Path(__file__).parent / "frontend"
@@ -121,8 +121,8 @@ def _panel_exists(hass: HomeAssistant) -> bool:
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
-    if entry.title == "Family Locator":
-        hass.config_entries.async_update_entry(entry, title="ClanRadar")
+    if entry.title == OLD_NAME:
+        hass.config_entries.async_update_entry(entry, title=NAME)
     fl = FamilyLocator(hass, entry)
     await fl.async_load()
     hass.data[DOMAIN] = fl
