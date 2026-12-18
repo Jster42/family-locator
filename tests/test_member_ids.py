@@ -122,6 +122,35 @@ async def test_removed_person_is_taken_out_of_who_logins_can_see(hass: HomeAssis
     assert fl.data["access"][user.id]["see"] == [trackers["ann"], "person.grandma"]
 
 
+@pytest.mark.parametrize("linked", [True, False])
+async def test_removed_person_is_taken_out_by_their_home_assistant_person(hass: HomeAssistant, linked: bool) -> None:
+    """The card saves a Home Assistant person in the list, not the tracker, when it shows someone that way."""
+    fl = await _setup(hass)
+    user = MockUser(name="Dad").add_to_hass(hass)
+    sam = await fl.async_add_member("Sam", person="person.sam" if linked else None)
+    await hass.async_block_till_done()
+    hass.states.async_set("person.sam", "home", {"device_trackers": [] if linked else [access.tracker_id(fl, "sam")]})
+    fl.data["access"][user.id] = {"see": ["person.sam", "person.grandma"], "history": "own", "live": False}
+    assert access.can_see(fl, user, sam["id"])
+
+    await fl.async_remove_member("sam")
+
+    assert fl.data["access"][user.id]["see"] == ["person.grandma"]
+
+
+async def test_person_someone_else_still_uses_stays_in_the_list(hass: HomeAssistant) -> None:
+    fl = await _setup(hass)
+    user = MockUser(name="Dad").add_to_hass(hass)
+    await fl.async_add_member("Sam", person="person.sam")
+    await fl.async_add_member("Sam's car", person="person.sam")
+    fl.data["access"][user.id] = {"see": ["person.sam"], "history": "own", "live": False}
+
+    await fl.async_remove_member("sam")
+
+    assert fl.data["access"][user.id]["see"] == ["person.sam"]
+    assert access.can_see(fl, user, "sam_s_car")
+
+
 async def test_login_that_sees_everyone_still_does(hass: HomeAssistant) -> None:
     fl = await _setup(hass)
     fl.data["access"]["someone"] = {"see": "all", "history": "all", "live": True}

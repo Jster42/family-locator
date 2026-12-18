@@ -873,14 +873,15 @@ class FamilyLocator:
     async def _async_remove_member(self, mid: str, delete_history: bool) -> None:
         if self.findmy and self.members.get(mid, {}).get("findmy"):
             await self.findmy.async_stop(mid)
-        # Logins allowed to see this person's tracker lose that with it. Otherwise someone added later
-        # under the same id would already be visible to them.
-        trk = access.tracker_id(self, mid)
-        for perms in self.data.get("access", {}).values():
-            if isinstance(perms.get("see"), list):
-                perms["see"] = [x for x in perms["see"] if x != trk]
+        # Logins allowed to see this person (their tracker, or the Home Assistant person the card shows them as)
+        # lose that with them. Otherwise someone added later under the same id would already be visible to them.
+        gone = access.member_keys(self, mid)
         self._app_stop(mid)  # their phone's GPS goes back down while we still know which phone it is
         m = self.members.pop(mid)
+        gone -= {k for other in self.members for k in access.member_keys(self, other)}  # a person still in use stays
+        for perms in self.data.get("access", {}).values():
+            if isinstance(perms.get("see"), list):
+                perms["see"] = [x for x in perms["see"] if x not in gone]
         webhook.async_unregister(self.hass, m["webhook_id"])
         await self._delete_cloudhook(m["webhook_id"])
         if self.findmy:
