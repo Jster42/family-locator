@@ -12,6 +12,7 @@ import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry, MockUser
 
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import entity_registry as er
 
 from custom_components.family_locator import access, findmy, hub
 from custom_components.family_locator.const import DOMAIN
@@ -136,6 +137,22 @@ async def test_removed_person_is_taken_out_by_their_home_assistant_person(hass: 
     await fl.async_remove_member("sam")
 
     assert fl.data["access"][user.id]["see"] == ["person.grandma"]
+
+
+async def test_permission_under_a_renamed_trackers_old_name_goes_too(hass: HomeAssistant) -> None:
+    fl = await _setup(hass)
+    user = MockUser(name="Dad").add_to_hass(hass)
+    await fl.async_add_member("Sam")
+    await hass.async_block_till_done()
+    old = access.tracker_id(fl, "sam")
+    fl.data["access"][user.id] = {"see": [old], "history": "own", "live": False}
+    er.async_get(hass).async_update_entity(old, new_entity_id="device_tracker.sam_phone")
+    await hass.async_block_till_done()
+    assert access.tracker_id(fl, "sam") == "device_tracker.sam_phone"
+
+    await fl.async_remove_member("sam")
+
+    assert fl.data["access"][user.id]["see"] == []
 
 
 async def test_person_someone_else_still_uses_stays_in_the_list(hass: HomeAssistant) -> None:

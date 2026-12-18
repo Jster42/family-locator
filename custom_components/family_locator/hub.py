@@ -875,7 +875,7 @@ class FamilyLocator:
             await self.findmy.async_stop(mid)
         # Logins allowed to see this person (their tracker, or the Home Assistant person the card shows them as)
         # lose that with them. Otherwise someone added later under the same id would already be visible to them.
-        gone = access.member_keys(self, mid)
+        gone = access.member_keys(self, mid) | {f"device_tracker.{DOMAIN}_{mid}"}  # also its name before a rename
         self._app_stop(mid)  # their phone's GPS goes back down while we still know which phone it is
         m = self.members.pop(mid)
         gone -= {k for other in self.members for k in access.member_keys(self, other)}  # a person still in use stays
