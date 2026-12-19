@@ -501,5 +501,12 @@
  "{n} alerts": "{n} upozornění",
  "{n} place": "{n} místo",
  "{n} places": "Místa: {n}",
- "Since {time}": "Od {time}"
+ "Since {time}": "Od {time}",
+ "Color": "Barva",
+ "Color for {name}": "Barva: {name}",
+ "Used for their pin, trail and trips, on every screen in the family.": "Používá se pro značku, stopu a jízdy na všech obrazovkách v rodině.",
+ "Or pick any color": "Nebo vyberte libovolnou barvu",
+ "Go back to the automatic color": "Vrátit automatickou barvu",
+ "Admins can pick each person’s color: tap the person, then Color. Everyone in the family sees it.": "Správci mohou každému vybrat barvu: klepněte na osobu a pak na Barva. Uvidí ji celá rodina.",
+ "People glide to their new spot on the map instead of jumping.": "Lidé se na mapě na nové místo plynule posunou, místo aby přeskočili."
 }

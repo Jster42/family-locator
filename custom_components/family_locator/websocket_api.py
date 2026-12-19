@@ -41,6 +41,19 @@ def _not_allowed(connection, msg) -> None:
     connection.send_error(msg["id"], websocket_api.ERR_UNAUTHORIZED, "Your login isn't allowed to do that")
 
 
+def _colors_for(fl, user, see) -> dict[str, str]:
+    """Picked colors, only for the people and things this login can see: an entity id gives away a name."""
+    things = {t.get("entity_id") for t in fl.data.get("things", [])}
+
+    def shown(eid: str) -> bool:
+        if (user and user.is_admin) or see == "all" or eid in see or eid in things:
+            return True
+        st = fl.hass.states.get(eid)
+        return bool(user and st and st.attributes.get("user_id") == user.id)
+
+    return {e: c for e, c in fl.data.get("colors", {}).items() if shown(e)}
+
+
 @websocket_api.websocket_command({vol.Required("type"): "family_locator/members", vol.Optional("page"): str})
 @callback
 def ws_members(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
@@ -60,7 +73,7 @@ def ws_members(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
         "me": perms,
         "hidden": sorted(fl.data.get("hidden", [])),
         "things": fl.data.get("things", []),
-        "colors": fl.data.get("colors", {}),
+        "colors": _colors_for(fl, user, see),
         "places": fl.data.get("places", {}),
         "settings": {"speeding_mph": round(fl.speeding_mph)},
         "private_mode": fl.private_mode,

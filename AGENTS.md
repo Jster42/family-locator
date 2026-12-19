@@ -92,6 +92,8 @@ of the buttons as they appear in the card.
 
 ## Handoff log
 
+- 2026-12-19: 0.8.21 on branch card-extras brings #80, #98 and #99 up to date with main, with the contributors' own commits.
+  Added to #80: picked colors are only sent for people a login can see, the button is hidden on the web portal, and translations.
 - 2026-12-19: 0.8.20 on branch fix-123-live-lag: iPhone live points every 2 s instead of every 15 m (#123). OwnTracks iOS
   sends one point per request and checks its queue about once a second (`Connection.m`), so never ask it for close to one
   point a second. "No signal" and ending a drive now go by when the phone last sent something (`_heard_at`), not by the

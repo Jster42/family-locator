@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.8.21
+- **Pick each person's color.** As an admin, tap someone and choose **Color**. Their pin, trail and trips change on every
+  screen in the family. Thanks to @lewisfab (#80).
+- **People glide on the map** to their new position instead of jumping, in the overview and while you follow someone.
+  Phones set to reduce motion still jump. Thanks to @Xento (#98).
+- **Wall tablets and shared dashboards can hide update reminders:** set `hide_update_notification: true` on the card.
+  Thanks to @Xento (#99).
+- Nothing changes until you choose it, apart from the smoother movement.
+
 ## 0.8.20
 - **Fixed:** iPhones could fall several minutes behind on the map while driving, then catch up after parking. Clan Radar asked
   for points faster than OwnTracks on iPhone can send them, so they queued up on the phone. It now asks for one every

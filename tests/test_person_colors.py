@@ -50,3 +50,28 @@ async def test_non_admins_cant_change_colors(hass, hass_ws_client, hass_read_onl
     await ws.send_json({"id": 1, "type": "family_locator/color/set", "entity_id": "person.sarah", "color": "#ff5470"})
     r = await ws.receive_json()
     assert not r["success"] and r["error"]["code"] == "unauthorized"
+
+
+async def test_a_limited_login_isnt_told_about_people_it_cant_see(hass, hass_ws_client, hass_read_only_access_token, hass_read_only_user):
+    fl = await _setup(hass)
+    hass.states.async_set("person.me", "home", {"user_id": hass_read_only_user.id})
+    fl.data["colors"] = {"person.me": "#ff5470", "person.seen": "#2dd4bf", "person.secret": "#60a5fa", "device_tracker.car": "#ffffff"}
+    fl.data["things"] = [{"entity_id": "device_tracker.car", "kind": "car"}]
+    fl.data["access"][hass_read_only_user.id] = {"see": ["person.seen"], "history": "own", "live": False}
+    ws = await hass_ws_client(hass, hass_read_only_access_token)
+    await ws.send_json({"id": 1, "type": "family_locator/members"})
+    colors = (await ws.receive_json())["result"]["colors"]
+    assert set(colors) == {"person.me", "person.seen", "device_tracker.car"}
+
+
+def test_card_scripts():
+    """The card's own node tests, so they run with everything else."""
+    import shutil
+    import subprocess
+    from pathlib import Path
+
+    if not shutil.which("node"):
+        return
+    root = Path(__file__).parent.parent
+    for f in sorted((root / "tests").glob("*.cjs")):
+        subprocess.run(["node", str(f)], cwd=root, check=True, timeout=30)

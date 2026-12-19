@@ -501,5 +501,12 @@
  "{n} alerts": "{n} uyarı",
  "{n} place": "{n} yer",
  "{n} places": "{n} yer",
- "Since {time}": "{time} itibarıyla"
+ "Since {time}": "{time} itibarıyla",
+ "Color": "Renk",
+ "Color for {name}": "Renk: {name}",
+ "Used for their pin, trail and trips, on every screen in the family.": "Ailedeki tüm ekranlarda iğne, iz ve yolculuklar için kullanılır.",
+ "Or pick any color": "Ya da istediğiniz rengi seçin",
+ "Go back to the automatic color": "Otomatik renge dön",
+ "Admins can pick each person’s color: tap the person, then Color. Everyone in the family sees it.": "Yöneticiler herkes için renk seçebilir: kişiye, sonra Renk’e dokunun. Tüm aile görür.",
+ "People glide to their new spot on the map instead of jumping.": "Kişiler haritada yeni yerlerine atlamak yerine kayarak gider."
 }

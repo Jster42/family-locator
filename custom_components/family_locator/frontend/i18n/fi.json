@@ -501,5 +501,12 @@
  "{n} alerts": "{n} hälytystä",
  "{n} place": "{n} paikka",
  "{n} places": "{n} paikkaa",
- "Since {time}": "Alkaen {time}"
+ "Since {time}": "Alkaen {time}",
+ "Color": "Väri",
+ "Color for {name}": "Väri: {name}",
+ "Used for their pin, trail and trips, on every screen in the family.": "Käytetään merkissä, jäljessä ja matkoissa perheen kaikilla näytöillä.",
+ "Or pick any color": "Tai valitse mikä tahansa väri",
+ "Go back to the automatic color": "Palaa automaattiseen väriin",
+ "Admins can pick each person’s color: tap the person, then Color. Everyone in the family sees it.": "Ylläpitäjät voivat valita jokaiselle värin: napauta henkilöä ja sitten Väri. Koko perhe näkee sen.",
+ "People glide to their new spot on the map instead of jumping.": "Henkilöt liukuvat uuteen paikkaansa kartalla hyppäämisen sijaan."
 }

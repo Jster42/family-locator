@@ -501,5 +501,12 @@
  "{n} alerts": "{n} alertas",
  "{n} place": "{n} local",
  "{n} places": "{n} locais",
- "Since {time}": "Desde {time}"
+ "Since {time}": "Desde {time}",
+ "Color": "Cor",
+ "Color for {name}": "Cor de {name}",
+ "Used for their pin, trail and trips, on every screen in the family.": "Usada no marcador, no rastro e nos trajetos, em todas as telas da família.",
+ "Or pick any color": "Ou escolha qualquer cor",
+ "Go back to the automatic color": "Voltar à cor automática",
+ "Admins can pick each person’s color: tap the person, then Color. Everyone in the family sees it.": "Administradores podem escolher a cor de cada pessoa: toque na pessoa e depois em Cor. Toda a família vê.",
+ "People glide to their new spot on the map instead of jumping.": "As pessoas deslizam até a nova posição no mapa em vez de pular."
 }

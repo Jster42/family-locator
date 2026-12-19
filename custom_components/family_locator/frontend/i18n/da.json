@@ -501,5 +501,12 @@
  "{n} alerts": "{n} alarmer",
  "{n} place": "{n} sted",
  "{n} places": "{n} steder",
- "Since {time}": "Siden {time}"
+ "Since {time}": "Siden {time}",
+ "Color": "Farve",
+ "Color for {name}": "Farve: {name}",
+ "Used for their pin, trail and trips, on every screen in the family.": "Bruges til nål, spor og ture på alle skærme i familien.",
+ "Or pick any color": "Eller vælg en anden farve",
+ "Go back to the automatic color": "Gå tilbage til den automatiske farve",
+ "Admins can pick each person’s color: tap the person, then Color. Everyone in the family sees it.": "Administratorer kan vælge en farve til hver person: tryk på personen og derefter på Farve. Hele familien ser den.",
+ "People glide to their new spot on the map instead of jumping.": "Personer glider hen til deres nye sted på kortet i stedet for at hoppe."
 }

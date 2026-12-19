@@ -1,8 +1,8 @@
-// ClanRadar card v2.28.5  https://github.com/hurrell87/Clan-Radar
+// ClanRadar card v2.28.6  https://github.com/hurrell87/Clan-Radar
 // custom:people-map-card -> live family map (Map / Satellite / 3D), trips, alerts, saved places, phones
 (() => {
   const ML_VER = '4.7.1';
-  const CARD_VER = '2.28.5';
+  const CARD_VER = '2.28.6';
   const WEB_PORTAL = ['/relay/account','/account'].includes(location.pathname);
   const ASSET_ROOT = WEB_PORTAL ? location.pathname + '/assets' : '/family_locator_static';
   // Served by the integration itself (no CDN): works without internet access to unpkg and can't be swapped out.
@@ -23,8 +23,10 @@
   const GUIDE_URL = 'https://github.com/hurrell87/Clan-Radar/blob/main/docs/troubleshooting.md';
   const ISSUES_URL = 'https://github.com/hurrell87/Clan-Radar/issues';
   const RELEASES_URL = 'https://github.com/hurrell87/Clan-Radar/releases';
-  const NEW_VERSION = '0.8.20';
+  const NEW_VERSION = '0.8.21';
   const NEW_IN = [
+    'Admins can pick each person\u2019s color: tap the person, then Color. Everyone in the family sees it.',
+    'People glide to their new spot on the map instead of jumping.',
     'Everyone can have their own Home, and travel mode makes another saved place Home for up to 14 days. Tap yourself on the map to set it.',
     'If your own road or address server stops answering, admins get a push and a note at the top of the map. Nothing is sent to the public services instead.',
 
@@ -2006,7 +2008,7 @@
       const saved = (this._colors || {})[f.pid];
       return `<div class="form">
         <div class="fh">${tr('Color for {name}', { name })}</div>
-        <div class="sub">${tr("Used for {name}'s pin, trail and trips, on every screen in the family.", { name })}</div>
+        <div class="sub">${tr("Used for their pin, trail and trips, on every screen in the family.")}</div>
         <div class="swatches">${PICK_COLORS.map((c) => `<button class="sw ${c === cur ? 'on' : ''}" style="background:${c}" data-act="color-pick" data-c="${c}" title="${c}" aria-label="${c}"></button>`).join('')}</div>
         <label class="f">${tr('Or pick any color')}</label>
         <input class="in colorin" type="color" name="color" value="${esc(cur)}">

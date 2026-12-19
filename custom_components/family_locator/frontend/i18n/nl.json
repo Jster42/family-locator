@@ -501,5 +501,12 @@
  "{n} alerts": "{n} meldingen",
  "{n} place": "{n} plek",
  "{n} places": "{n} plekken",
- "Since {time}": "Sinds {time}"
+ "Since {time}": "Sinds {time}",
+ "Color": "Kleur",
+ "Color for {name}": "Kleur voor {name}",
+ "Used for their pin, trail and trips, on every screen in the family.": "Wordt gebruikt voor de speld, het spoor en de ritten, op elk scherm in het gezin.",
+ "Or pick any color": "Of kies een andere kleur",
+ "Go back to the automatic color": "Terug naar de automatische kleur",
+ "Admins can pick each person’s color: tap the person, then Color. Everyone in the family sees it.": "Beheerders kunnen voor iedereen een kleur kiezen: tik op de persoon en dan op Kleur. Het hele gezin ziet die.",
+ "People glide to their new spot on the map instead of jumping.": "Personen glijden naar hun nieuwe plek op de kaart in plaats van te springen."
 }
