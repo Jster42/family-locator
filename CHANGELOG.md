@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.9.1
+- **Fixed:** after an update, phones, tablets and wall displays could keep showing the old map, with old addresses. Home
+  Assistant shows the copy saved on the device first. Clan Radar now notices and refreshes the page by itself, once per update.
+- **This one time you still do it by hand:** in the phone app go to **Settings → Companion app → Troubleshooting**
+  (**Debugging** on iPhone) **→ Reset frontend cache**, then close the app completely and open it again.
+
 ## 0.9.0
 - **Wrong house number? Fix it for good.** As an admin, tap the person, then **Wrong address?**, and type the right one.
   Anyone who stops there shows it from then on, in trips too. At a saved place it opens that place's own address.
