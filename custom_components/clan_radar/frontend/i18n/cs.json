@@ -517,5 +517,6 @@
  "Address to show": "Zobrazená adresa",
  "Leave it empty to use the address looked up from the map.": "Nechte prázdné, pokud chcete použít adresu zjištěnou z mapy.",
  "e.g. 123 Main St, Springfield": "např. Hlavní 123, Brno",
- "Better house numbers, anywhere in the world, found by your own Home Assistant.": "Přesnější čísla domů kdekoli na světě. Hledá je váš vlastní Home Assistant."
+ "Better house numbers, anywhere in the world, found by your own Home Assistant.": "Přesnější čísla domů kdekoli na světě. Hledá je váš vlastní Home Assistant.",
+ "The full map is still loading. It appears by itself.": "Plná mapa se ještě načítá. Objeví se sama."
 }

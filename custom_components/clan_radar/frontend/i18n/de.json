@@ -517,5 +517,6 @@
  "Address to show": "Angezeigte Adresse",
  "Leave it empty to use the address looked up from the map.": "Leer lassen, um die Adresse von der Karte zu verwenden.",
  "e.g. 123 Main St, Springfield": "z. B. Hauptstraße 123, Musterstadt",
- "Better house numbers, anywhere in the world, found by your own Home Assistant.": "Bessere Hausnummern, überall auf der Welt, gefunden von deinem eigenen Home Assistant."
+ "Better house numbers, anywhere in the world, found by your own Home Assistant.": "Bessere Hausnummern, überall auf der Welt, gefunden von deinem eigenen Home Assistant.",
+ "The full map is still loading. It appears by itself.": "Die vollständige Karte lädt noch. Sie erscheint von selbst."
 }

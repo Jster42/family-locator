@@ -517,5 +517,6 @@
  "Address to show": "Adresse som vises",
  "Leave it empty to use the address looked up from the map.": "La feltet stå tomt for å bruke adressen fra kartet.",
  "e.g. 123 Main St, Springfield": "f.eks. Storgata 123, Bergen",
- "Better house numbers, anywhere in the world, found by your own Home Assistant.": "Bedre husnumre overalt i verden, funnet av din egen Home Assistant."
+ "Better house numbers, anywhere in the world, found by your own Home Assistant.": "Bedre husnumre overalt i verden, funnet av din egen Home Assistant.",
+ "The full map is still loading. It appears by itself.": "Det fulle kartet lastes fortsatt. Det dukker opp av seg selv."
 }

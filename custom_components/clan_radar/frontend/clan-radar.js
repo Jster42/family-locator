@@ -1,8 +1,8 @@
-// Clan Radar card v2.29.4  https://github.com/hurrell87/Clan-Radar
+// Clan Radar card v2.29.5  https://github.com/hurrell87/Clan-Radar
 // custom:people-map-card -> live family map (Map / Satellite / 3D), trips, alerts, saved places, phones
 (() => {
   const ML_VER = '4.7.1';
-  const CARD_VER = '2.29.4';
+  const CARD_VER = '2.29.5';
   const WEB_PORTAL = ['/relay/account','/account'].includes(location.pathname);
   const ASSET_ROOT = WEB_PORTAL ? location.pathname + '/assets' : '/clan_radar_static';
   // Served by the integration itself (no CDN): works without internet access to unpkg and can't be swapped out.
@@ -24,7 +24,7 @@
   const GUIDE_URL = 'https://github.com/hurrell87/Clan-Radar/blob/main/docs/troubleshooting.md';
   const ISSUES_URL = 'https://github.com/hurrell87/Clan-Radar/issues';
   const RELEASES_URL = 'https://github.com/hurrell87/Clan-Radar/releases';
-  const NEW_VERSION = '0.9.4';
+  const NEW_VERSION = '0.9.5';
   const NEW_IN = [
     'Better house numbers, anywhere in the world, found by your own Home Assistant.',
     'House number wrong? Tap the person, then Wrong address? and type the right one. It stays, for everyone.',
@@ -84,6 +84,7 @@
     ['Still "not allowed" after turning it on', 'Newer OwnTracks for iPhone (26.2.3 and later) turns Allow external configuration off again after an update. Check it is still on, also turn on Remote configuration if you see it, then open the setup link again.'],
   ];
   const FIXED = [
+    ['0.9.5', ['Right after an update, the map could stay basic: no satellite or 3D, no holiday lights, and trips drawn for everyone. The full map now loads by itself.']],
     ['0.9.4', ['Uninstalled the old version first? Clan Radar finds your family and can bring it back.']],
     ['0.9.3', ['Bring your family over stopped partway on Home Assistant 2026.12 and left the family offline.']],
     ['0.9.1', ['After an update, phones and wall tablets could keep showing the old map. It now refreshes itself.']],
@@ -358,7 +359,7 @@
     return e && e.platform === 'mobile_app' ? v : null;
   };
   // Personal settings, per Home Assistant login (the ⋮ menu → Settings). 'auto' = follow Home Assistant / the card.
-  const PREF_DEFAULT = { units: 'auto', allMove: false, speedZones: null, speedGradient: true, cDrive: '#4fd1ff', cWalk: '#ffffff', open: 'everyone', map: 'auto', clock: 'auto', lang: 'auto', holiday: true, holidayIntro: false, openAlerts: false, openPlaces: false };
+  const PREF_DEFAULT = { units: 'auto', allMove: false, speedZones: null, speedGradient: false, cDrive: '#4fd1ff', cWalk: '#ffffff', open: 'everyone', map: 'auto', clock: 'auto', lang: 'auto', holiday: true, holidayIntro: false, openAlerts: false, openPlaces: false };
   const PREF = Object.assign({}, PREF_DEFAULT);
   // Holiday decorations: December 1 to 26, every year, by the phone's own date. Nothing to release or undo.
   const HOLIDAY_SEASON = (d = new Date()) => d.getMonth() === 11 && d.getDate() <= 26;
@@ -415,16 +416,19 @@
     return d.toLocaleDateString(LOC(), { weekday: 'long', month: 'short', day: 'numeric' });
   };
 
-  let mlPromise = null;
+  // The download fails while Home Assistant restarts (like right after an update): this page comes from the device's own
+  // copy, but the map library isn't being served yet. The card asks again until it's there (_waitForMap).
+  let mlPromise = null, mlFails = 0;
+  const mlAgain = (url) => (mlFails ? `${url}&try=${mlFails}` : url);  // a new address, so a saved failure isn't used again
   function loadMapLibre() {
     if (window.maplibregl) return Promise.resolve(window.maplibregl);
     if (mlPromise) return mlPromise;
     mlPromise = new Promise((res, rej) => {
       const s = document.createElement('script');
-      s.src = ML_JS;
+      s.src = mlAgain(ML_JS);
       s.async = true;
       s.onload = () => (window.maplibregl ? res(window.maplibregl) : rej(new Error('map library missing')));
-      s.onerror = () => { mlPromise = null; rej(new Error('could not download the map library')); };
+      s.onerror = () => { mlPromise = null; mlFails += 1; s.remove(); rej(Object.assign(new Error('could not download the map library'), { again: true })); };
       document.head.appendChild(s);
     });
     return mlPromise;
@@ -1297,6 +1301,7 @@
     connectedCallback() {
       clearInterval(this._tick);
       this._tick = setInterval(() => { if (this._vis === false) return; this._sig = ''; this._update(); }, 30000);
+      if (this._mapWaits && !this._mapRetry) this._initMap();
       if (this._mapObj) {
         this._mapRO?.observe(this._root.querySelector('.mapbox'));
         this._layoutRO?.observe(this);
@@ -1905,6 +1910,7 @@
       const center = home ? [home.attributes.longitude, home.attributes.latitude] : [-98.58, 39.83];
       try {
         const ml = await loadMapLibre();
+        this._mapArrived(el);
         const map = new ml.Map({ container: el, style: buildStyle(), center, zoom: 13, maxZoom: 19.5, maxPitch: 70, attributionControl: false, antialias: false });
         map.on('movestart', (event) => {
           if (event.originalEvent && !this._person && !this._trip) this._autoFrame = false;
@@ -1914,7 +1920,8 @@
         this._ml = ml;
         this._mapObj = map;
         map.on('error', (e) => console.warn('Clan Radar map:', e && e.error ? e.error.message : e));
-        map.on('load', () => {
+        // Not 'load': that waits for every map server, so one that's down (like the 3D buildings) left the map empty.
+        map.once('style.load', () => {
           const lay = { 'line-join': 'round', 'line-cap': 'round' };
           map.addSource('zones', { type: 'geojson', data: EMPTY });
           map.addSource('trails', { type: 'geojson', data: EMPTY, tolerance: 0 });
@@ -1953,27 +1960,69 @@
         this._layoutRO = new ResizeObserver(() => { if (this.isConnected) this._layout(); });
         this._layoutRO.observe(this);
       } catch (e) {
-        this._fallback(e);
+        if (e && e.again) this._waitForMap();
+        else this._fallback(e);
       }
     }
 
-    async _fallback(err) {
+    // Ask for the map library again after 1, 2, 4, 8 and then every 15 seconds. From the fourth miss on (about 7 seconds)
+    // the basic map stands in, and the full one replaces it by itself.
+    _waitForMap() {
+      this._mapInit = false;
+      this._mapWaits = (this._mapWaits || 0) + 1;
+      const text = tr('The full map is still loading. It appears by itself.');
+      if (this._mapWaits === 4) this._fallback(null, text);
+      else if (!this._mapFailed) this._mapNote(text);
+      clearTimeout(this._mapRetry);
+      this._mapRetry = setTimeout(() => {
+        this._mapRetry = null;
+        if (this.isConnected) this._initMap();  // else connectedCallback asks again
+      }, Math.min(15000, 500 * 2 ** this._mapWaits));
+    }
+
+    _mapArrived(el) {
+      if (!this._mapWaits) return;
+      this._mapWaits = 0;
+      this._mapFailed = false;
+      this._fbMap = this._fbKey = null;
+      el.innerHTML = '';
+      for (const c of ['.modes', '.recenter']) this._root.querySelector(c).style.display = '';
+      this._root.querySelector('link[rel=stylesheet]').href = mlAgain(ML_CSS);  // missed together with the library
+      this._mapNote('');
+    }
+
+    _mapNote(text) {
+      const note = this._root.querySelector('.mapnote');
+      note.textContent = text;
+      note.classList.toggle('show', !!text);
+    }
+
+    async _fallback(err, text) {
       this._mapFailed = true;
       this._root.querySelector('.modes').style.display = 'none';
       this._root.querySelector('.recenter').style.display = 'none';
-      const note = this._root.querySelector('.mapnote');
-      note.textContent = tr("The 3D map couldn't start on this screen ({err}), so the basic map is shown.", { err: err && err.message ? err.message : err });
-      note.classList.add('show');
+      this._mapNote(text || tr("The 3D map couldn't start on this screen ({err}), so the basic map is shown.", { err: err && err.message ? err.message : err }));
+      await this._basicMap();
+    }
+
+    // Home Assistant's own map: where everyone is now, or just the person who's open. Never trips (hours_to_show: 0).
+    async _basicMap() {
+      if (!this._mapFailed) return;
+      const ids = (this._person ? [this._person] : this._persons).filter((id) => (this._hass.states[id] || { attributes: {} }).attributes.latitude != null);
+      const key = ids.join(',');
+      if (!ids.length || key === this._fbKey) return;
+      this._fbKey = key;
       try {
         const box = this._root.querySelector('.mapbox');
         const ratio = Math.max(20, Math.round((box.clientHeight / Math.max(1, box.clientWidth)) * 100));
-        const ents = Object.keys(this._hass.states).filter((id) => id.startsWith('person.') || id.startsWith('zone.') || [].concat(this._config.trackers || []).includes(id)).map((e) => ({ entity: e }));
-        const el = await makeCard({ type: 'map', entities: ents, hours_to_show: this._hoursOf(this._person), theme_mode: 'dark', aspect_ratio: ratio + '%', auto_fit: true }, this._hass);
+        const ents = ids.map((e) => ({ entity: e })).concat(Object.keys(this._hass.states).filter((id) => id.startsWith('zone.')).map((e) => ({ entity: e, focus: false })));
+        const el = await makeCard({ type: 'map', entities: ents, hours_to_show: 0, default_zoom: 16, theme_mode: 'dark', aspect_ratio: ratio + '%', auto_fit: true }, this._hass);
+        if (!this._mapFailed || key !== this._fbKey) return;  // the full map arrived, or someone else was tapped
         const host = this._root.querySelector('.map');
         host.innerHTML = '';
         host.appendChild(el);
         this._fbMap = el;
-      } catch (e) { /* nothing else to show */ }
+      } catch (e) { this._fbKey = null; }
     }
 
     _applyMode(animate) {
@@ -1988,12 +2037,13 @@
       vis('labels', m !== 'map');
       vis('bld', m === '3d');
       const opts = { pitch: m === '3d' ? 60 : 0, bearing: m === '3d' ? (map.getBearing() || -20) : 0, duration: animate ? 1000 : 0 };
-      if (m === '3d' && map.getZoom() < 15.5) {
+      if (m === '3d' && map.getZoom() < 15.5 && (this._person || this._selTrip())) {  // with everyone showing, everyone stays in view
         opts.zoom = 16.3;
         const focus = this._focusPoint();
         if (focus) opts.center = focus;
       }
       map.easeTo(opts);
+      if (!this._person && !this._selTrip()) { this._resetFrame(); map.once('moveend', () => this._frameOverview(true)); }
     }
 
     _focusPoint() {
@@ -2177,8 +2227,6 @@
         if (!this._persons.includes(pid)) { this._pinMoves?.delete(pid); this._markers[pid].remove(); delete this._markers[pid]; }
       }
       const holiday = this._holidayOn();
-      const wrapEl = this._root.querySelector('.wrap');
-      if (wrapEl) wrapEl.classList.toggle('holiday', holiday);
       for (const pid of this._persons) {
         const a = h.states[pid].attributes;
         const want = shown.has(pid) && a.latitude != null;
@@ -2755,7 +2803,9 @@
       this._root.querySelectorAll('.modes button').forEach((b) => b.classList.toggle('on', b.dataset.m === this._mode));
       for (const p of persons) if (this._canHist(p)) this._ensureHist(p, false);
       for (const p of persons) this._ensureDrive(p);
-      if (!this._mapFailed) {
+      this._root.querySelector('.wrap').classList.toggle('holiday', this._holidayOn());  // whichever map is showing
+      if (this._mapFailed) this._basicMap();
+      else if (!this._mapWaits) {
         const located = persons.filter((p) => h.states[p].attributes.latitude != null);
         const note = this._root.querySelector('.mapnote');
         note.textContent = located.length ? '' : tr('Waiting for phones to share their location…');
