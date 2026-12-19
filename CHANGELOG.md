@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.8.22
+## 0.9.0
 - **Wrong house number? Fix it for good.** As an admin, tap the person, then **Wrong address?**, and type the right one.
   Anyone who stops there shows it from then on, in trips too. At a saved place it opens that place's own address.
 - **The right house number, anywhere in the world.** Addresses now come from official government lists in 41 countries, with

@@ -23,7 +23,7 @@
   const GUIDE_URL = 'https://github.com/hurrell87/Clan-Radar/blob/main/docs/troubleshooting.md';
   const ISSUES_URL = 'https://github.com/hurrell87/Clan-Radar/issues';
   const RELEASES_URL = 'https://github.com/hurrell87/Clan-Radar/releases';
-  const NEW_VERSION = '0.8.22';
+  const NEW_VERSION = '0.9.0';
   const NEW_IN = [
     'Better house numbers, anywhere in the world, found by your own Home Assistant.',
     'House number wrong? Tap the person, then Wrong address? and type the right one. It stays, for everyone.',
@@ -83,7 +83,7 @@
     ['Still "not allowed" after turning it on', 'Newer OwnTracks for iPhone (26.2.3 and later) turns Allow external configuration off again after an update. Check it is still on, also turn on Remote configuration if you see it, then open the setup link again.'],
   ];
   const FIXED = [
-    ['0.8.22', ['After a restart, the map could show a looked-up address instead of the one you saved for a place.']],
+    ['0.9.0', ['After a restart, the map could show a looked-up address instead of the one you saved for a place.']],
     ['0.8.21', ['In other languages, some texts still had the old name and a few were in English.']],
     ['0.8.20', ['iPhones could fall minutes behind on the map while driving, and show "No signal" although they were still reporting.']],
     ['0.8.19', ['The sensor for how far someone drove this week was in miles even when Home Assistant uses kilometres.']],
@@ -828,7 +828,7 @@
     }
   }
   const geoMem = new Map();
-  // Looked up before 0.8.22, when house numbers could be guesses: forget them.
+  // Looked up before 0.9.0, when house numbers could be guesses: forget them.
   try { Object.keys(localStorage).filter((k) => k.startsWith('fl.geo.')).forEach((k) => localStorage.removeItem(k)); } catch (e) { /* storage unavailable */ }
   const geoKey = (lat, lon) => 'fl.geo2.' + (+lat).toFixed(4) + ',' + (+lon).toFixed(4);
   // Addresses an admin corrected (tap a person, Wrong address?). The closest one within 25 m wins over any lookup.
