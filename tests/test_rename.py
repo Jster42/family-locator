@@ -4,6 +4,8 @@ from __future__ import annotations
 import json
 import os
 import sqlite3
+import subprocess
+import sys
 from pathlib import Path
 
 from pytest_homeassistant_custom_component.common import MockConfigEntry
@@ -39,22 +41,11 @@ ALERT = """- id: fl_1700000000000
 """
 
 
-async def _like_a_real_start(hass):
-    """Home Assistant lists .storage once at startup; a file put there later by hand counts as missing."""
-    from homeassistant.helpers import storage  # noqa: PLC0415
-
-    manager = storage.get_internal_store_manager(hass)
-    manager._storage_path = Path(hass.config.path(".storage"))
-    manager._invalidated.clear()
-    await hass.async_add_executor_job(manager._initialize_files)
-    assert f"{OLD_DOMAIN}.members" in manager._files
-
-
 def test_internal_id():
     assert DOMAIN == "clan_radar"
 
 
-async def test_old_home_is_brought_over(hass, tmp_path):
+async def test_old_home_is_brought_over(hass, tmp_path, hass_storage):
     hass.config.config_dir = str(tmp_path)
     assert await async_setup_component(hass, "http", {})
     assert await async_setup_component(hass, "person", {})
@@ -64,16 +55,11 @@ async def test_old_home_is_brought_over(hass, tmp_path):
     with sqlite3.connect(os.path.join(cfg, OLD_DOMAIN, "points.db")) as db:
         db.execute("CREATE TABLE kept (v TEXT)")
         db.execute("INSERT INTO kept VALUES ('history')")
-    with open(os.path.join(cfg, ".storage", f"{OLD_DOMAIN}.members"), "w") as f:
-        json.dump({"version": 1, "key": f"{OLD_DOMAIN}.members",
-                   "data": {"members": {"sam": {"id": "sam", "name": "Sam", "tid": "SA", "webhook_id": "samhook",
-                                                "tracker": f"device_tracker.{OLD_DOMAIN}_sam"}}}}, f)
-    with open(os.path.join(cfg, ".storage", f"{OLD_DOMAIN}.relay_identity"), "w") as f:
-        json.dump({"version": 1, "key": f"{OLD_DOMAIN}.relay_identity", "data": {"id": "ha-abc"}}, f)
+    hass_storage[f"{OLD_DOMAIN}.members"] = {"version": 1, "key": f"{OLD_DOMAIN}.members", "data": {"members": {
+        "sam": {"id": "sam", "name": "Sam", "tid": "SA", "webhook_id": "samhook", "tracker": f"device_tracker.{OLD_DOMAIN}_sam"}}}}
+    hass_storage[f"{OLD_DOMAIN}.relay_identity"] = {"version": 1, "key": f"{OLD_DOMAIN}.relay_identity", "data": {"id": "ha-abc"}}
     with open(os.path.join(cfg, "automations.yaml"), "w") as f:
         f.write(ALERT)
-
-    await _like_a_real_start(hass)
 
     old = MockConfigEntry(domain=OLD_DOMAIN, title="Our family", data={"public_url": "https://ha.example.com"},
                           options={"retention_days": 90})
@@ -105,16 +91,10 @@ async def test_old_home_is_brought_over(hass, tmp_path):
     assert people.data[sam["id"]]["device_trackers"] == ["device_tracker.clan_radar_sam", "device_tracker.sams_phone"]
     d = devices.async_get(dev.id)
     assert d.identifiers == {(DOMAIN, "sam")} and d.config_entries == {entry.entry_id}
-    with open(os.path.join(cfg, ".storage", STORAGE_KEY)) as f:
-        stored = json.load(f)
-    assert stored["key"] == STORAGE_KEY
-    assert stored["data"]["members"]["sam"]["tracker"] == "device_tracker.clan_radar_sam"
-    assert os.path.exists(os.path.join(cfg, ".storage", f"{OLD_DOMAIN}.members"))  # kept as a safety copy
-    assert hass.data[DOMAIN].members["sam"]["webhook_id"] == "samhook"  # and really loaded: same person, same phone link
-    pairing = os.path.join(cfg, ".storage", f"{DOMAIN}.relay_identity")
-    with open(pairing) as f:
-        assert json.load(f)["data"] == {"id": "ha-abc"}
-    assert os.stat(pairing).st_mode & 0o077 == 0  # it's a secret: only Home Assistant may read it
+    assert hass_storage[STORAGE_KEY]["data"]["members"]["sam"]["tracker"] == "device_tracker.clan_radar_sam"
+    assert hass.data[DOMAIN].members["sam"]["webhook_id"] == "samhook"  # loaded: same person, same phone link
+    assert f"{OLD_DOMAIN}.members" in hass_storage  # kept as a safety copy
+    assert hass_storage[f"{DOMAIN}.relay_identity"]["data"] == {"id": "ha-abc"}
     with sqlite3.connect(os.path.join(cfg, DOMAIN, "points.db")) as db:
         assert db.execute("SELECT v FROM kept").fetchall() == [("history",)]
     assert os.path.isdir(os.path.join(cfg, ".storage", "clan_radar_findmy"))
@@ -153,3 +133,39 @@ async def test_broken_yaml_doesnt_keep_the_family_offline(hass, tmp_path):
     assert entry.title == "Clan Radar" and entry.options == {"private_mode": True}
     assert hass.config_entries.async_entries(OLD_DOMAIN) == []
     assert (tmp_path / "automations.yaml").read_text().startswith("- id: 'unclosed")  # left exactly as it was
+
+
+REAL_STORAGE = """
+import asyncio, json, os, sys
+from homeassistant import core
+from homeassistant.helpers import storage
+sys.path.insert(0, sys.argv[1])
+from custom_components.clan_radar import migrate
+
+async def main(cfg):
+    hass = core.HomeAssistant(cfg)
+    await storage.get_internal_store_manager(hass).async_initialize()  # what Home Assistant does when it starts
+    await migrate._copy_saved(hass)
+    for key in ("members", "relay_identity"):
+        print(json.dumps(await storage.Store(hass, 1, "clan_radar." + key).async_load()))
+    print(os.stat(cfg + "/.storage/clan_radar.relay_identity").st_mode & 0o077)
+    await hass.async_stop(force=True)
+
+asyncio.run(main(sys.argv[2]))
+"""
+
+
+def test_the_family_really_loads_after_the_move(tmp_path):
+    """With Home Assistant's real storage, which tests normally fake. It lists .storage once at startup, so a file
+    moved there by hand counts as missing: the family loaded empty, and would then have been saved over."""
+    (tmp_path / ".storage").mkdir()
+    for key, data in (("members", {"members": {"sam": {"tracker": "device_tracker.family_locator_sam"}}}), ("relay_identity", {"id": "ha-abc"})):
+        (tmp_path / ".storage" / f"{OLD_DOMAIN}.{key}").write_text(json.dumps({"version": 1, "key": f"{OLD_DOMAIN}.{key}", "data": data}))
+    root = Path(__file__).parent.parent
+    out = subprocess.run([sys.executable, "-c", REAL_STORAGE, str(root), str(tmp_path)], capture_output=True, text=True, timeout=90)
+    lines = out.stdout.splitlines()
+    assert len(lines) == 3, out.stderr
+    assert json.loads(lines[0]) == {"members": {"sam": {"tracker": "device_tracker.clan_radar_sam"}}}
+    assert json.loads(lines[1]) == {"id": "ha-abc"}
+    assert lines[2] == "0"  # the pairing is a secret: only Home Assistant may read it
+    assert (tmp_path / ".storage" / f"{OLD_DOMAIN}.members").exists()
