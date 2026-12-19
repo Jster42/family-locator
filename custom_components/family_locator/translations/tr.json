@@ -19,7 +19,8 @@
           "retention_days": "Konum geçmişini sakla (gün)",
           "move_speed_mph": "Bu hızın üzerinde telefonları canlı takibe geçir (mph; 15 mph yaklaşık 24 km/s)",
           "speeding_mph": "Bu hızda veya üzerinde hız ihlali say (mph)",
-          "crash_check": "Kaza kontrolü (olası bir kazadan sonra \"İyi misin?\" diye sor, sonra aileyi uyar)"
+          "crash_check": "Kaza kontrolü (olası bir kazadan sonra \"İyi misin?\" diye sor, sonra aileyi uyar)",
+          "zone_sync_unencrypted": "Şifreleme olmayan telefonlarda da yerleri güncelle (eski kurulum bağlantıları)"
         }
       }
     }

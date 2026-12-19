@@ -18,7 +18,8 @@
         "data": {
           "retention_days": "Przechowuj historię lokalizacji przez (dni)",
           "move_speed_mph": "Przełączaj telefony na śledzenie na żywo powyżej tej prędkości (mph; 15 mph to ok. 24 km/h)",
-          "crash_check": "Wykrywanie wypadku (pyta „Wszystko w porządku?” po możliwym wypadku, a potem powiadamia rodzinę)"
+          "crash_check": "Wykrywanie wypadku (pyta „Wszystko w porządku?” po możliwym wypadku, a potem powiadamia rodzinę)",
+          "zone_sync_unencrypted": "Aktualizuj miejsca także na telefonach bez szyfrowania (starsze linki konfiguracyjne)"
         }
       }
     }

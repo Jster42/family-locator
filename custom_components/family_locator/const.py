@@ -29,6 +29,7 @@ DOWN_PROBE_SECONDS = 30  # how often its /status is checked once a request to it
 CONF_RECORDER_URL = "owntracks_recorder_url"  # where import_owntracks reads older locations
 CONF_PRIVATE_MODE = "private_mode"  # no road or address lookups at public services
 CONF_PUBLIC_URL = "public_url"
+CONF_ZONE_SYNC_UNENCRYPTED = "zone_sync_unencrypted"  # also update places on phones without encryption
 DEFAULT_RETENTION_DAYS = 90
 DEFAULT_MOVE_SPEED_MPH = 15
 DEFAULT_CRASH_CHECK = True
