@@ -325,6 +325,7 @@ class FamilyLocator:
             # hidden: people an admin hid from the map (e.g. an mqtt login). things: tags and trackers shown on the
             # map: Tile, AirTag, a car (#15, #25). card_page: the dashboard page the card is on, for notifications.
             # places: a saved place's own address (#65). fm_links: Find My setup links.
+            # colors: the color an admin picked for a person (#80).
             self.data = {**self.data, "things": [], "card_page": None, **stored}
             if "access" not in stored:
                 # Upgrading from a version without permissions: nobody loses anything they could do before.
