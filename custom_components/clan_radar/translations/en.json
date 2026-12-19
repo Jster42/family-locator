@@ -41,7 +41,25 @@
       },
       "bring_over": {
         "title": "Bring your family over",
-        "description": "Clan Radar found your family from before the update.\n\nSubmit to move everything into Clan Radar: people and their phones and phone links, location history, Find My sign-ins, places, settings and the alerts made on the map. Nobody has to set up their phone again.\n\nEntities are renamed from the old names to clan_radar_… and keep their history. If you made your own automations or dashboards with the old entity names, update them afterwards.\n\nMake a Home Assistant backup first."
+        "description": "⚠️ **STOP: make a Home Assistant backup first.** Go to **Settings → System → Backups → Back up now**, wait until it's done, then come back here.\n\nClan Radar found your family from before the update.\n\nTick the box and submit to move everything into Clan Radar: people and their phones and phone links, location history, Find My sign-ins, places, settings and the alerts made on the map. Nobody has to set up their phone again.\n\nEntities are renamed from the old names to clan_radar_… and keep their history. If you made your own automations or dashboards with the old entity names, update them afterwards.",
+        "data": {
+          "backup": "I've made a backup and it's finished"
+        }
+      },
+      "found": {
+        "title": "Your family is still here",
+        "description": "Clan Radar found the family you had before: **{names}**.\n\nDo you want to bring them back, or start with an empty map?",
+        "menu_options": {
+          "bring_back": "Bring my family back",
+          "start_new": "Start new, without them"
+        }
+      },
+      "bring_back": {
+        "title": "Bring your family back",
+        "description": "⚠️ **STOP: make a Home Assistant backup first.** Go to **Settings → System → Backups → Back up now**, wait until it's done, then come back here.\n\nThis brings back **{names}**: their phone links, location history, Find My sign-ins, saved place addresses, permissions and the alerts made on the map.\n\n**Next, choose the same way to connect that you used before.** Then nobody has to set up their phone again.\n- Nabu Casa, Cloudflare, Tailscale → **Use my own remote access**\n- clanradar.net → **Connect an existing household**\n\nYour choices under Configure, like private mode and how long to keep history, went with the old setup. Check them again afterwards.",
+        "data": {
+          "backup": "I've made a backup and it's finished"
+        }
       }
     },
     "abort": {
@@ -51,7 +69,8 @@
     "error": {
       "bad_url": "Use the full https address phones reach from outside your home, like {example} (not an IP address or a .local name).",
       "bad_pairing": "Could not connect your household. Check your internet connection or request a new household connection code.",
-      "bad_registration": "Could not create your household. Check your email, password (12–128 characters), and internet connection. If you already have an account, connect your existing household."
+      "bad_registration": "Could not create your household. Check your email, password (12–128 characters), and internet connection. If you already have an account, connect your existing household.",
+      "backup_first": "Make a backup first, then tick the box. Nothing has been changed yet."
     }
   },
   "options": {
@@ -161,6 +180,25 @@
         "days": {
           "name": "Days",
           "description": "Days to import, limited by your history retention setting."
+        }
+      }
+    }
+  },
+  "issues": {
+    "family_found": {
+      "title": "Clan Radar is empty, but your family is still here",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Bring your family back",
+            "description": "⚠️ **STOP: make a Home Assistant backup first.** Go to **Settings → System → Backups → Back up now**, wait until it's done, then come back here.\n\nThis brings back **{names}**: their phone links, location history, Find My sign-ins, saved place addresses, permissions and the alerts made on the map. Clan Radar restarts by itself.\n\nYour choices under Configure, like private mode and how long to keep history, aren't part of this. Check them again afterwards.",
+            "data": {
+              "backup": "I've made a backup and it's finished"
+            }
+          }
+        },
+        "error": {
+          "backup_first": "Make a backup first, then tick the box. Nothing has been changed yet."
         }
       }
     }

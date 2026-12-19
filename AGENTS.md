@@ -92,6 +92,11 @@ of the buttons as they appear in the card.
 
 ## Handoff log
 
+- 2026-12-19: 0.9.4 on branch v0.9.4: Home Assistant's Marketplace (2026.11 on) refuses 0.9.1 -> 0.9.2+ because the domain changed and tells
+  people to uninstall. That deletes the old setup, so `async_bring_over` found nothing. `async_found_family` / `async_bring_back`
+  (migrate.py) now recover the files it leaves, offered in the setup wizard and as a repair (`repairs.py`). The old history still being at
+  `/config/family_locator/points.db` is the sign of a left-behind family. A backup has to be ticked before anything moves.
+  Tried on a real Home Assistant 2026.2 (0.9.1 -> deleted -> 0.9.4, and via an empty 0.9.3), not with the Marketplace itself.
 - 2026-12-19: 0.9.3 on branch v0.9.3: Jster42's fix for the bring-over on Home Assistant 2026.12 (#133). That pull request was
   merged into `rename-clan-radar`, not `main`, so this branch carries his commit to `main`. Homes that already failed on
   0.9.2 aren't repaired by the code: the changelog has the steps. The arrival alerts sent during the move are still open (#132).

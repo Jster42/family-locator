@@ -4,11 +4,36 @@
       "user": {
         "title": "Clan Radar",
         "description": "Os celulares da família vão enviar a localização para este Home Assistant por meio de: {via}.\n\nDepois da configuração, adicione pessoas pelo mapa do Clan Radar e envie para cada uma o link de configuração dela."
+      },
+      "bring_over": {
+        "title": "Traga sua família",
+        "description": "⚠️ **PARE: faça primeiro um backup do Home Assistant.** Vá em **Configurações → Sistema → Backups → Fazer backup agora**, espere terminar e volte aqui.\n\nO Clan Radar encontrou sua família de antes da atualização.\n\nMarque a caixa e envie para mover tudo para o Clan Radar: as pessoas com seus celulares e links, o histórico de localização, os logins do Find My, os lugares, as configurações e os alertas criados no mapa. Ninguém precisa configurar o celular de novo.\n\nAs entidades passam a se chamar clan_radar_… e mantêm o histórico. Se você tem automações ou painéis próprios com os nomes antigos, atualize-os depois.",
+        "data": {
+          "backup": "Fiz um backup e ele já terminou"
+        }
+      },
+      "found": {
+        "title": "Sua família ainda está aqui",
+        "description": "O Clan Radar encontrou a família que você tinha antes: **{names}**.\n\nQuer recuperá-la ou começar com um mapa vazio?",
+        "menu_options": {
+          "bring_back": "Recuperar minha família",
+          "start_new": "Começar do zero, sem eles"
+        }
+      },
+      "bring_back": {
+        "title": "Recupere sua família",
+        "description": "⚠️ **PARE: faça primeiro um backup do Home Assistant.** Vá em **Configurações → Sistema → Backups → Fazer backup agora**, espere terminar e volte aqui.\n\nIsto recupera **{names}**: links dos celulares, histórico de localização, logins do Find My, endereços dos lugares salvos, permissões e os alertas criados no mapa.\n\n**Em seguida, escolha a mesma forma de conexão que você usava antes.** Assim ninguém precisa configurar o celular de novo.\n- Nabu Casa, Cloudflare, Tailscale → **Use my own remote access**\n- clanradar.net → **Connect an existing household**\n\nSuas escolhas em Configurar, como o modo privado e por quanto tempo guardar o histórico, foram perdidas com a configuração antiga. Confira-as depois.",
+        "data": {
+          "backup": "Fiz um backup e ele já terminou"
+        }
       }
     },
     "abort": {
       "already_configured": "O Clan Radar já está configurado.",
       "no_remote_access": "O Clan Radar precisa que seu Home Assistant seja acessível de fora de casa para que celulares usando dados móveis possam enviar a localização.\n\nMais fácil: ative o acesso remoto do Home Assistant Cloud (Nabu Casa). Alternativas gratuitas: um Cloudflare Tunnel com seu próprio domínio, ou Tailscale. Veja o guia de configuração: {guide_url}\n\nDepois adicione o Clan Radar de novo."
+    },
+    "error": {
+      "backup_first": "Faça primeiro um backup e depois marque a caixa. Nada foi alterado ainda."
     }
   },
   "options": {
@@ -46,6 +71,25 @@
         "member": {
           "name": "Membro",
           "description": "ID do membro no Clan Radar"
+        }
+      }
+    }
+  },
+  "issues": {
+    "family_found": {
+      "title": "O Clan Radar está vazio, mas sua família ainda está aqui",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Recupere sua família",
+            "description": "⚠️ **PARE: faça primeiro um backup do Home Assistant.** Vá em **Configurações → Sistema → Backups → Fazer backup agora**, espere terminar e volte aqui.\n\nIsto recupera **{names}**: links dos celulares, histórico de localização, logins do Find My, endereços dos lugares salvos, permissões e os alertas criados no mapa. O Clan Radar reinicia sozinho.\n\nSuas escolhas em Configurar, como o modo privado e por quanto tempo guardar o histórico, não estão incluídas. Confira-as depois.",
+            "data": {
+              "backup": "Fiz um backup e ele já terminou"
+            }
+          }
+        },
+        "error": {
+          "backup_first": "Faça primeiro um backup e depois marque a caixa. Nada foi alterado ainda."
         }
       }
     }

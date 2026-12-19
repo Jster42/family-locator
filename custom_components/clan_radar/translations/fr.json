@@ -4,11 +4,36 @@
       "user": {
         "title": "Clan Radar",
         "description": "Les téléphones de la famille enverront leur position à ce Home Assistant via : {via}.\n\nAprès la configuration, ajoutez des personnes depuis la carte Clan Radar et envoyez à chacune son lien de configuration."
+      },
+      "bring_over": {
+        "title": "Faites venir votre famille",
+        "description": "⚠️ **STOP : faites d'abord une sauvegarde de Home Assistant.** Allez dans **Paramètres → Système → Sauvegardes → Sauvegarder maintenant**, attendez la fin, puis revenez ici.\n\nClan Radar a trouvé votre famille d'avant la mise à jour.\n\nCochez la case et validez pour tout déplacer dans Clan Radar : les personnes avec leurs téléphones et leurs liens, l'historique des positions, les connexions Find My, les lieux, les réglages et les alertes créées sur la carte. Personne n'a à reconfigurer son téléphone.\n\nLes entités sont renommées en clan_radar_… et gardent leur historique. Si vous avez vos propres automatisations ou tableaux de bord avec les anciens noms, mettez-les à jour ensuite.",
+        "data": {
+          "backup": "J'ai fait une sauvegarde et elle est terminée"
+        }
+      },
+      "found": {
+        "title": "Votre famille est toujours là",
+        "description": "Clan Radar a trouvé la famille que vous aviez avant : **{names}**.\n\nVoulez-vous la récupérer ou commencer avec une carte vide ?",
+        "menu_options": {
+          "bring_back": "Récupérer ma famille",
+          "start_new": "Repartir de zéro, sans elle"
+        }
+      },
+      "bring_back": {
+        "title": "Récupérez votre famille",
+        "description": "⚠️ **STOP : faites d'abord une sauvegarde de Home Assistant.** Allez dans **Paramètres → Système → Sauvegardes → Sauvegarder maintenant**, attendez la fin, puis revenez ici.\n\nCela ramène **{names}** : liens des téléphones, historique des positions, connexions Find My, adresses des lieux enregistrés, autorisations et alertes créées sur la carte.\n\n**Choisissez ensuite le même type de connexion qu'avant.** Ainsi, personne n'a à reconfigurer son téléphone.\n- Nabu Casa, Cloudflare, Tailscale → **Use my own remote access**\n- clanradar.net → **Connect an existing household**\n\nVos choix dans Configurer, comme le mode privé et la durée de conservation de l'historique, ont été perdus avec l'ancienne configuration. Vérifiez-les ensuite.",
+        "data": {
+          "backup": "J'ai fait une sauvegarde et elle est terminée"
+        }
       }
     },
     "abort": {
       "already_configured": "Clan Radar est déjà configuré.",
       "no_remote_access": "Clan Radar a besoin que votre Home Assistant soit accessible depuis l'extérieur de votre domicile, pour que les téléphones en données mobiles puissent envoyer leur position.\n\nLe plus simple : activez l'accès à distance de Home Assistant Cloud (Nabu Casa). Alternatives gratuites : un tunnel Cloudflare avec votre propre domaine, ou Tailscale. Consultez le guide de configuration : {guide_url}\n\nPuis ajoutez à nouveau Clan Radar."
+    },
+    "error": {
+      "backup_first": "Faites d'abord une sauvegarde, puis cochez la case. Rien n'a encore été modifié."
     }
   },
   "options": {
@@ -46,6 +71,25 @@
         "member": {
           "name": "Membre",
           "description": "Identifiant du membre Clan Radar"
+        }
+      }
+    }
+  },
+  "issues": {
+    "family_found": {
+      "title": "Clan Radar est vide, mais votre famille est toujours là",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Récupérez votre famille",
+            "description": "⚠️ **STOP : faites d'abord une sauvegarde de Home Assistant.** Allez dans **Paramètres → Système → Sauvegardes → Sauvegarder maintenant**, attendez la fin, puis revenez ici.\n\nCela ramène **{names}** : liens des téléphones, historique des positions, connexions Find My, adresses des lieux enregistrés, autorisations et alertes créées sur la carte. Clan Radar redémarre tout seul.\n\nVos choix dans Configurer, comme le mode privé et la durée de conservation de l'historique, ne sont pas inclus. Vérifiez-les ensuite.",
+            "data": {
+              "backup": "J'ai fait une sauvegarde et elle est terminée"
+            }
+          }
+        },
+        "error": {
+          "backup_first": "Faites d'abord une sauvegarde, puis cochez la case. Rien n'a encore été modifié."
         }
       }
     }

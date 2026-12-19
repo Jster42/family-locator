@@ -22,7 +22,9 @@ from homeassistant.helpers.service import async_register_admin_service
 from . import i18n
 from .const import DOMAIN, NAME, OLD_NAME, WATCH_DEFAULT_MINUTES
 from .hub import ClanRadar
-from .migrate import async_bring_over, tell_old_cards
+from .migrate import (
+    BRING_BACK, async_after_bring_back, async_bring_back, async_bring_over, async_offer, tell_old_cards,
+)
 from .import_otr import RecorderError
 from .trailvyu_relay import start_relay
 from .websocket_api import async_register_websocket
@@ -33,7 +35,7 @@ CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 # The map card ships inside the integration and loads on every dashboard by itself:
 # no manual dashboard resource needed. Bump CARD_VERSION when the card changes so browsers reload it.
 CARD_URL = "/clan_radar_static/clan-radar.js"
-CARD_VERSION = "2.29.3"
+CARD_VERSION = "2.29.4"
 # The map library (MapLibre GL 4.7.1, BSD-3 licence) ships with the integration instead of coming from a CDN.
 # The card asks for it with its version in the URL, so browsers may cache these files for a long time.
 FRONTEND = Path(__file__).parent / "frontend"
@@ -126,6 +128,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         hass.config_entries.async_update_entry(entry, title=NAME)
     # A home set up before the internal rename: its people, history, entities and alerts move into this one.
     await async_bring_over(hass, entry)
+    # Or one whose setup was deleted first, as the Marketplace asks. Only when an admin chose to.
+    choice = hass.data.pop(BRING_BACK, None)
+    brought_back = bool(choice) and await async_bring_back(hass)
     fl = ClanRadar(hass, entry)
     await fl.async_load()
     hass.data[DOMAIN] = fl
@@ -142,6 +147,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     entry.async_on_unload(async_track_time_interval(hass, _daily, timedelta(hours=24)))
     entry.async_on_unload(entry.add_update_listener(_reload))
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    if brought_back:
+        await async_after_bring_back(hass, fl.members)
+    await async_offer(hass, entry, declined=choice is False)
     hass.async_create_task(fl.async_prune())
     fl.relay_client = start_relay(fl)
     try:
