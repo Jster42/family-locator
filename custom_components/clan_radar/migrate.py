@@ -158,12 +158,13 @@ async def _relink_people(hass: HomeAssistant, renamed: dict[str, str]) -> None:
     persons = hass.data.get("person")
     if not renamed or not persons:
         return
-    storage = persons[1]
+    storage = getattr(persons, "storage_collection", None) or persons[1]  # a tuple before HA 2026.12
+    yaml = getattr(persons, "yaml_collection", None) or persons[0]
     for p in list(storage.async_items()):
         trackers = p.get("device_trackers") or []
         if any(t in renamed for t in trackers):
             await storage.async_update_item(p["id"], {"device_trackers": [renamed.get(t, t) for t in trackers]})
-    for p in persons[0].async_items():  # people written in configuration.yaml can't be changed from here
+    for p in yaml.async_items():  # people written in configuration.yaml can't be changed from here
         if any(t in renamed for t in p.get("device_trackers") or []):
             _LOGGER.warning("Update %s in configuration.yaml: its trackers were renamed %s", p.get("name"), renamed)
 

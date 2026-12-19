@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.9.3
+- **Fixed: "Bring your family over" stopped partway on Home Assistant 2026.12** and left the family offline. It now goes all
+  the way through. Thanks to @Jster42 for finding it and fixing it (#132, #133).
+
+**Coming from 0.9.1 or older? Do this once after updating:**
+1. Make a Home Assistant backup.
+2. Update Clan Radar and restart Home Assistant.
+3. Go to **Settings → Devices & services → Add integration**, search for **Clan Radar** and pick it. If you see it twice and
+   one says it's already set up, pick the other one.
+4. On **Bring your family over**, tap **Submit**. You may get an arrival alert for everyone right then. That's normal.
+5. If there's still a `family_locator` folder in `custom_components`, delete it and restart Home Assistant.
+6. Open the map. If a screen still shows the old one, close the app completely and open it again.
+
+Until you do this, the map shows nobody and phones aren't tracked. Nobody has to set up their phone again. Everything that
+changed with the new name is in the 0.9.2 notes.
+
+**Did 0.9.2 stop with "Failed to set up"?** The easiest way back is to restore the backup you made before 0.9.2, then follow the
+steps above. No backup? Update and restart, then:
+- In **Settings → People**, open each person and pick their `clan_radar_` tracker instead of the old `family_locator_` one.
+- In **Settings → Automations & scenes**, delete the map alerts that say **Unavailable**. The working copies stay.
+
 ## 0.9.2
 **Clan Radar now uses its own name inside Home Assistant too.** Entities, actions and files still had the old name.
 Everything now starts with `clan_radar`.

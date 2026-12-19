@@ -92,6 +92,9 @@ of the buttons as they appear in the card.
 
 ## Handoff log
 
+- 2026-12-19: 0.9.3 on branch v0.9.3: Jster42's fix for the bring-over on Home Assistant 2026.12 (#133). That pull request was
+  merged into `rename-clan-radar`, not `main`, so this branch carries his commit to `main`. Homes that already failed on
+  0.9.2 aren't repaired by the code: the changelog has the steps. The arrival alerts sent during the move are still open (#132).
 - 2026-12-19: 0.9.2 on branch rename-clan-radar (#112), rebuilt on 0.9.1: the internal id is `clan_radar`
   everywhere. `migrate.py` moves an old home when an admin adds Clan Radar and taps Submit. New since the first version:
   the family file goes through Home Assistant's `Store` (moving it by hand made the family load empty, see
