@@ -75,9 +75,12 @@ def ws_members(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
     if msg.get("page") and user and user.is_admin:
         # Where the card is, so a tapped notification (crash alert, Find My, OwnTracks stopped) opens it.
         hass.async_create_task(fl.async_set_card_page(msg["page"]))
+    from . import CARD_VERSION  # noqa: PLC0415 - this module is loaded by the package itself
+
     perms = access.perms_for(fl, user)
     see = perms["see"]
     connection.send_result(msg["id"], {
+        "card": CARD_VERSION,  # the card refreshes itself when the page it's on is older
         "members": [fl.member_info(mid) for mid in fl.members if access.can_see(fl, user, mid)],
         "now": int(time.time()),
         "admin": bool(user and user.is_admin),

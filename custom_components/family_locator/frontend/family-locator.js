@@ -1,8 +1,8 @@
-// Clan Radar card v2.28.7  https://github.com/hurrell87/Clan-Radar
+// Clan Radar card v2.28.8  https://github.com/hurrell87/Clan-Radar
 // custom:people-map-card -> live family map (Map / Satellite / 3D), trips, alerts, saved places, phones
 (() => {
   const ML_VER = '4.7.1';
-  const CARD_VER = '2.28.7';
+  const CARD_VER = '2.28.8';
   const WEB_PORTAL = ['/relay/account','/account'].includes(location.pathname);
   const ASSET_ROOT = WEB_PORTAL ? location.pathname + '/assets' : '/family_locator_static';
   // Served by the integration itself (no CDN): works without internet access to unpkg and can't be swapped out.
@@ -23,7 +23,7 @@
   const GUIDE_URL = 'https://github.com/hurrell87/Clan-Radar/blob/main/docs/troubleshooting.md';
   const ISSUES_URL = 'https://github.com/hurrell87/Clan-Radar/issues';
   const RELEASES_URL = 'https://github.com/hurrell87/Clan-Radar/releases';
-  const NEW_VERSION = '0.9.0';
+  const NEW_VERSION = '0.9.1';
   const NEW_IN = [
     'Better house numbers, anywhere in the world, found by your own Home Assistant.',
     'House number wrong? Tap the person, then Wrong address? and type the right one. It stays, for everyone.',
@@ -78,11 +78,12 @@
     ['The setup link says it expired', 'Links work once and last 24 hours. Phones → the person → New phone makes a new one.'],
     ['I don\u2019t get alerts', 'Your phone needs the Home Assistant app signed in with your login, and the alert must have your phone ticked under Send to. iPhone also needs Critical Alerts allowed for the crash check.'],
     ['Speeds are in the wrong units', '⋮ → Settings → Units. Automatic follows your Home Assistant; you can pick miles or kilometres just for you.'],
-    ['The card looks old after an update', 'Refresh the page. In the phone app: Settings → Companion app → Reset frontend cache.'],
+    ['The card looks old after an update', 'Refresh the page. In the phone app: Settings → Companion app → Troubleshooting (Debugging on iPhone) → Reset frontend cache, then close the app and open it again.'],
     ['iPhone shows "URI or file configuration not allowed"', 'In OwnTracks tap ⓘ → Settings → Remote Control, turn on Allow external configuration, then open the setup link again.'],
     ['Still "not allowed" after turning it on', 'Newer OwnTracks for iPhone (26.2.3 and later) turns Allow external configuration off again after an update. Check it is still on, also turn on Remote configuration if you see it, then open the setup link again.'],
   ];
   const FIXED = [
+    ['0.9.1', ['After an update, phones and wall tablets could keep showing the old map. It now refreshes itself.']],
     ['0.9.0', ['After a restart, the map could show a looked-up address instead of the one you saved for a place.']],
     ['0.8.21', ['In other languages, some texts still had the old name and a few were in English.']],
     ['0.8.20', ['iPhones could fall minutes behind on the map while driving, and show "No signal" although they were still reporting.']],
@@ -2398,7 +2399,7 @@
       const revision = this._flRevision || 0;
       // Admins: tell Clan Radar which page the card is on, so tapped notifications open it.
       const page = h.user && h.user.is_admin ? (location.pathname || '').split('?')[0] : '';
-      h.callWS(page.length > 1 ? { type: 'family_locator/members', page } : { type: 'family_locator/members' }).then((r) => { if (revision !== (this._flRevision || 0)) return; setGeo(r.own_geocoder, r.own_roads, r.private_mode, (m) => this._hass.callWS(m)); if (privateMode && !ownRoads) this._drive = {}; if (!WEB_PORTAL) setDown(r.down); else setDown([]); this._personHomes = WEB_PORTAL ? {} : r.person_homes || {}; this._fl = r.members || []; setFlHeld(this._fl); this._flOk = true; this._me = r.me || null; this._hidden = r.hidden || []; this._colors = r.colors || {}; this._things = r.things || []; this._settings = r.settings || this._settings || null; this._ownPhones = r.my_phones || []; this._places = r.places || {}; setGeoFixes(r.address_fixes); this._keepAddresses(); this._flOwners(); })
+      h.callWS(page.length > 1 ? { type: 'family_locator/members', page } : { type: 'family_locator/members' }).then((r) => { if (revision !== (this._flRevision || 0)) return; setGeo(r.own_geocoder, r.own_roads, r.private_mode, (m) => this._hass.callWS(m)); if (privateMode && !ownRoads) this._drive = {}; if (!WEB_PORTAL) setDown(r.down); else setDown([]); this._personHomes = WEB_PORTAL ? {} : r.person_homes || {}; this._fl = r.members || []; setFlHeld(this._fl); this._flOk = true; this._me = r.me || null; this._hidden = r.hidden || []; this._colors = r.colors || {}; this._things = r.things || []; this._settings = r.settings || this._settings || null; this._ownPhones = r.my_phones || []; this._places = r.places || {}; setGeoFixes(r.address_fixes); this._keepAddresses(); this._flOwners(); this._freshCard(r.card); })
         .catch(() => { this._flOk = false; failed = true; privateMode = true; ownRoads = false; setDown([]); this._personHomes = {}; })
         .finally(() => { this._flBusy = false; this._meReady = true; this._flAt = revision === (this._flRevision || 0) ? Date.now() : 0;
           // Home Assistant is still starting: ask again in a few seconds, not in half a minute.
@@ -2860,6 +2861,27 @@
         if (miles(lat, lon, +a.latitude, +a.longitude) * 1609.344 <= r && r < bestR) { best = id; bestR = r; }
       }
       return best;
+    }
+
+    // After an update, Home Assistant's page first comes from this device's own cache, with the old card in it. Clear
+    // that copy and load the page again: once per version, and never while something is being typed.
+    async _freshCard(want) {
+      if (WEB_PORTAL || !want || want === CARD_VER || this._form || this._refreshing) return;
+      try {
+        if (localStorage.getItem('fl.refreshed') === want) return;
+        localStorage.setItem('fl.refreshed', want);
+      } catch (e) { return; }  // can't remember having done it: don't risk doing it over and over
+      this._refreshing = true;
+      try {
+        for (const name of await caches.keys()) {
+          const c = await caches.open(name);
+          for (const q of await c.keys()) {
+            const p = new URL(q.url).pathname;
+            if (p === '/' || p === location.pathname || p.startsWith('/family_locator_static/')) await c.delete(q);
+          }
+        }
+      } catch (e) { /* no cache here (a plain http page) */ }
+      location.reload();
     }
 
     // Saved addresses are kept on this device per login, so they're right from the first moment after a restart,

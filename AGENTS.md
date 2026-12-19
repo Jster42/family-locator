@@ -92,12 +92,14 @@ of the buttons as they appear in the card.
 
 ## Handoff log
 
+- 2026-12-19: 0.9.1 on branch fresh-card: the card compares its `CARD_VER` with `card` in `family_locator/members` and reloads the
+  page once per version (`_freshCard`), because Home Assistant's service worker serves the saved page first. #112 becomes 0.9.2.
 - 2026-12-19: 0.9.0 on branch right-address: corrected addresses (`address_fixes`, `family_locator/address/set`, `spots.py`),
   the lookup uses the middle of a parked phone's readings (`spot` in `member_info`), and the card keeps saved addresses per
   login on the device (`_keepAddresses`) so they're there while Home Assistant starts. Addresses are looked up at home
   (`addresses.py`): zoom 14 tiles from Overture's addresses.pmtiles (range requests) and OpenFreeMap, kept in
   `family_locator/addresses.db`. Overture calls its tile files a beta, so the address can change: it's in the constants at
-  the top. Nominatim is only used for the typed search; its rules forbid tracking apps. #112 becomes 0.9.1.
+  the top. Nominatim is only used for the typed search; its rules forbid tracking apps. (#112 comes after this.)
 - 2026-12-19: 0.8.21 on branch card-extras brings #80, #98 and #99 up to date with main, with the contributors' own commits.
   Added to #80: picked colors are only sent for people a login can see, the button is hidden on the web portal, and translations.
 - 2026-12-19: 0.8.20 on branch fix-123-live-lag: iPhone live points every 2 s instead of every 15 m (#123). OwnTracks iOS

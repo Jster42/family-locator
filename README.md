@@ -368,7 +368,7 @@ See the **[troubleshooting and setup guide](docs/troubleshooting.md)**. The most
 - **Someone jumps between two spots on the map:** they still have a second tracker, usually the Home Assistant app's location sharing. Turn off that app's location sensors, or remove that tracker from their Home Assistant person.
 - **iPhone updates are slow:** don't swipe OwnTracks closed, keep Background App Refresh on, and avoid Low Power Mode.
 - **Android stops reporting:** set OwnTracks battery use to **Unrestricted**.
-- **The card doesn't show or looks old after an update:** refresh the page, or in the phone app use Settings → Companion app → Reset frontend cache.
+- **The card doesn't show or looks old after an update:** refresh the page, or in the phone app use Settings → Companion app → Troubleshooting (Debugging on iPhone) → Reset frontend cache, then close the app and open it again. From 0.9.1 the map does this by itself.
 
 ## Map services used
 
