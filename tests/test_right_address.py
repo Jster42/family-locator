@@ -99,7 +99,7 @@ async def main():
         h = core.HomeAssistant(sys.argv[2])
         await storage.get_internal_store_manager(h).async_initialize()
         await dr.async_load(h); await er.async_load(h)
-        fl = hub.FamilyLocator(h, types.SimpleNamespace(options={}, data={}, entry_id="x", title="t"))
+        fl = hub.ClanRadar(h, types.SimpleNamespace(options={}, data={}, entry_id="x", title="t"))
         await fl.async_load()
         if start == 0:
             fl.data["places"] = {"zone.home": {"address": "4 Oak St"}}
