@@ -6,8 +6,8 @@ import time
 
 import pytest
 
-from custom_components.family_locator.const import MODE_MOVE, MODE_SIGNIFICANT, STATUS_LIVE, STATUS_NO_SIGNAL, STATUS_ONLINE, STOP_MINUTES
-from custom_components.family_locator.hub import MOVE_CFG
+from custom_components.clan_radar.const import MODE_MOVE, MODE_SIGNIFICANT, STATUS_LIVE, STATUS_NO_SIGNAL, STATUS_ONLINE, STOP_MINUTES
+from custom_components.clan_radar.hub import MOVE_CFG
 
 from .test_end_drive import _setup
 

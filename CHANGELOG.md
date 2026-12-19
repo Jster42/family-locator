@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.9.2
+**Clan Radar now uses its own name inside Home Assistant too.** Entities, actions and files still had the old name.
+Everything now starts with `clan_radar`.
+
+**After updating, bring your family over once (it takes a minute):**
+1. Make a Home Assistant backup.
+2. Update Clan Radar in HACS and restart Home Assistant.
+3. Go to **Settings → Devices & services → Add integration**, search for **Clan Radar** and pick it.
+4. On **Bring your family over**, tap **Submit**.
+5. Open the map. **Coming from 0.9.1, phones, tablets and wall displays refresh themselves.** Coming from an older version,
+   or if a screen still shows the old map, do this once on it: in the phone app go to **Settings → Companion app →
+   Troubleshooting** (**Debugging** on iPhone) **→ Reset frontend cache**, then close the app completely and open it
+   again. In a browser, press Ctrl+F5 (Cmd+Shift+R on a Mac).
+
+Everything comes along: people and their phone links, location history, Find My sign-ins, the clanradar.net connection,
+places, settings, permissions, and the alerts made on the map. Nobody has to set up their phone again. **Until you do
+this, the map shows nobody and phones aren't tracked.**
+- **Entity names now start with `clan_radar_`**, for example `device_tracker.clan_radar_sam`, and keep their history. Alerts
+  made on the map are updated for you. Automations, scripts or dashboards you built yourself need the new names, and once
+  your family is over, Home Assistant shows a notice listing the renamed trackers so you know what to change.
+- **Actions now start with `clan_radar.`**, for example `clan_radar.watch`.
+- Your old family file stays in `.storage` as a safety copy.
+- If the old `family_locator` folder is still in `custom_components` afterwards, delete it and restart.
+
 ## 0.9.1
 - **Fixed:** after an update, phones, tablets and wall displays could keep showing the old map, with old addresses. Home
   Assistant shows the copy saved on the device first. Clan Radar now notices and refreshes the page by itself, once per update.

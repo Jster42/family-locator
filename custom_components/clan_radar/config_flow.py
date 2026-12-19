@@ -37,7 +37,9 @@ from .const import (
     DEFAULT_SPEEDING_MPH,
     DOMAIN,
     NAME,
+    OLD_NAME,
 )
+from .migrate import old_entries
 from .geocoder import clean_geocoder_backend, clean_geocoder_url
 from .valhalla import clean_home_url, clean_urls
 
@@ -85,9 +87,9 @@ CONF_PAIRING_CODE = "relay_pairing_code"
 
 async def setup_identity(hass):
     """Private stable identity, independent of the config entry lifecycle."""
-    lock = hass.data.setdefault("family_locator_pairing_lock", asyncio.Lock())
+    lock = hass.data.setdefault("clan_radar_pairing_lock", asyncio.Lock())
     async with lock:
-        store = Store(hass, 1, "family_locator.relay_identity", private=True)
+        store = Store(hass, 1, "clan_radar.relay_identity", private=True)
         identity = await store.async_load()
         if not identity:
             identity = {"uid": secrets.token_hex(16), "secret": secrets.token_hex(32)}
@@ -151,15 +153,25 @@ EXAMPLE_URL = "https://ha.example.com"
 REMOTE_ACCESS_GUIDE = "https://github.com/hurrell87/Clan-Radar/blob/main/docs/remote-access.md"
 
 
-class FamilyLocatorConfigFlow(ConfigFlow, domain=DOMAIN):
+class ClanRadarConfigFlow(ConfigFlow, domain=DOMAIN):
     VERSION = 1
 
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         await self.async_set_unique_id(DOMAIN)
         self._abort_if_unique_id_configured()
+        if old_entries(self.hass):
+            return await self.async_step_bring_over()
         return self.async_show_menu(
             step_id="user", menu_options=["relay_new", "relay_existing", "direct"],
         )
+
+    async def async_step_bring_over(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Set up before the internal rename: keep everything (see migrate.py)."""
+        if user_input is not None:
+            old = old_entries(self.hass)[0]
+            title = old.title if old.title and old.title != OLD_NAME else NAME
+            return self.async_create_entry(title=title, data=dict(old.data), options=dict(old.options))
+        return self.async_show_form(step_id="bring_over")
 
     async def async_step_relay_new(self, user_input=None):
         errors = {}
@@ -221,10 +233,10 @@ class FamilyLocatorConfigFlow(ConfigFlow, domain=DOMAIN):
     @staticmethod
     @callback
     def async_get_options_flow(entry: ConfigEntry) -> OptionsFlow:
-        return FamilyLocatorOptions()
+        return ClanRadarOptions()
 
 
-class FamilyLocatorOptions(OptionsFlow):
+class ClanRadarOptions(OptionsFlow):
     async def async_step_init(self, user_input=None):
         return self.async_show_menu(
             step_id="init", menu_options=["relay_setup", "relay_recover", "direct_access", "settings"],

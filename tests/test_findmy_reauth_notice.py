@@ -9,9 +9,9 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.setup import async_setup_component
 
-from custom_components.family_locator import findmy as fm
-from custom_components.family_locator.const import DOMAIN
-from custom_components.family_locator.findmy_service import NOTICE_CHANNEL
+from custom_components.clan_radar import findmy as fm
+from custom_components.clan_radar.const import DOMAIN
+from custom_components.clan_radar.findmy_service import NOTICE_CHANNEL
 
 
 async def _setup(hass: HomeAssistant):

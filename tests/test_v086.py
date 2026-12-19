@@ -9,7 +9,7 @@ from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.setup import async_setup_component
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
-from custom_components.family_locator.const import DOMAIN, SIGNAL_MEMBER_UPDATED
+from custom_components.clan_radar.const import DOMAIN, SIGNAL_MEMBER_UPDATED
 
 HOME, AWAY = (41.0, -81.0), (41.05, -81.08)
 APP = "device_tracker.phone_app"

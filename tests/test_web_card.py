@@ -4,7 +4,7 @@ import json
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
 import pytest
-from custom_components.family_locator.trailvyu_relay import RelayClient
+from custom_components.clan_radar.trailvyu_relay import RelayClient
 
 @pytest.mark.asyncio
 async def test_web_card_default_denies_and_history_is_separate():

@@ -7,11 +7,11 @@ import re
 from collections import deque
 from pathlib import Path
 
-from custom_components.family_locator import i18n
-from custom_components.family_locator.hub import _kmh_between
-from custom_components.family_locator.page import render_page
+from custom_components.clan_radar import i18n
+from custom_components.clan_radar.hub import _kmh_between
+from custom_components.clan_radar.page import render_page
 
-I18N_DIR = Path(__file__).parent.parent / "custom_components" / "family_locator" / "frontend" / "i18n"
+I18N_DIR = Path(__file__).parent.parent / "custom_components" / "clan_radar" / "frontend" / "i18n"
 
 
 def test_every_language_file_matches_the_english_keys() -> None:

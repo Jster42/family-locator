@@ -177,9 +177,9 @@ its own. If it still fired, the place may be too large and include a neighbour's
 Run this from **Developer tools → Actions**:
 
 ```yaml
-action: family_locator.test_crash_alert
+action: clan_radar.test_crash_alert
 data:
-  member: device_tracker.family_locator_sam
+  member: device_tracker.clan_radar_sam
 ```
 
 Their phone gets "Are you OK?" marked as a test. Answer it, or wait, to see what the family gets.
@@ -274,7 +274,7 @@ The setup page your family opens uses their phone's language.
 
 ### Some text is still in English
 A few new phrases may not be translated yet in your language. Corrections and new languages are welcome: copy
-`custom_components/family_locator/frontend/i18n/de.json`, translate the right-hand side, and open a pull request.
+`custom_components/clan_radar/frontend/i18n/de.json`, translate the right-hand side, and open a pull request.
 
 ---
 
@@ -302,7 +302,7 @@ Open an [issue](https://github.com/hurrell87/Clan-Radar/issues) and include:
 
 - your Home Assistant version and Clan Radar version (**Settings → Devices & services → Clan Radar**),
 - the phone type and OwnTracks version,
-- any lines from **Settings → System → Logs** that mention `family_locator`.
+- any lines from **Settings → System → Logs** that mention `clan_radar`.
 
 For more detail, turn on debug logging for a while: **Settings → Devices & services → Clan Radar → ⋮ →
 Enable debug logging**, reproduce the problem, then turn it off again and the log file downloads.

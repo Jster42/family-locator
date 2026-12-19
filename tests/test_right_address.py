@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import time
 
-from custom_components.family_locator import spots
+from custom_components.clan_radar import spots
 
 from .test_end_drive import _setup
 
@@ -46,12 +46,12 @@ async def test_correcting_an_address(hass, hass_ws_client, hass_admin_user):
     fl = await _setup(hass)
     fl.data["address_fixes"] = []
     ws = await hass_ws_client(hass)
-    await ws.send_json({"id": 1, "type": "family_locator/address/set", "lat": LAT, "lon": LON, "address": "  4  Oak St "})
+    await ws.send_json({"id": 1, "type": "clan_radar/address/set", "lat": LAT, "lon": LON, "address": "  4  Oak St "})
     r = await ws.receive_json()
     assert r["success"] and r["result"]["address_fixes"] == [{"lat": LAT, "lon": LON, "address": "4 Oak St"}]
-    await ws.send_json({"id": 2, "type": "family_locator/members"})
+    await ws.send_json({"id": 2, "type": "clan_radar/members"})
     assert (await ws.receive_json())["result"]["address_fixes"][0]["address"] == "4 Oak St"
-    await ws.send_json({"id": 3, "type": "family_locator/address/set", "lat": 99, "lon": LON, "address": "x"})
+    await ws.send_json({"id": 3, "type": "clan_radar/address/set", "lat": 99, "lon": LON, "address": "x"})
     assert not (await ws.receive_json())["success"]
 
 
@@ -60,13 +60,13 @@ async def test_only_admins_correct_and_limited_logins_only_see_nearby(hass, hass
     other = (await fl.async_add_member("Riley"))["id"]
     fl.last["sam"], fl.last[other] = pt(tst=int(time.time())), {**pt(tst=int(time.time())), "lat": 41.0}
     fl.data["address_fixes"] = [{"lat": LAT, "lon": LON, "address": "Sam is here"}, {"lat": 41.0, "lon": LON, "address": "Riley is here"}]
-    hass.states.async_set("person.sam", "home", {"device_trackers": ["device_tracker.family_locator_sam"]})
+    hass.states.async_set("person.sam", "home", {"device_trackers": ["device_tracker.clan_radar_sam"]})
     fl.data["access"][hass_read_only_user.id] = {"see": ["person.sam"], "history": "own", "live": False}
     ws = await hass_ws_client(hass, hass_read_only_access_token)
-    await ws.send_json({"id": 1, "type": "family_locator/members"})
+    await ws.send_json({"id": 1, "type": "clan_radar/members"})
     r = (await ws.receive_json())["result"]
     assert [f["address"] for f in r["address_fixes"]] == ["Sam is here"]
-    await ws.send_json({"id": 2, "type": "family_locator/address/set", "lat": LAT, "lon": LON, "address": "x"})
+    await ws.send_json({"id": 2, "type": "clan_radar/address/set", "lat": LAT, "lon": LON, "address": "x"})
     assert (await ws.receive_json())["error"]["code"] == "unauthorized"
 
 
@@ -92,14 +92,14 @@ import asyncio, sys, types
 sys.path.insert(0, sys.argv[1])
 from homeassistant import core
 from homeassistant.helpers import device_registry as dr, entity_registry as er, storage
-from custom_components.family_locator import hub
+from custom_components.clan_radar import hub
 
 async def main():
     for start in range(3):
         h = core.HomeAssistant(sys.argv[2])
         await storage.get_internal_store_manager(h).async_initialize()
         await dr.async_load(h); await er.async_load(h)
-        fl = hub.FamilyLocator(h, types.SimpleNamespace(options={}, data={}, entry_id="x", title="t"))
+        fl = hub.ClanRadar(h, types.SimpleNamespace(options={}, data={}, entry_id="x", title="t"))
         await fl.async_load()
         if start == 0:
             fl.data["places"] = {"zone.home": {"address": "4 Oak St"}}

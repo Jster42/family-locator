@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-CARD = Path(__file__).parents[1] / "custom_components/family_locator/frontend/family-locator.js"
+CARD = Path(__file__).parents[1] / "custom_components/clan_radar/frontend/clan-radar.js"
 
 
 @pytest.mark.skipif(not shutil.which("node"), reason="needs node")

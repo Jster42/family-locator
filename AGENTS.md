@@ -23,18 +23,18 @@ ChatGPT/Codex, Grok or another), so work can pass from one to the next. The owne
 
 ## What this is
 
-Family Locator is a Home Assistant custom integration: private family location sharing (a Life360
+Clan Radar is a Home Assistant custom integration: private family location sharing (a Life360
 replacement) using the OwnTracks app on each phone, with Apple Find My for iPhones as an option. It has a live
 map card, trips, trip playback, driving reports, alerts, crash detection and per-login permissions. Locations stay
 on the family's own Home Assistant.
 
 ## Layout
 
-- `custom_components/family_locator/`
+- `custom_components/clan_radar/`
   - `__init__.py`: setup; `CARD_VERSION` (bump when the card changes so browsers reload it).
   - `manifest.json`: integration version.
   - `hub.py`: core logic (members, setup links, OwnTracks webhooks, live status).
-  - `websocket_api.py`: commands the card calls (`family_locator/...`).
+  - `websocket_api.py`: commands the card calls (`clan_radar/...`).
   - `access.py`: who can see what (see / history / live per login).
   - `db.py`: point storage.
   - `movement.py`: Driving / Walking / Stopped, with stop-and-go traffic staying Driving. Has a JavaScript twin
@@ -47,7 +47,7 @@ on the family's own Home Assistant.
   - `geocoder.py`: address lookups through the family's own server, when one is set.
   - `crypto.py`: OwnTracks end-to-end encryption.
   - `i18n.py`: server-side translations.
-  - `frontend/family-locator.js`: the whole map card, in one file. MapLibre is bundled next to it. At the top are
+  - `frontend/clan-radar.js`: the whole map card, in one file. MapLibre is bundled next to it. At the top are
     `NEW_VERSION`, `NEW_IN` (the "What's new" list) and `FIXED` (fixes per version).
   - `frontend/i18n/<lang>.json`: translations. The English text is the key, so changing an English string drops
     its translations (it falls back to English).
@@ -62,7 +62,7 @@ on the family's own Home Assistant.
 python -m venv venv && . venv/bin/activate
 pip install -r requirements_test.txt
 pytest -q                     # everything must pass
-node --check custom_components/family_locator/frontend/family-locator.js
+node --check custom_components/clan_radar/frontend/clan-radar.js
 ```
 
 For card changes, also open the card in a browser with demo data, click through what you changed, and check that
@@ -72,8 +72,8 @@ the console has no errors.
 
 For version X.Y.Z, in the same pull request:
 1. `manifest.json` "version", and `CARD_VERSION` in `__init__.py` if the card changed (also the comment on line 1
-   of `family-locator.js`).
-2. In `family-locator.js`: `NEW_VERSION`, add new features to the top of `NEW_IN`, and add an `[X.Y.Z, [...fixes]]`
+   of `clan-radar.js`).
+2. In `clan-radar.js`: `NEW_VERSION`, add new features to the top of `NEW_IN`, and add an `[X.Y.Z, [...fixes]]`
    entry at the top of `FIXED`.
 3. A `## X.Y.Z` section at the top of `CHANGELOG.md`, in plain language for families (not developers).
 4. README and `docs/` sections for anything users see.
@@ -92,6 +92,19 @@ of the buttons as they appear in the card.
 
 ## Handoff log
 
+- 2026-12-19: 0.9.2 on branch rename-clan-radar (#112), rebuilt on 0.9.1: the internal id is `clan_radar`
+  everywhere. `migrate.py` moves an old home when an admin adds Clan Radar and taps Submit. New since the first version:
+  the family file goes through Home Assistant's `Store` (moving it by hand made the family load empty, see
+  `_copy_saved`), the clanradar.net pairing file moves too, and alerts that watch a tracker get its new name. Webhook ids still start
+  with `fljoin_`: links already sent and the hosted service use them. The hosted web portal's copy of the card and the HACS
+  default submission still use the old id. `tell_old_cards` answers
+  `family_locator/members` with just the version, so open 0.9.1 maps refresh themselves. Not tried on a real Home Assistant yet: publish as a pre-release first.
+- 2026-12-19: 0.9.0 on branch right-address: corrected addresses (`address_fixes`, `clan_radar/address/set`, `spots.py`),
+  the lookup uses the middle of a parked phone's readings (`spot` in `member_info`), and the card keeps saved addresses per
+  login on the device (`_keepAddresses`) so they're there while Home Assistant starts. Addresses are looked up at home
+  (`addresses.py`): zoom 14 tiles from Overture's addresses.pmtiles (range requests) and OpenFreeMap, kept in
+  `clan_radar/addresses.db`. Overture calls its tile files a beta, so the address can change: it's in the constants at
+  the top. Nominatim is only used for the typed search; its rules forbid tracking apps. #112 becomes 0.9.1.
 - 2026-12-19: 0.9.1 on branch fresh-card: the card compares its `CARD_VER` with `card` in `family_locator/members` and reloads the
   page once per version (`_freshCard`), because Home Assistant's service worker serves the saved page first. #112 becomes 0.9.2.
 - 2026-12-19: 0.9.0 on branch right-address: corrected addresses (`address_fixes`, `family_locator/address/set`, `spots.py`),

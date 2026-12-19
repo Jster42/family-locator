@@ -28,12 +28,12 @@ from .const import (
     STATUS_PHONE_DEAD,
     STATUS_WAITING,
 )
-from .hub import FamilyLocator, member_device_info
+from .hub import ClanRadar, member_device_info
 from .i18n import tr
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, async_add_entities: AddEntitiesCallback) -> None:
-    fl: FamilyLocator = entry.runtime_data
+    fl: ClanRadar = entry.runtime_data
     async_add_entities([e for mid in fl.members for e in _entities(fl, mid)])
 
     @callback
@@ -51,7 +51,7 @@ class MemberBattery(SensorEntity):
     _attr_state_class = SensorStateClass.MEASUREMENT
     _attr_native_unit_of_measurement = PERCENTAGE
 
-    def __init__(self, fl: FamilyLocator, mid: str) -> None:
+    def __init__(self, fl: ClanRadar, mid: str) -> None:
         self._fl = fl
         self._mid = mid
         self._attr_unique_id = f"{DOMAIN}_{mid}_battery"
@@ -107,7 +107,7 @@ class MemberStatus(SensorEntity, RestoreEntity):
     _attr_has_entity_name = True
     _attr_name = "Status"
 
-    def __init__(self, fl: FamilyLocator, mid: str) -> None:
+    def __init__(self, fl: ClanRadar, mid: str) -> None:
         self._fl = fl
         self._mid = mid
         self._attr_unique_id = f"{DOMAIN}_{mid}_status"
@@ -212,7 +212,7 @@ class MemberStatus(SensorEntity, RestoreEntity):
         self.async_write_ha_state()
 
 
-def _entities(fl: FamilyLocator, mid: str) -> list[SensorEntity]:
+def _entities(fl: ClanRadar, mid: str) -> list[SensorEntity]:
     return [
         MemberBattery(fl, mid),
         MemberStatus(fl, mid),
@@ -227,7 +227,7 @@ class _MemberSensor(SensorEntity):
     _attr_should_poll = False
     _attr_has_entity_name = True
 
-    def __init__(self, fl: FamilyLocator, mid: str, key: str) -> None:
+    def __init__(self, fl: ClanRadar, mid: str, key: str) -> None:
         self._fl = fl
         self._mid = mid
         self._attr_unique_id = f"{DOMAIN}_{mid}_{key}"
@@ -260,7 +260,7 @@ class MemberSpeed(_MemberSensor):
     _attr_native_unit_of_measurement = UnitOfSpeed.MILES_PER_HOUR
     _attr_suggested_display_precision = 0
 
-    def __init__(self, fl: FamilyLocator, mid: str) -> None:
+    def __init__(self, fl: ClanRadar, mid: str) -> None:
         super().__init__(fl, mid, "speed")
 
     @property
@@ -273,7 +273,7 @@ class WeekStat(_MemberSensor):
 
     _attr_state_class = SensorStateClass.TOTAL
 
-    def __init__(self, fl: FamilyLocator, mid: str, key: str, name: str, icon: str) -> None:
+    def __init__(self, fl: ClanRadar, mid: str, key: str, name: str, icon: str) -> None:
         super().__init__(fl, mid, f"{key}_this_week")
         self._key = key
         self._attr_name = name
@@ -309,7 +309,7 @@ class WeekDistance(WeekStat):
     _attr_device_class = SensorDeviceClass.DISTANCE
     _attr_suggested_display_precision = 1
 
-    def __init__(self, fl: FamilyLocator, mid: str) -> None:
+    def __init__(self, fl: ClanRadar, mid: str) -> None:
         super().__init__(fl, mid, "miles", "Distance driven this week", "mdi:map-marker-distance")
         reg = er.async_get(fl.hass)
         entity_id = reg.async_get_entity_id("sensor", DOMAIN, self._attr_unique_id)

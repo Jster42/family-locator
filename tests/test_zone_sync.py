@@ -10,9 +10,9 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.setup import async_setup_component
 
-from custom_components.family_locator.const import DOMAIN
-from custom_components.family_locator.crypto import decrypt_payload, encrypt_payload, new_key
-from custom_components.family_locator.zone_sync import (
+from custom_components.clan_radar.const import DOMAIN
+from custom_components.clan_radar.crypto import decrypt_payload, encrypt_payload, new_key
+from custom_components.clan_radar.zone_sync import (
     CHECK_INTERVAL, RESPONSE_TIMEOUT, ZoneSync, android_zone_plan, zone_plan,
 )
 

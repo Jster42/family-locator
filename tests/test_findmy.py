@@ -11,9 +11,9 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.setup import async_setup_component
 
-from custom_components.family_locator import findmy as fm
-from custom_components.family_locator import findmy_service as fms
-from custom_components.family_locator.const import DOMAIN, SOURCE_FINDMY, SOURCE_OWNTRACKS
+from custom_components.clan_radar import findmy as fm
+from custom_components.clan_radar import findmy_service as fms
+from custom_components.clan_radar.const import DOMAIN, SOURCE_FINDMY, SOURCE_OWNTRACKS
 
 CLIENT_ID = "https://example.com/app"
 APPLE_PW = "correct horse battery staple"
@@ -143,7 +143,7 @@ async def test_find_my_only(hass, apple, hass_ws_client, hass_admin_user):
     fl = await _setup(hass)
     refresh = await hass.auth.async_create_refresh_token(hass_admin_user, CLIENT_ID)
     ws = await hass_ws_client(hass, hass.auth.async_create_access_token(refresh))
-    await ws.send_json_auto_id({"type": "family_locator/add", "name": "Alexa", "source": SOURCE_FINDMY})
+    await ws.send_json_auto_id({"type": "clan_radar/add", "name": "Alexa", "source": SOURCE_FINDMY})
     r = await ws.receive_json()
     assert r["success"], r
     assert r["result"]["invite"]["url"]  # a Find My link, not an OwnTracks one
@@ -265,7 +265,7 @@ async def test_stop_find_my(hass, apple, hass_ws_client, hass_admin_user):
     await post(step="pick", device="dev-iphone")
     refresh = await hass.auth.async_create_refresh_token(hass_admin_user, CLIENT_ID)
     ws = await hass_ws_client(hass, hass.auth.async_create_access_token(refresh))
-    await ws.send_json_auto_id({"type": "family_locator/findmy_stop", "member": "alexa"})
+    await ws.send_json_auto_id({"type": "clan_radar/findmy_stop", "member": "alexa"})
     r = await ws.receive_json()
     assert r["success"]
     assert "findmy" not in fl.members["alexa"]

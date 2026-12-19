@@ -9,11 +9,11 @@ from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from .const import DOMAIN, SIGNAL_MEMBER_ADDED, SIGNAL_MEMBER_UPDATED
-from .hub import FamilyLocator, member_device_info
+from .hub import ClanRadar, member_device_info
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, async_add_entities: AddEntitiesCallback) -> None:
-    fl: FamilyLocator = entry.runtime_data
+    fl: ClanRadar = entry.runtime_data
     async_add_entities(MemberDriving(fl, mid) for mid in fl.members)
 
     @callback
@@ -32,7 +32,7 @@ class MemberDriving(BinarySensorEntity):
     _attr_device_class = BinarySensorDeviceClass.MOVING
     _attr_icon = "mdi:car"
 
-    def __init__(self, fl: FamilyLocator, mid: str) -> None:
+    def __init__(self, fl: ClanRadar, mid: str) -> None:
         self._fl = fl
         self._mid = mid
         self._attr_unique_id = f"{DOMAIN}_{mid}_driving"

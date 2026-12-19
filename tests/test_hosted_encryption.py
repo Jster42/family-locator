@@ -4,8 +4,8 @@ import json
 import time
 from unittest.mock import AsyncMock
 
-from custom_components.family_locator.crypto import decrypt_payload, encrypt_payload, new_key
-from custom_components.family_locator.trailvyu_relay import RelayClient, RelayPhoneRequest, encrypted_phone_body
+from custom_components.clan_radar.crypto import decrypt_payload, encrypt_payload, new_key
+from custom_components.clan_radar.trailvyu_relay import RelayClient, RelayPhoneRequest, encrypted_phone_body
 from .test_encrypted_reply import _setup, _Req
 
 

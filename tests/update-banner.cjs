@@ -1,7 +1,7 @@
 // Run with node tests/update-banner.cjs
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const src = fs.readFileSync('custom_components/family_locator/frontend/family-locator.js', 'utf8');
+const src = fs.readFileSync('custom_components/clan_radar/frontend/clan-radar.js', 'utf8');
 const start = src.indexOf('    _updateBanner() {');
 let later = null;
 const card = require('node:vm').runInNewContext('({' + src.slice(start,src.indexOf('\n    }',start)+6) + '})',

@@ -18,7 +18,7 @@ async def _jake(hass, os_name="ios"):
     await hass.async_add_executor_job(fl.db.delete_member, "jake")
     er.async_get(hass).async_get_or_create("device_tracker", "mobile_app", "jake_iphone", suggested_object_id="the_goat")
     hass.states.async_set(APP, "not_home", {"source_type": "gps", "latitude": 41.40, "longitude": -82.20, "gps_accuracy": 8})
-    hass.states.async_set("person.jake", "not_home", {"device_trackers": ["device_tracker.family_locator_jake", APP], "friendly_name": "Jake"})
+    hass.states.async_set("person.jake", "not_home", {"device_trackers": ["device_tracker.clan_radar_jake", APP], "friendly_name": "Jake"})
     await fl.async_add_member("Jake", person="person.jake")
     sent = []
     hass.services.async_register("notify", "mobile_app_the_goat", lambda call: sent.append(dict(call.data)))
@@ -37,14 +37,14 @@ def _app(hass, lat, lon):
 async def test_turn_on_from_the_card(hass, hass_ws_client, hass_admin_user):
     fl, _sent = await _jake(hass)
     ws = await _ws(hass, hass_ws_client, hass_admin_user)
-    r = await _call(ws, type="family_locator/set_app_backup", member="jake", tracker=APP)
+    r = await _call(ws, type="clan_radar/set_app_backup", member="jake", tracker=APP)
     assert r["success"], r
     assert r["result"]["app_backup"] == APP
-    r = await _call(ws, type="family_locator/sources", member="jake")
+    r = await _call(ws, type="clan_radar/sources", member="jake")
     assert r["result"]["app_backup"] == APP
-    r = await _call(ws, type="family_locator/set_app_backup", member="jake", tracker="device_tracker.someone_else")
+    r = await _call(ws, type="clan_radar/set_app_backup", member="jake", tracker="device_tracker.someone_else")
     assert not r["success"]
-    r = await _call(ws, type="family_locator/set_app_backup", member="jake", tracker=None)
+    r = await _call(ws, type="clan_radar/set_app_backup", member="jake", tracker=None)
     assert r["success"] and r["result"]["app_backup"] is None
 
 

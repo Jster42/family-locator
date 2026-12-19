@@ -8,7 +8,7 @@ import math
 
 import pytest
 
-from custom_components.family_locator import addresses as ad
+from custom_components.clan_radar import addresses as ad
 
 from .test_end_drive import _setup
 
@@ -217,19 +217,19 @@ async def test_the_map_asks_home_assistant(hass, hass_ws_client):
     fl = await _setup(hass)
     web = Web(ROW)
     fl.addresses._fetch = web
-    fl.addresses._path = hass.config.path("family_locator", "addresses-test.db")
+    fl.addresses._path = hass.config.path("clan_radar", "addresses-test.db")
     ws = await hass_ws_client(hass)
     hass.config_entries.async_update_entry(fl.entry, options={"private_mode": True})
     await hass.async_block_till_done()
-    fl = hass.data["family_locator"]
-    fl.addresses._fetch, fl.addresses._path = web, hass.config.path("family_locator", "addresses-test.db")
-    await ws.send_json_auto_id({"type": "family_locator/geocode", "lat": LAT, "lon": LON})
+    fl = hass.data["clan_radar"]
+    fl.addresses._fetch, fl.addresses._path = web, hass.config.path("clan_radar", "addresses-test.db")
+    await ws.send_json_auto_id({"type": "clan_radar/geocode", "lat": LAT, "lon": LON})
     assert (await ws.receive_json())["error"]["code"] == "not_here" and web.asked == []
     hass.config_entries.async_update_entry(fl.entry, options={})
     await hass.async_block_till_done()
-    fl = hass.data["family_locator"]
-    fl.addresses._fetch, fl.addresses._path = web, hass.config.path("family_locator", "addresses-test.db")
-    await ws.send_json_auto_id({"type": "family_locator/geocode", "lat": LAT, "lon": LON})
+    fl = hass.data["clan_radar"]
+    fl.addresses._fetch, fl.addresses._path = web, hass.config.path("clan_radar", "addresses-test.db")
+    await ws.send_json_auto_id({"type": "clan_radar/geocode", "lat": LAT, "lon": LON})
     assert (await ws.receive_json())["result"]["address"]["short"] == "10 Oak Street"
     fl.addresses.close()
     import os

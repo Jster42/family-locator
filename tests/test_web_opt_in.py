@@ -3,8 +3,8 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from custom_components.family_locator import config_flow
-from custom_components.family_locator.trailvyu_relay import web_members
+from custom_components.clan_radar import config_flow
+from custom_components.clan_radar.trailvyu_relay import web_members
 
 
 def test_household_schema_defaults_to_private_and_preserves_explicit_choice():
@@ -25,7 +25,7 @@ def test_household_schema_defaults_to_private_and_preserves_explicit_choice():
 @pytest.mark.parametrize("choice", [None, False, True])
 async def test_new_or_paired_household_requires_explicit_opt_in(monkeypatch, step, helper, choice):
     monkeypatch.setattr(config_flow, helper, AsyncMock(return_value={}))
-    flow = config_flow.FamilyLocatorConfigFlow()
+    flow = config_flow.ClanRadarConfigFlow()
     flow.hass = None
     monkeypatch.setattr(flow, "async_create_entry", lambda **kw: kw)
     data = {} if choice is None else {"web_view_all_members": choice}
@@ -35,19 +35,19 @@ async def test_new_or_paired_household_requires_explicit_opt_in(monkeypatch, ste
 
 
 async def test_pairing_form_defaults_to_private():
-    flow = config_flow.FamilyLocatorConfigFlow()
+    flow = config_flow.ClanRadarConfigFlow()
     result = await flow.async_step_relay_existing()
     assert result["data_schema"]({})["web_view_all_members"] is False
 
 
 def test_existing_sidebar_is_detected_on_old_home_assistant(monkeypatch):
     from types import SimpleNamespace
-    from custom_components import family_locator
+    from custom_components import clan_radar
     from homeassistant.components import frontend
 
     monkeypatch.delattr(frontend, "async_panel_exists", raising=False)
     monkeypatch.setattr(frontend, "DATA_PANELS", "frontend_panels", raising=False)
     hass = SimpleNamespace(data={"frontend_panels": {"clanradar": object()}})
-    assert family_locator._panel_exists(hass) is True
+    assert clan_radar._panel_exists(hass) is True
     hass.data["frontend_panels"].clear()
-    assert family_locator._panel_exists(hass) is False
+    assert clan_radar._panel_exists(hass) is False

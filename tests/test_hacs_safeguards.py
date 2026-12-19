@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-CARD = (Path(__file__).parent.parent / "custom_components/family_locator/frontend/family-locator.js").read_text(encoding="utf-8")
+CARD = (Path(__file__).parent.parent / "custom_components/clan_radar/frontend/clan-radar.js").read_text(encoding="utf-8")
 needs_node = pytest.mark.skipif(not shutil.which("node"), reason="needs node")
 
 
@@ -27,7 +27,7 @@ def test_drawing_the_map_never_changes_a_person():
 
 def test_logins_are_never_changed():
     assert "config/auth" not in CARD
-    assert "family_locator/access/list" in _method("async _loadAdmins() {")
+    assert "clan_radar/access/list" in _method("async _loadAdmins() {")
     assert "this._kidAdminText(pid)" in CARD
 
 

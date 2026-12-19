@@ -1,6 +1,6 @@
 // node tests/animated-pins.cjs
 const assert = require('node:assert/strict');
-const src = require('node:fs').readFileSync('custom_components/family_locator/frontend/family-locator.js', 'utf8');
+const src = require('node:fs').readFileSync('custom_components/clan_radar/frontend/clan-radar.js', 'utf8');
 let now = 0, reduced = false, callback;
 const Card = require('node:vm').runInNewContext(
   '(class {' + src.slice(src.indexOf('    _movePin('), src.indexOf('    // People at the same spot:')) + '})',

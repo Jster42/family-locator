@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from custom_components.family_locator import findmy as fm
+from custom_components.clan_radar import findmy as fm
 from tests.test_findmy import APPLE_PW, _setup, _sign_up, apple  # noqa: F401
 from tests.test_findmy_renew import Exc, fake_service
 

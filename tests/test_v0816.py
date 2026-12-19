@@ -14,8 +14,8 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from homeassistant.setup import async_setup_component
 
-from custom_components.family_locator import hub
-from custom_components.family_locator.const import (
+from custom_components.clan_radar import hub
+from custom_components.clan_radar.const import (
     CONF_GEOCODER_BACKEND,
     CONF_GEOCODER_URL,
     CONF_PRIVATE_MODE,
@@ -24,7 +24,7 @@ from custom_components.family_locator.const import (
     GEOCODER_BACKEND_PHOTON,
 )
 
-CARD = (Path(__file__).parent.parent / "custom_components/family_locator/frontend/family-locator.js").read_text(encoding="utf-8")
+CARD = (Path(__file__).parent.parent / "custom_components/clan_radar/frontend/clan-radar.js").read_text(encoding="utf-8")
 needs_node = pytest.mark.skipif(not shutil.which("node"), reason="needs node")
 OFF = "http://127.0.0.1:9"  # nothing listens there
 
@@ -190,11 +190,11 @@ async def test_admins_get_one_push_per_outage(hass, hass_admin_user, hass_read_o
     await until(lambda: sent)
     await asyncio.sleep(0.1)  # still down: no second push
     await hass.async_block_till_done()
-    assert len(sent) == 1 and sent[0]["title"] == "Your road server isn't answering" and sent[0]["data"]["tag"] == "fl_down_roads"
+    assert len(sent) == 1 and sent[0]["title"] == "Your road server isn't answering" and sent[0]["data"]["tag"] == "cr_down_roads"
     assert hass_admin_user.id in asked and hass_read_only_user.id not in asked
     state["up"] = True
     await until(lambda: len(sent) == 2)
-    assert sent[1]["title"] == "Your road server is answering again" and sent[1]["data"]["tag"] == "fl_down_roads"
+    assert sent[1]["title"] == "Your road server is answering again" and sent[1]["data"]["tag"] == "cr_down_roads"
     fl.note_up("roads")  # already back: nothing more
     await hass.async_block_till_done()
     assert len(sent) == 2
@@ -277,14 +277,14 @@ async def test_the_card_is_told(hass, hass_ws_client, own):
         await ws.send_json_auto_id(msg)
         return await ws.receive_json()
 
-    r = (await ask(type="family_locator/members"))["result"]
+    r = (await ask(type="clan_radar/members"))["result"]
     assert r["down"] == []
-    assert (await ask(type="family_locator/roads/match", points=[[42, -82], [42.1, -82]]))["error"]["code"] == "roads"
-    assert (await ask(type="family_locator/roads/home", lat=41.5, lon=-82.5))["error"]["code"] == "roads"
-    assert (await ask(type="family_locator/geocode", lat=41.0, lon=-82.0))["error"]["code"] == "geocoder_down"
-    assert (await ask(type="family_locator/members"))["result"]["down"] == []  # not yet: /status gets a chance first
+    assert (await ask(type="clan_radar/roads/match", points=[[42, -82], [42.1, -82]]))["error"]["code"] == "roads"
+    assert (await ask(type="clan_radar/roads/home", lat=41.5, lon=-82.5))["error"]["code"] == "roads"
+    assert (await ask(type="clan_radar/geocode", lat=41.0, lon=-82.0))["error"]["code"] == "geocoder_down"
+    assert (await ask(type="clan_radar/members"))["result"]["down"] == []  # not yet: /status gets a chance first
     for _ in range(300):
-        if (down := (await ask(type="family_locator/members"))["result"]["down"]) == ["geocoder", "roads"]:
+        if (down := (await ask(type="clan_radar/members"))["result"]["down"]) == ["geocoder", "roads"]:
             break
         await asyncio.sleep(0.01)
     assert down == ["geocoder", "roads"]
@@ -301,9 +301,9 @@ async def test_back_up_and_no_address_isnt_down(hass, hass_ws_client, own):
         await ws.send_json_auto_id(msg)
         return await ws.receive_json()
 
-    assert (await ask(type="family_locator/roads/home", lat=41.5, lon=-82.5))["result"] == pytest.approx({"miles": 10, "minutes": 15})
-    assert (await ask(type="family_locator/geocode", lat=41.0, lon=-82.0))["error"]["code"] == "geocoder"
-    assert (await ask(type="family_locator/members"))["result"]["down"] == []
+    assert (await ask(type="clan_radar/roads/home", lat=41.5, lon=-82.5))["result"] == pytest.approx({"miles": 10, "minutes": 15})
+    assert (await ask(type="clan_radar/geocode", lat=41.0, lon=-82.0))["error"]["code"] == "geocoder"
+    assert (await ask(type="clan_radar/members"))["result"]["down"] == []
     assert fl._failing == {}
 
 
@@ -352,7 +352,7 @@ setDown(SAID);
   console.log(JSON.stringify({ asked, ws, down: isDown('geocoder') }));
 })();
 """.replace("ERR", json.dumps(err)).replace("SAID", json.dumps(said)))
-    assert out["asked"] == [] and out["ws"] == ["family_locator/geocode"]
+    assert out["asked"] == [] and out["ws"] == ["clan_radar/geocode"]
     assert out["down"] is (bool(said) and err == "geocoder_down")
 
 

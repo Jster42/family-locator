@@ -6,8 +6,8 @@ import time
 
 import pytest
 
-from custom_components.family_locator import findmy as fm
-from custom_components.family_locator import findmy_service as fms
+from custom_components.clan_radar import findmy as fm
+from custom_components.clan_radar import findmy_service as fms
 from tests.test_findmy import APPLE_PW, _setup, _sign_up, apple  # noqa: F401
 
 
@@ -106,7 +106,7 @@ async def test_stale_session_is_renewed_not_reauth(hass, apple):  # noqa: F811
 
     hass_fm = fl.findmy
     hass_fm._api["alexa"] = object()
-    import custom_components.family_locator.findmy as fmod
+    import custom_components.clan_radar.findmy as fmod
     fmod_locate, fmod_resume = fmod.locate, fmod.resume
     fmod.locate, fmod.resume = locate, resume
     try:

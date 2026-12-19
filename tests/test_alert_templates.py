@@ -18,16 +18,16 @@ from jinja2.sandbox import SandboxedEnvironment
 JS = (
     Path(__file__).parent.parent
     / "custom_components"
-    / "family_locator"
+    / "clan_radar"
     / "frontend"
-    / "family-locator.js"
+    / "clan-radar.js"
 ).read_text(encoding="utf-8")
 
 
 def _trig_who_template() -> str:
     """Rebuild the trigWho template from the JS source, with a fixed fallback."""
     match = re.search(r'const trigWho = "(\{\{.*?) or " \+ JSON\.stringify\(fallbackWho\) \+ " \}\}";', JS)
-    assert match, "trigWho template not found in family-locator.js"
+    assert match, "trigWho template not found in clan-radar.js"
     return match.group(1) + ' or "Sam or Jo" }}'
 
 

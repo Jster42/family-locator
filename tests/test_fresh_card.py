@@ -9,17 +9,17 @@ from pathlib import Path
 
 import pytest
 
-from custom_components.family_locator import CARD_VERSION
+from custom_components.clan_radar import CARD_VERSION
 
 from .test_end_drive import _setup
 
-CARD = (Path(__file__).parent.parent / "custom_components/family_locator/frontend/family-locator.js").read_text(encoding="utf-8")
+CARD = (Path(__file__).parent.parent / "custom_components/clan_radar/frontend/clan-radar.js").read_text(encoding="utf-8")
 
 
 async def test_the_card_is_told_which_version_is_installed(hass, hass_ws_client):
     await _setup(hass)
     ws = await hass_ws_client(hass)
-    await ws.send_json_auto_id({"type": "family_locator/members"})
+    await ws.send_json_auto_id({"type": "clan_radar/members"})
     assert (await ws.receive_json())["result"]["card"] == CARD_VERSION
     assert f"const CARD_VER = '{CARD_VERSION}';" in CARD
 
@@ -31,7 +31,7 @@ def test_it_refreshes_once_and_never_while_typing():
 const WEB_PORTAL = false, CARD_VER = '1'; let reloads = 0, broken = false; const kept = {}, dropped = [];
 globalThis.localStorage = { getItem: (k) => kept[k] ?? null, setItem(k, v) { if (broken) throw new Error('full'); kept[k] = v; } };
 globalThis.location = { pathname: '/mobile-dashboard/home', reload() { reloads++; } };
-const urls = ['/', '/?x=1', '/mobile-dashboard/home', '/family_locator_static/family-locator.js?v=0', '/static/icons/a.png', '/family_locator_static_other/a.js'];
+const urls = ['/', '/?x=1', '/mobile-dashboard/home', '/clan_radar_static/clan-radar.js?v=0', '/static/icons/a.png', '/clan_radar_static_other/a.js'];
 globalThis.caches = { keys: async () => ['a'], open: async () => ({ keys: async () => urls.map((u) => ({ url: 'https://ha' + u })), delete: async (q) => dropped.push(q.url.slice(10)) }) };
 class C { FN }
 (async () => {
@@ -43,4 +43,4 @@ class C { FN }
     r = json.loads(subprocess.run(["node", "-e", js], capture_output=True, text=True, check=True, timeout=30).stdout)
     #                  same  old server  typing  updated  again  next update  can't remember
     assert r["out"] == [0, 0, 0, 1, 1, 2, 2]
-    assert r["dropped"] == ["/", "/?x=1", "/mobile-dashboard/home", "/family_locator_static/family-locator.js?v=0"]
+    assert r["dropped"] == ["/", "/?x=1", "/mobile-dashboard/home", "/clan_radar_static/clan-radar.js?v=0"]

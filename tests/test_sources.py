@@ -12,7 +12,7 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.setup import async_setup_component
 
-from custom_components.family_locator.const import DOMAIN, SOURCE_OWNTRACKS
+from custom_components.clan_radar.const import DOMAIN, SOURCE_OWNTRACKS
 
 CLIENT_ID = "https://example.com/app"
 GOOGLE = "device_tracker.google_maps_1234567890"
@@ -53,18 +53,18 @@ async def test_switch_to_google_maps_and_back(hass, hass_ws_client, hass_admin_u
     fl = await _setup(hass)
     _google(hass, GOOGLE, 41.40, -82.20, seen=time.strftime("%Y-%m-%dT%H:%M:%S+00:00", time.gmtime(time.time() - 600)))
     hass.states.async_set("person.nana", "not_home", {
-        "device_trackers": ["device_tracker.family_locator_nana", GOOGLE], "friendly_name": "Nana",
+        "device_trackers": ["device_tracker.clan_radar_nana", GOOGLE], "friendly_name": "Nana",
     })
     await fl.async_add_member("Nana", person="person.nana")
     ws = await _ws(hass, hass_ws_client, hass_admin_user)
 
-    r = await _call(ws, type="family_locator/sources", member="nana")
+    r = await _call(ws, type="clan_radar/sources", member="nana")
     assert r["success"]
     kinds = {c["id"]: c["kind"] for c in r["result"]["sources"]}
     assert kinds == {SOURCE_OWNTRACKS: "owntracks", "findmy": "findmy", GOOGLE: "google"}
     assert r["result"]["current"] == SOURCE_OWNTRACKS
 
-    r = await _call(ws, type="family_locator/set_source", member="nana", source=GOOGLE)
+    r = await _call(ws, type="clan_radar/set_source", member="nana", source=GOOGLE)
     assert r["success"], r
     info = r["result"]
     assert info["source"] == GOOGLE and info["source_kind"] == "google"
@@ -78,11 +78,11 @@ async def test_switch_to_google_maps_and_back(hass, hass_ws_client, hass_admin_u
     assert fl.last["nana"]["lat"] == 41.42
     assert abs(fl.last["nana"]["tst"] - (time.time() - 120)) < 5
     assert fl.last["nana"]["batt"] == 64
-    st = hass.states.get("device_tracker.family_locator_nana")
+    st = hass.states.get("device_tracker.clan_radar_nana")
     assert st.attributes["latitude"] == 41.42
 
     # Switching back to OwnTracks stops listening to Google Maps; her history stays.
-    r = await _call(ws, type="family_locator/set_source", member="nana", source=SOURCE_OWNTRACKS)
+    r = await _call(ws, type="clan_radar/set_source", member="nana", source=SOURCE_OWNTRACKS)
     assert r["success"]
     _google(hass, GOOGLE, 41.50, -82.30)
     await hass.async_block_till_done()
@@ -101,11 +101,11 @@ async def test_only_their_own_unused_trackers(hass, hass_ws_client, hass_admin_u
     await fl.async_add_member("Pop", person="person.pop")
     ws = await _ws(hass, hass_ws_client, hass_admin_user)
     # Not one of her trackers.
-    r = await _call(ws, type="family_locator/set_source", member="nana", source=GOOGLE2)
+    r = await _call(ws, type="clan_radar/set_source", member="nana", source=GOOGLE2)
     assert not r["success"] and r["error"]["code"] == "bad_source"
-    assert (await _call(ws, type="family_locator/set_source", member="nana", source=GOOGLE))["success"]
+    assert (await _call(ws, type="clan_radar/set_source", member="nana", source=GOOGLE))["success"]
     # Already locating Nana, so it can't locate Pop too.
-    r = await _call(ws, type="family_locator/set_source", member="pop", source=GOOGLE)
+    r = await _call(ws, type="clan_radar/set_source", member="pop", source=GOOGLE)
     assert not r["success"] and r["error"]["code"] == "source_in_use"
 
 
@@ -115,7 +115,7 @@ async def test_only_admins_change_sources(hass, hass_ws_client):
     await fl.async_add_member("Nana", person="person.nana")
     user = await hass.auth.async_create_user("Kid", group_ids=["system-users"])
     ws = await _ws(hass, hass_ws_client, user)
-    r = await _call(ws, type="family_locator/set_source", member="nana", source=GOOGLE)
+    r = await _call(ws, type="clan_radar/set_source", member="nana", source=GOOGLE)
     assert not r["success"] and r["error"]["code"] == "unauthorized"
 
 
@@ -154,12 +154,12 @@ async def test_add_person_with_google_maps_needs_no_link(hass, hass_ws_client, h
     _google(hass, GOOGLE, 41.40, -82.20)
     hass.states.async_set("person.nana", "not_home", {"device_trackers": [GOOGLE]})
     ws = await _ws(hass, hass_ws_client, hass_admin_user)
-    r = await _call(ws, type="family_locator/add", name="Nana", person="person.nana", source=GOOGLE)
+    r = await _call(ws, type="clan_radar/add", name="Nana", person="person.nana", source=GOOGLE)
     assert r["success"], r
     assert r["result"]["invite"] is None
     assert r["result"]["member"]["source_kind"] == "google"
     assert not fl.data["invites"]
     # A tracker that isn't hers is refused, and nobody half-added is left behind.
-    r = await _call(ws, type="family_locator/add", name="Pop", person="person.nana", source=GOOGLE2)
+    r = await _call(ws, type="clan_radar/add", name="Pop", person="person.nana", source=GOOGLE2)
     assert not r["success"]
     assert set(fl.members) == {"nana"}

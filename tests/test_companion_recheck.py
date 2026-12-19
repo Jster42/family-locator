@@ -4,8 +4,8 @@ from unittest.mock import Mock, AsyncMock
 
 import pytest
 
-from custom_components.family_locator.const import MODE_SIGNIFICANT
-from custom_components.family_locator.hub import FamilyLocator
+from custom_components.clan_radar.const import MODE_SIGNIFICANT
+from custom_components.clan_radar.hub import ClanRadar
 
 
 @pytest.mark.parametrize(("os_name", "expected"), [
@@ -24,16 +24,16 @@ def test_command_uses_companion_registration(os_name, expected):
         domain="mobile_app", data={"os_name": os_name},
     )
     # OwnTracks can have a different platform or be unknown.
-    assert FamilyLocator._companion_recheck_command(fl, {"platform": "android"}) == expected
+    assert ClanRadar._companion_recheck_command(fl, {"platform": "android"}) == expected
 
 
 def test_no_registration_means_no_command():
     fl = Mock()
     fl._companion_tracker.return_value = None
-    assert FamilyLocator._companion_recheck_command(fl, {}) is None
+    assert ClanRadar._companion_recheck_command(fl, {}) is None
     fl._companion_tracker.return_value = ("device_tracker.phone", SimpleNamespace(config_entry_id="mobile"))
     fl.hass.config_entries.async_get_entry.return_value = None
-    assert FamilyLocator._companion_recheck_command(fl, {}) is None
+    assert ClanRadar._companion_recheck_command(fl, {}) is None
 
 
 @pytest.mark.parametrize("command", ["request_location_update", "command_update_sensors", None])
@@ -53,7 +53,7 @@ async def test_recheck_sends_selected_command_and_only_marks_sent_when_supported
     fl.hass.async_create_task.side_effect = pending.append
     member = {"mode": MODE_SIGNIFICANT}
 
-    FamilyLocator._maybe_recheck(fl, "dad", member, now)
+    ClanRadar._maybe_recheck(fl, "dad", member, now)
     if command is None:
         assert not pending
         assert not fl._rechecked
@@ -64,5 +64,5 @@ async def test_recheck_sends_selected_command_and_only_marks_sent_when_supported
         fl.hass.services.async_call.assert_awaited_once_with(
             "notify", "mobile_app_phone", {"message": command}, blocking=False,
         )
-        FamilyLocator._maybe_recheck(fl, "dad", member, now + 30)
+        ClanRadar._maybe_recheck(fl, "dad", member, now + 30)
         assert not pending

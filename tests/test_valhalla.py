@@ -16,10 +16,10 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 from homeassistant.exceptions import HomeAssistantError, Unauthorized
 from homeassistant.setup import async_setup_component
 
-from custom_components.family_locator import hub, valhalla, import_otr
-from custom_components.family_locator.const import CONF_PRIVATE_MODE, CONF_RECORDER_URL, CONF_VALHALLA_URLS, DOMAIN
+from custom_components.clan_radar import hub, valhalla, import_otr
+from custom_components.clan_radar.const import CONF_PRIVATE_MODE, CONF_RECORDER_URL, CONF_VALHALLA_URLS, DOMAIN
 
-CARD = (Path(__file__).parent.parent / "custom_components/family_locator/frontend/family-locator.js").read_text(encoding="utf-8")
+CARD = (Path(__file__).parent.parent / "custom_components/clan_radar/frontend/clan-radar.js").read_text(encoding="utf-8")
 needs_node = pytest.mark.skipif(not shutil.which("node"), reason="needs node")
 
 # A made-up drive with one corner, and what a real Valhalla 3.9 answered for it.
@@ -183,17 +183,17 @@ async def test_the_card_asks_home_assistant(hass, hass_ws_client, server, public
         await ws.send_json_auto_id(msg)
         return await ws.receive_json()
 
-    r = await ask(type="family_locator/members")
+    r = await ask(type="clan_radar/members")
     assert r["result"]["own_roads"] is True and server.url not in str(r)
-    r = (await ask(type="family_locator/roads/match", points=[list(p) for p in TRIP], foot=True))["result"]
+    r = (await ask(type="clan_radar/roads/match", points=[list(p) for p in TRIP], foot=True))["result"]
     assert r["offroad_miles"] == 0 and r["miles"] > 1.8 and r["coordinates"][0] == pytest.approx([-82.2, 41.4], abs=1e-4)
     assert server.asked[-1][1]["costing"] == "pedestrian"
-    assert (await ask(type="family_locator/roads/home", lat=41.5, lon=-82.5))["result"] == pytest.approx({"miles": 10, "minutes": 15})
+    assert (await ask(type="clan_radar/roads/home", lat=41.5, lon=-82.5))["result"] == pytest.approx({"miles": 10, "minutes": 15})
     server.mode = "no road"
-    assert (await ask(type="family_locator/roads/match", points=[[42, -82], [42.1, -82]]))["result"] is None
+    assert (await ask(type="clan_radar/roads/match", points=[[42, -82], [42.1, -82]]))["result"] is None
     server.mode = "moved"
-    assert (await ask(type="family_locator/roads/match", points=[[42, -82], [42.1, -82]]))["error"]["code"] == "roads"
-    assert (await ask(type="family_locator/roads/match", points=[[142, -82], [42.1, -82]]))["success"] is False
+    assert (await ask(type="clan_radar/roads/match", points=[[42, -82], [42.1, -82]]))["error"]["code"] == "roads"
+    assert (await ask(type="clan_radar/roads/match", points=[[142, -82], [42.1, -82]]))["success"] is False
     assert not public and not server.leaked
 
 
@@ -271,7 +271,7 @@ const pts = [{ t: 1e6, lat: 41, lon: -82 }, { t: 2e6, lat: 41.1, lon: -82.1 }];
     if portal:
         assert out["ws"] == [] and out["trip"] is None and out["home"] is None
         return
-    assert out["ws"] == ["family_locator/roads/match", "family_locator/roads/home"]
+    assert out["ws"] == ["clan_radar/roads/match", "clan_radar/roads/home"]
     assert (out["trip"], out["home"]) == ((9, 12) if "miles" in server_answer else (None, None))
 
 

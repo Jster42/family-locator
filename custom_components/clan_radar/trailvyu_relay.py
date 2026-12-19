@@ -278,7 +278,7 @@ def start_relay(fl):
         "tunnel_token": token,
         "ha_url": f"http://127.0.0.1:{fl.hass.config.api.port if fl.hass.config.api else 8123}",
     })
-    client.task = fl.entry.async_create_background_task(fl.hass, client.run(), "family_locator_relay")
+    client.task = fl.entry.async_create_background_task(fl.hass, client.run(), "clan_radar_relay")
     return client
 
 

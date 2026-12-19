@@ -20,7 +20,7 @@ from homeassistant.core import Event, HomeAssistant, callback
 from .i18n import tr
 
 if TYPE_CHECKING:
-    from .hub import FamilyLocator
+    from .hub import ClanRadar
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -36,10 +36,10 @@ ANSWER_S = 60         # time to answer "Are you OK?" before parents are alerted
 NUDGE_S = 30          # no answer yet: ring and speak again at this point
 MAX_ACC_M = 40        # ignore poor GPS fixes
 
-ACTION_OK = "FAMILY_LOCATOR_OK_"
-ACTION_HELP = "FAMILY_LOCATOR_HELP_"
-ACTION_ACK = "FAMILY_LOCATOR_ACK_"
-EVENT = "family_locator_crash"
+ACTION_OK = "CLAN_RADAR_OK_"
+ACTION_HELP = "CLAN_RADAR_HELP_"
+ACTION_ACK = "CLAN_RADAR_ACK_"
+EVENT = "clan_radar_crash"
 
 
 def _meters(a: dict[str, Any], b: dict[str, Any]) -> float:
@@ -49,9 +49,9 @@ def _meters(a: dict[str, Any], b: dict[str, Any]) -> float:
 
 
 class CrashWatch:
-    PER_MEMBER = ("cases",)  # cleared when someone is removed (FamilyLocator._forget)
+    PER_MEMBER = ("cases",)  # cleared when someone is removed (ClanRadar._forget)
 
-    def __init__(self, fl: FamilyLocator) -> None:
+    def __init__(self, fl: ClanRadar) -> None:
         self.fl = fl
         self.hass: HomeAssistant = fl.hass
         self.cases: dict[str, dict[str, Any]] = {}
@@ -156,7 +156,7 @@ class CrashWatch:
         pre = tr("TEST: ") if case["test"] else ""
         left = tr("30 seconds") if again else tr("a minute")
         test = tr("This is a test.") + " " if case["test"] else ""
-        data = self._loud(f"fl_crash_{mid}")
+        data = self._loud(f"cr_crash_{mid}")
         data["actions"] = [
             {"action": ACTION_OK + mid, "title": tr("I'm OK")},
             {"action": ACTION_HELP + mid, "title": tr("Need help")},
@@ -172,17 +172,17 @@ class CrashWatch:
     def _clear(self, mid: str) -> None:
         svc = self.fl._companion(self.fl.members.get(mid) or {})[0]
         if svc:
-            self._notify(svc, "", "clear_notification", {"tag": f"fl_crash_{mid}"})
+            self._notify(svc, "", "clear_notification", {"tag": f"cr_crash_{mid}"})
 
     def _clear_alert(self, mid: str) -> None:
         """Clear the sticky crash alert from every phone and dismiss the HA persistent notification."""
         for om in self.fl.members.values():
             svc = self.fl._companion(om)[0]
             if svc:
-                self._notify(svc, "", "clear_notification", {"tag": f"fl_crash_alert_{mid}"})
+                self._notify(svc, "", "clear_notification", {"tag": f"cr_crash_alert_{mid}"})
         self.hass.async_create_task(
             self.hass.services.async_call(
-                "persistent_notification", "dismiss", {"notification_id": f"fl_crash_{mid}"}, blocking=False
+                "persistent_notification", "dismiss", {"notification_id": f"cr_crash_{mid}"}, blocking=False
             )
         )
 
@@ -207,7 +207,7 @@ class CrashWatch:
         maps = f"https://maps.google.com/?q={case['lat']:.6f},{case['lon']:.6f}"
         msg = tr("{name} stopped suddenly from {speed} at {time} and {why}. Tap to see where.",
                  name=first, speed=self.fl.speed_text(case["from_mph"]), time=when, why=why_text)
-        data = self._loud(f"fl_crash_alert_{mid}")
+        data = self._loud(f"cr_crash_alert_{mid}")
         # Tapping it opens the card; with no card page known yet, the Maps link (it says "Tap to see where").
         data.update(self.fl.open_card() or {"clickAction": maps, "url": maps})
         data.update({
@@ -231,7 +231,7 @@ class CrashWatch:
             self.hass.services.async_call(
                 "persistent_notification", "create",
                 {"title": pre + tr("Possible crash: {name}", name=first), "message": f"{msg}\n\n[{tr('Open in Maps')}]({maps})",
-                 "notification_id": f"fl_crash_{mid}"},
+                 "notification_id": f"cr_crash_{mid}"},
                 blocking=False,
             )
         )
@@ -252,7 +252,7 @@ class CrashWatch:
         case["closed"] = time.time()
         m = self.fl.members.get(mid)
         first = m["name"].split(" ")[0] if m else mid
-        tag = {"tag": f"fl_crash_ack_{mid}"}
+        tag = {"tag": f"cr_crash_ack_{mid}"}
         if case["test"]:
             svc = self.fl._companion(m or {})[0]
             if svc:
