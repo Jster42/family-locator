@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.8.23
+## 0.9.1
 **Clan Radar now uses its own name inside Home Assistant too.** Entities, actions and files still had the old name.
 Everything now starts with `clan_radar`.
 
@@ -19,7 +19,7 @@ this, the map shows nobody and phones aren't tracked.**
 - Your old family file stays in `.storage` as a safety copy.
 - If the old `family_locator` folder is still in `custom_components` afterwards, delete it and restart.
 
-## 0.8.22
+## 0.9.0
 - **Wrong house number? Fix it for good.** As an admin, tap the person, then **Wrong address?**, and type the right one.
   Anyone who stops there shows it from then on, in trips too. At a saved place it opens that place's own address.
 - **The right house number, anywhere in the world.** Addresses now come from official government lists in 41 countries, with

@@ -87,23 +87,23 @@ of the buttons as they appear in the card.
 
 - Latest release: **v0.8.5** (Dec 16, 2026): Home Assistant app backup, own address server. v0.8.4 fixed iPhone "Location off". v0.8.1 added Find My "Keep me signed in". v0.8.0 added trip playback (#64),
   editing places and alerts (#71), and each place's own address (#65).
-- **Version numbers:** stay on 0.8.x until Jonathan says otherwise.
+- **Version numbers:** 0.9.x since Dec 19, 2026. Stay on it until Jonathan says otherwise.
 - **The Family Locator web app is cancelled** (Dec 16, 2026). Don't start it unless Jonathan asks.
 
 ## Handoff log
 
-- 2026-12-19: 0.8.23 on branch rename-clan-radar (#112), rebuilt on 0.8.22: the internal id is `clan_radar`
+- 2026-12-19: 0.9.1 on branch rename-clan-radar (#112), rebuilt on 0.9.0: the internal id is `clan_radar`
   everywhere. `migrate.py` moves an old home when an admin adds Clan Radar and taps Submit. New since the first version:
   the family file goes through Home Assistant's `Store` (moving it by hand made the family load empty, see
   `_copy_saved`), the clanradar.net pairing file moves too, and alerts that watch a tracker get its new name. Webhook ids still start
   with `fljoin_`: links already sent and the hosted service use them. The hosted web portal's copy of the card and the HACS
   default submission still use the old id. Not tried on a real Home Assistant yet: publish as a pre-release first.
-- 2026-12-19: 0.8.22 on branch right-address: corrected addresses (`address_fixes`, `clan_radar/address/set`, `spots.py`),
+- 2026-12-19: 0.9.0 on branch right-address: corrected addresses (`address_fixes`, `clan_radar/address/set`, `spots.py`),
   the lookup uses the middle of a parked phone's readings (`spot` in `member_info`), and the card keeps saved addresses per
   login on the device (`_keepAddresses`) so they're there while Home Assistant starts. Addresses are looked up at home
   (`addresses.py`): zoom 14 tiles from Overture's addresses.pmtiles (range requests) and OpenFreeMap, kept in
   `clan_radar/addresses.db`. Overture calls its tile files a beta, so the address can change: it's in the constants at
-  the top. Nominatim is only used for the typed search; its rules forbid tracking apps. #112 becomes 0.8.23.
+  the top. Nominatim is only used for the typed search; its rules forbid tracking apps. #112 becomes 0.9.1.
 - 2026-12-19: 0.8.21 on branch card-extras brings #80, #98 and #99 up to date with main, with the contributors' own commits.
   Added to #80: picked colors are only sent for people a login can see, the button is hidden on the web portal, and translations.
 - 2026-12-19: 0.8.20 on branch fix-123-live-lag: iPhone live points every 2 s instead of every 15 m (#123). OwnTracks iOS
