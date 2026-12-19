@@ -313,6 +313,10 @@ Enable debug logging**, reproduce the problem, then turn it off again and the lo
 **🛑 Make a Home Assistant backup before you do anything else**, and don't uninstall Clan Radar yet. Then follow
 [Updating Clan Radar to the new name](updating.md). It also explains how to get your family back if you already deleted it.
 
+### "Unknown command" when adding a person or phone
+Your browser is still showing the old Family Locator page. Press **Ctrl + Shift + R** on that page, or close the Home Assistant
+app completely and open it again. Your family and their phones are fine.
+
 ### The map didn't change after an update
 Your phone or browser may still be using the copy of the map it saved before the update. In the Home Assistant app:
 **Settings → Companion app → Troubleshooting (Debugging on iPhone) → Reset frontend cache**, then reopen the app (or swipe the app closed and open

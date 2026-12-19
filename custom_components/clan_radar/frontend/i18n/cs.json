@@ -518,5 +518,10 @@
  "Leave it empty to use the address looked up from the map.": "Nechte prázdné, pokud chcete použít adresu zjištěnou z mapy.",
  "e.g. 123 Main St, Springfield": "např. Hlavní 123, Brno",
  "Better house numbers, anywhere in the world, found by your own Home Assistant.": "Přesnější čísla domů kdekoli na světě. Hledá je váš vlastní Home Assistant.",
- "The full map is still loading. It appears by itself.": "Plná mapa se ještě načítá. Objeví se sama."
+ "The full map is still loading. It appears by itself.": "Plná mapa se ještě načítá. Objeví se sama.",
+ "Clan Radar was updated. Refresh this page (Ctrl + Shift + R), or close the app and open it again": "Clan Radar byl aktualizován. Obnovte tuto stránku (Ctrl + Shift + R), nebo aplikaci zavřete a znovu otevřete",
+ "Full map": "Celá mapa",
+ "Show list": "Zobrazit seznam",
+ "Open with the full map": "Otevírat s celou mapou",
+ "On a computer or another wide screen: hide the list beside the map. Show list on the map brings it back.": "Na počítači nebo jiné široké obrazovce: skryje seznam vedle mapy. Tlačítko „Zobrazit seznam“ na mapě ho vrátí."
 }

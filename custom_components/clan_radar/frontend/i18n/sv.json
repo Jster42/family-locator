@@ -518,5 +518,10 @@
  "Leave it empty to use the address looked up from the map.": "Lämna tomt för att använda adressen från kartan.",
  "e.g. 123 Main St, Springfield": "t.ex. Storgatan 123, Uppsala",
  "Better house numbers, anywhere in the world, found by your own Home Assistant.": "Bättre husnummer överallt i världen, hittade av din egen Home Assistant.",
- "The full map is still loading. It appears by itself.": "Den fullständiga kartan laddas fortfarande. Den visas av sig själv."
+ "The full map is still loading. It appears by itself.": "Den fullständiga kartan laddas fortfarande. Den visas av sig själv.",
+ "Clan Radar was updated. Refresh this page (Ctrl + Shift + R), or close the app and open it again": "Clan Radar har uppdaterats. Ladda om sidan (Ctrl + Skift + R), eller stäng appen och öppna den igen",
+ "Full map": "Hela kartan",
+ "Show list": "Visa listan",
+ "Open with the full map": "Öppna med hela kartan",
+ "On a computer or another wide screen: hide the list beside the map. Show list on the map brings it back.": "På en dator eller annan bred skärm: dölj listan bredvid kartan. ”Visa listan” på kartan tar tillbaka den."
 }

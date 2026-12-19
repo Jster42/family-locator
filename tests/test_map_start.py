@@ -1,4 +1,5 @@
 """The map library can't be downloaded while Home Assistant restarts: the card has to keep asking, and never show trips."""
+import json
 from pathlib import Path
 
 FRONTEND = Path(__file__).parent.parent / "custom_components" / "clan_radar" / "frontend"
@@ -22,3 +23,17 @@ def test_a_map_server_thats_down_doesnt_hide_everyone():
 def test_defaults():
     assert "speedGradient: false" in CARD  # speed colors are a choice
     assert "on_person_tap:'follow'" in (FRONTEND / "clanradar-panel.js").read_text(encoding="utf-8")
+
+
+def test_the_full_map_is_a_choice_and_only_on_wide_screens():
+    assert "fullMap: false" in CARD and 'data-pref="fullMap"' in CARD
+    assert ".mobile .fullbtn,.maponly .fullbtn,.lite .fullbtn{display:none}" in CARD
+    opens = CARD.split("    _openPanel(p) {", 1)[1][:200]
+    assert "this._setFull(false)" in opens  # Settings and Troubleshooting open in the list, so it comes back
+
+
+def test_the_full_map_texts_are_translated():
+    for f in (FRONTEND / "i18n").glob("*.json"):
+        words = json.loads(f.read_text(encoding="utf-8"))
+        for text in ("Full map", "Show list", "Open with the full map"):
+            assert words.get(text), (f.name, text)

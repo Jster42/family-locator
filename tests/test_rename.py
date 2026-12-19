@@ -214,4 +214,4 @@ async def test_a_card_from_before_the_rename_hears_about_the_new_version(hass, h
     assert (await ws.receive_json())["result"] == {"card": CARD_VERSION, "members": []}  # nothing about the family
     for other in ("track", "settings/set"):
         await ws.send_json_auto_id({"type": f"{OLD_DOMAIN}/{other}"})
-        assert (await ws.receive_json())["error"]["code"] == "unknown_command"
+        assert (await ws.receive_json())["error"]["code"] == "old_page"  # no data, only "refresh this page"

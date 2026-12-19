@@ -354,6 +354,11 @@ driving (their name stays under it). It turns itself off on December 27. To turn
 the Happy Holidays greeting, or turn off **Holiday decorations** in Settings. For a dashboard that should never show
 it, add `holiday: false` to the card.
 
+### Full map on a computer
+
+Tap **Full map** on the map to put the list beside it away, and **Show list** to bring it back. Turn on
+**⋮ → Settings → Open with the full map** to always start that way. Phones keep the map on top with the list below.
+
 ### The ⋮ menu
 
 The ⋮ button at the top of the card keeps everything else off the main screen:

@@ -518,5 +518,10 @@
  "Leave it empty to use the address looked up from the map.": "Leer lassen, um die Adresse von der Karte zu verwenden.",
  "e.g. 123 Main St, Springfield": "z. B. Hauptstraße 123, Musterstadt",
  "Better house numbers, anywhere in the world, found by your own Home Assistant.": "Bessere Hausnummern, überall auf der Welt, gefunden von deinem eigenen Home Assistant.",
- "The full map is still loading. It appears by itself.": "Die vollständige Karte lädt noch. Sie erscheint von selbst."
+ "The full map is still loading. It appears by itself.": "Die vollständige Karte lädt noch. Sie erscheint von selbst.",
+ "Clan Radar was updated. Refresh this page (Ctrl + Shift + R), or close the app and open it again": "Clan Radar wurde aktualisiert. Lade diese Seite neu (Strg + Umschalt + R) oder schließe die App und öffne sie wieder",
+ "Full map": "Ganze Karte",
+ "Show list": "Liste zeigen",
+ "Open with the full map": "Mit ganzer Karte öffnen",
+ "On a computer or another wide screen: hide the list beside the map. Show list on the map brings it back.": "Am Computer oder auf anderen breiten Bildschirmen: die Liste neben der Karte ausblenden. „Liste zeigen“ auf der Karte holt sie zurück."
 }

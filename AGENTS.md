@@ -92,6 +92,9 @@ of the buttons as they appear in the card.
 
 ## Handoff log
 
+- 2026-12-19: 0.9.7 also has Full map (`_isFull`, `_applyFull`, pref `fullMap`): wide screens only, per login.
+- 2026-12-19: 0.9.7 on branch v0.9.7: pages from before the rename get "refresh this page" for every old command (`OLD_COMMANDS` in
+  migrate.py) instead of "Unknown command". Includes 0.9.6, which stayed a pre-release (FarmerJack69 confirmed it on an iPhone, #123).
 - 2026-12-19: 0.9.6 on branch v0.9.6 (#123): `_auto_mode` skips late points, so an iPhone over 5 minutes behind never got new settings.
   `_keep_settings` compares what the phone was last sent (`cfg_sent`) with what it should have, on every check-in; `CATCH_UP_CFG` while late.
   OwnTracks iOS 27.1.2 was read for this: it decrypts ONE {"_type":"encrypted"} object, removes a point from its queue on any 2xx before
