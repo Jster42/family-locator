@@ -4020,7 +4020,7 @@
       }
       if (fls) cls = 'off';
       else if (moving) cls = 'drive';
-      // When they arrived, from Family Locator: it doesn't start over when the phone goes quiet or Home Assistant restarts.
+      // When they arrived, from Clan Radar: it doesn't start over when the phone goes quiet or Home Assistant restarts.
       const webMember = WEB_PORTAL && (this._fl || []).find((m) => m.id === this._flMemberOf(id));
       const at = !fls && !moving && ((tState && tState.attributes.since) || (webMember && webMember.since));
       const arrival = typeof at === 'number' ? at * 1000 : (at ? new Date(at).getTime() : null);

@@ -1,7 +1,7 @@
 # Locate someone with Google Maps (or another tracker)
 
-OwnTracks is the best way to use Family Locator: locations are encrypted on the phone, trips are precise, and the
-crash check works. Some people won't install another app, though. For them, Family Locator can use a tracker
+OwnTracks is the best way to use Clan Radar: locations are encrypted on the phone, trips are precise, and the
+crash check works. Some people won't install another app, though. For them, Clan Radar can use a tracker
 Home Assistant already has instead:
 
 - **Google Maps location sharing**, through Home Assistant's built-in [Google Maps](https://www.home-assistant.io/integrations/google_maps/) integration
@@ -11,11 +11,11 @@ Home Assistant already has instead:
 You choose the source for each person, and you can change it at any time. Their trips so far are kept.
 
 > This option comes from **Family Map** by [woody4165](https://github.com/woody4165), a project derived from
-> Family Locator that locates people with Google Maps or the Home Assistant app. Thank you!
+> Clan Radar that locates people with Google Maps or the Home Assistant app. Thank you!
 
 ## What you give up
 
-Before anyone is moved off OwnTracks, Family Locator shows what changes. In short:
+Before anyone is moved off OwnTracks, Clan Radar shows what changes. In short:
 
 | | OwnTracks | Home Assistant app | Google Maps |
 |---|---|---|---|

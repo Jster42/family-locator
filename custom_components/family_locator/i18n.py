@@ -1,4 +1,4 @@
-"""Translations for text Family Locator makes on the server: the phone setup page, crash
+"""Translations for text Clan Radar makes on the server: the phone setup page, crash
 alerts and the status sensor. They share the card's dictionaries in frontend/i18n/<code>.json,
 where the English text is the key. Missing phrases fall back to English."""
 
