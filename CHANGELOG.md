@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.9.5
+> [!CAUTION]
+> **🛑 Make a Home Assistant backup before you update:** Settings → System → Backups → Back up now. Coming from 0.9.1 or older?
+> Follow the [update steps](https://github.com/hurrell87/Clan-Radar/blob/main/docs/updating.md) and don't uninstall first.
+
+- **Fixed: the map could stay basic after an update.** If you opened it while Home Assistant was still starting, there was no
+  satellite or 3D, no holiday decorations, and everyone's trips were drawn over each other. The full map now loads by itself as
+  soon as it can, and until then you only see where everyone is.
+- **Fixed: the map opens on everyone and keeps everyone in view**, in 3D too. If the server for 3D buildings is down, people
+  still show.
+- **Fixed: tapping someone zooms in and follows them**, on the Clan Radar page in the sidebar too. It drew all their trips there.
+- **A trip is only on the map when you tap one** in someone's list.
+- **Coloring trips by speed is now off** unless you turn it on: **⋮ → Settings → Colour routes by speed**.
+
 ## 0.9.4
 > [!CAUTION]
 > # 🛑 STOP: MAKE A BACKUP FIRST

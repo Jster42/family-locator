@@ -34,7 +34,7 @@ class ClanRadarPanel extends HTMLElement {
     if(!this.isConnected||!this._hass||!customElements.get('people-map-card'))return;
     if(!this._card){
       this._card=document.createElement('people-map-card');
-      this._card.setConfig({type:'custom:people-map-card',title:'ClanRadar',full_page:true,map_mode:'map',auto_zoom:true,on_person_tap:'trail',hours:24});
+      this._card.setConfig({type:'custom:people-map-card',title:'ClanRadar',full_page:true,map_mode:'map',auto_zoom:true,on_person_tap:'follow',hours:24});
       this.shadowRoot.querySelector('.card').append(this._card);
       requestAnimationFrame(this._resize);
     }

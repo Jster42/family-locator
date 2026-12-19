@@ -92,6 +92,9 @@ of the buttons as they appear in the card.
 
 ## Handoff log
 
+- 2026-12-19: 0.9.5 on branch v0.9.5, card only: while Home Assistant restarts, the page comes from the device's cache but the map library
+  can't be downloaded, and one miss left the basic map for good. `_waitForMap` keeps asking; `_basicMap` stands in with people only.
+  The map now starts on `style.load`, because `load` never came when one map server was down. `speedGradient` is off by default.
 - 2026-12-19: 0.9.4 on branch v0.9.4: Home Assistant's Marketplace (2026.11 on) refuses 0.9.1 -> 0.9.2+ because the domain changed and tells
   people to uninstall. That deletes the old setup, so `async_bring_over` found nothing. `async_found_family` / `async_bring_back`
   (migrate.py) now recover the files it leaves, offered in the setup wizard and as a repair (`repairs.py`). The old history still being at
