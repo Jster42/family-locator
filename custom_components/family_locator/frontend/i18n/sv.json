@@ -508,5 +508,13 @@
  "Or pick any color": "Eller välj en annan färg",
  "Go back to the automatic color": "Gå tillbaka till den automatiska färgen",
  "Admins can pick each person’s color: tap the person, then Color. Everyone in the family sees it.": "Administratörer kan välja en färg för varje person: tryck på personen och sedan på Färg. Hela familjen ser den.",
- "People glide to their new spot on the map instead of jumping.": "Personer glider till sin nya plats på kartan i stället för att hoppa."
+ "People glide to their new spot on the map instead of jumping.": "Personer glider till sin nya plats på kartan i stället för att hoppa.",
+ "Wrong address?": "Fel adress?",
+ "Correct the address": "Rätta adressen",
+ "Type the right address for where {name} is now. Anyone who stops here shows it, in trips too.": "Skriv rätt adress för platsen där {name} är nu. Den visas för alla som stannar här, även i resor.",
+ "The address is saved.": "Adressen är sparad.",
+ "House number wrong? Tap the person, then Wrong address? and type the right one. It stays, for everyone.": "Fel husnummer? Tryck på personen, sedan på Fel adress? och skriv rätt adress. Den sparas för alla.",
+ "Address to show": "Adress som visas",
+ "Leave it empty to use the address looked up from the map.": "Lämna tomt för att använda adressen från kartan.",
+ "e.g. 123 Main St, Springfield": "t.ex. Storgatan 123, Uppsala"
 }

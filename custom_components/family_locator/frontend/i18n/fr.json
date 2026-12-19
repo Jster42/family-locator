@@ -508,5 +508,13 @@
  "Or pick any color": "Ou choisissez une autre couleur",
  "Go back to the automatic color": "Revenir à la couleur automatique",
  "Admins can pick each person’s color: tap the person, then Color. Everyone in the family sees it.": "Les administrateurs peuvent choisir la couleur de chacun : touchez la personne, puis Couleur. Toute la famille la voit.",
- "People glide to their new spot on the map instead of jumping.": "Les personnes glissent vers leur nouvelle position sur la carte au lieu de sauter."
+ "People glide to their new spot on the map instead of jumping.": "Les personnes glissent vers leur nouvelle position sur la carte au lieu de sauter.",
+ "Wrong address?": "Mauvaise adresse ?",
+ "Correct the address": "Corriger l’adresse",
+ "Type the right address for where {name} is now. Anyone who stops here shows it, in trips too.": "Saisissez la bonne adresse de l’endroit où se trouve {name}. Elle s’affichera pour toute personne qui s’arrête ici, aussi dans les trajets.",
+ "The address is saved.": "L’adresse est enregistrée.",
+ "House number wrong? Tap the person, then Wrong address? and type the right one. It stays, for everyone.": "Mauvais numéro ? Touchez la personne, puis Mauvaise adresse ? et saisissez la bonne. Elle reste enregistrée pour tous.",
+ "Address to show": "Adresse à afficher",
+ "Leave it empty to use the address looked up from the map.": "Laissez vide pour utiliser l’adresse trouvée sur la carte.",
+ "e.g. 123 Main St, Springfield": "p. ex. 123 rue Principale, Lyon"
 }

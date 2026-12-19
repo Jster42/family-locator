@@ -1,8 +1,8 @@
-// Clan Radar card v2.28.6  https://github.com/hurrell87/Clan-Radar
+// Clan Radar card v2.28.7  https://github.com/hurrell87/Clan-Radar
 // custom:people-map-card -> live family map (Map / Satellite / 3D), trips, alerts, saved places, phones
 (() => {
   const ML_VER = '4.7.1';
-  const CARD_VER = '2.28.6';
+  const CARD_VER = '2.28.7';
   const WEB_PORTAL = ['/relay/account','/account'].includes(location.pathname);
   const ASSET_ROOT = WEB_PORTAL ? location.pathname + '/assets' : '/family_locator_static';
   // Served by the integration itself (no CDN): works without internet access to unpkg and can't be swapped out.
@@ -23,8 +23,9 @@
   const GUIDE_URL = 'https://github.com/hurrell87/Clan-Radar/blob/main/docs/troubleshooting.md';
   const ISSUES_URL = 'https://github.com/hurrell87/Clan-Radar/issues';
   const RELEASES_URL = 'https://github.com/hurrell87/Clan-Radar/releases';
-  const NEW_VERSION = '0.8.21';
+  const NEW_VERSION = '0.8.22';
   const NEW_IN = [
+    'House number wrong? Tap the person, then Wrong address? and type the right one. It stays, for everyone.',
     'Admins can pick each person\u2019s color: tap the person, then Color. Everyone in the family sees it.',
     'People glide to their new spot on the map instead of jumping.',
     'Everyone can have their own Home, and travel mode makes another saved place Home for up to 14 days. Tap yourself on the map to set it.',
@@ -81,6 +82,7 @@
     ['Still "not allowed" after turning it on', 'Newer OwnTracks for iPhone (26.2.3 and later) turns Allow external configuration off again after an update. Check it is still on, also turn on Remote configuration if you see it, then open the setup link again.'],
   ];
   const FIXED = [
+    ['0.8.22', ['After a restart, the map could show a looked-up address instead of the one you saved for a place.']],
     ['0.8.21', ['In other languages, some texts still had the old name and a few were in English.']],
     ['0.8.20', ['iPhones could fall minutes behind on the map while driving, and show "No signal" although they were still reporting.']],
     ['0.8.19', ['The sensor for how far someone drove this week was in miles even when Home Assistant uses kilometres.']],
@@ -829,8 +831,21 @@
   let lastGeoReq = 0;
   const geoMem = new Map();
   const geoKey = (lat, lon) => 'fl.geo.' + (+lat).toFixed(4) + ',' + (+lon).toFixed(4);
+  // Addresses an admin corrected (tap a person, Wrong address?). The closest one within 25 m wins over any lookup.
+  let geoFixes = [];
+  const setGeoFixes = (l) => { geoFixes = Array.isArray(l) ? l : []; };
+  function fixedAddr(lat, lon) {
+    let best = null, bestM = 25;
+    for (const f of geoFixes) {
+      const d = miles(+lat, +lon, f.lat, f.lon) * 1609.344;
+      if (d <= bestM) { best = f.address; bestM = d; }
+    }
+    return best;
+  }
   function geoCached(lat, lon) {
     if (WEB_PORTAL) return null;
+    const own = fixedAddr(lat, lon);
+    if (own) return { name: '', addr: own, road: '', short: own };
     const k = geoKey(lat, lon);
     if (geoMem.has(k)) return geoMem.get(k);
     try {
@@ -2385,12 +2400,17 @@
       if (!this._flPresent()) return;
       if (this._flAt && Date.now() - this._flAt < 30000) return;
       this._flBusy = true;
+      this._recallAddresses();
+      let failed = false;
       const revision = this._flRevision || 0;
       // Admins: tell Clan Radar which page the card is on, so tapped notifications open it.
       const page = h.user && h.user.is_admin ? (location.pathname || '').split('?')[0] : '';
-      h.callWS(page.length > 1 ? { type: 'family_locator/members', page } : { type: 'family_locator/members' }).then((r) => { if (revision !== (this._flRevision || 0)) return; setGeo(r.own_geocoder, r.own_roads, r.private_mode, (m) => this._hass.callWS(m)); if (privateMode && !ownRoads) this._drive = {}; if (!WEB_PORTAL) setDown(r.down); else setDown([]); this._personHomes = WEB_PORTAL ? {} : r.person_homes || {}; this._fl = r.members || []; setFlHeld(this._fl); this._flOk = true; this._me = r.me || null; this._hidden = r.hidden || []; this._colors = r.colors || {}; this._things = r.things || []; this._settings = r.settings || this._settings || null; this._ownPhones = r.my_phones || []; this._places = r.places || {}; this._flOwners(); })
-        .catch(() => { this._flOk = false; privateMode = true; ownRoads = false; setDown([]); this._personHomes = {}; })
-        .finally(() => { this._flBusy = false; this._meReady = true; this._flAt = revision === (this._flRevision || 0) ? Date.now() : 0; this._sig = ''; this._update(); });
+      h.callWS(page.length > 1 ? { type: 'family_locator/members', page } : { type: 'family_locator/members' }).then((r) => { if (revision !== (this._flRevision || 0)) return; setGeo(r.own_geocoder, r.own_roads, r.private_mode, (m) => this._hass.callWS(m)); if (privateMode && !ownRoads) this._drive = {}; if (!WEB_PORTAL) setDown(r.down); else setDown([]); this._personHomes = WEB_PORTAL ? {} : r.person_homes || {}; this._fl = r.members || []; setFlHeld(this._fl); this._flOk = true; this._me = r.me || null; this._hidden = r.hidden || []; this._colors = r.colors || {}; this._things = r.things || []; this._settings = r.settings || this._settings || null; this._ownPhones = r.my_phones || []; this._places = r.places || {}; setGeoFixes(r.address_fixes); this._keepAddresses(); this._flOwners(); })
+        .catch(() => { this._flOk = false; failed = true; privateMode = true; ownRoads = false; setDown([]); this._personHomes = {}; })
+        .finally(() => { this._flBusy = false; this._meReady = true; this._flAt = revision === (this._flRevision || 0) ? Date.now() : 0;
+          // Home Assistant is still starting: ask again in a few seconds, not in half a minute.
+          if (failed) { this._flAt = Date.now() - 25000; clearTimeout(this._flRetry); this._flRetry = setTimeout(() => { if (this.isConnected) this._flPoll(); }, 5200); }
+          this._sig = ''; this._update(); });
     }
 
     /* ---------- permissions (an admin sets them per login; Clan Radar enforces them too) ---------- */
@@ -2678,6 +2698,8 @@
     _place(p, t, geo) {
       const z = this._zoneAt(p.lat, p.lon);
       if (z) return z;
+      const fix = fixedAddr(p.lat, p.lon);
+      if (fix) return fix;
       let best = null, bd = Infinity;
       for (const g of geo || []) {
         const d = Math.abs(g.t - t);
@@ -2845,6 +2867,48 @@
         if (miles(lat, lon, +a.latitude, +a.longitude) * 1609.344 <= r && r < bestR) { best = id; bestR = r; }
       }
       return best;
+    }
+
+    // Saved addresses are kept on this device per login, so they're right from the first moment after a restart,
+    // before Home Assistant has finished starting.
+    _addrKey() { const u = this._hass && this._hass.user && this._hass.user.id; return !WEB_PORTAL && u ? 'fl.addresses.' + u : null; }
+    _keepAddresses() {
+      const k = this._addrKey();
+      try { if (k) localStorage.setItem(k, JSON.stringify({ places: this._places, fixes: geoFixes })); } catch (e) { /* storage full or unavailable */ }
+    }
+    _recallAddresses() {
+      const k = !this._places && this._addrKey();
+      if (!k) return;
+      try { const v = JSON.parse(localStorage.getItem(k)); if (v && v.places) { this._places = v.places; setGeoFixes(v.fixes); } } catch (e) { /* nothing kept */ }
+    }
+
+    // The saved place a person is at: by the map, or by Home Assistant (which counts a phone's accuracy in).
+    _zoneOf(pid) {
+      const s = this._hass.states[pid], a = s.attributes;
+      const z = this._zoneIdAt(+a.latitude, +a.longitude);
+      if (z) return z;
+      if (s.state === 'home') return 'zone.home';
+      return Object.keys(this._hass.states).find((id) => id.startsWith('zone.') && this._hass.states[id].attributes.friendly_name === s.state) || null;
+    }
+
+    // Where to look up a person's address: while parked, the middle of all their readings there (steadier than the last one).
+    _spotOf(pid) {
+      const a = this._hass.states[pid].attributes, mid = this._flMemberOf(pid);
+      const m = mid && (this._fl || []).find((x) => x.id === mid), s = m && m.spot;
+      return s && miles(+a.latitude, +a.longitude, s.lat, s.lon) * 1609.344 <= 60 ? [s.lat, s.lon] : [+a.latitude, +a.longitude];
+    }
+
+    _addrFormHtml() {
+      const f = this._form;
+      return `<div class="form">
+        <div class="fh">${tr('Correct the address')}</div>
+        <div class="hint">${tr('Type the right address for where {name} is now. Anyone who stops here shows it, in trips too.', { name: esc(this._first(f.pid)) })}</div>
+        <label class="f">${tr('Address to show')}</label>
+        <input class="in" name="addr" placeholder="${esc(tr('e.g. 123 Main St, Springfield'))}" value="${esc(f.addr || '')}">
+        <div class="hint">${tr('Leave it empty to use the address looked up from the map.')}</div>
+        ${f.err ? `<div class="msg">${esc(f.err)}</div>` : ''}
+        <div class="row"><button class="btn ghost" data-act="cancel">${tr('Cancel')}</button><button class="btn" data-act="addr-save">${f.saving ? tr('Saving…') : tr('Save')}</button></div>
+      </div>`;
     }
 
     _placeAddress(zone) {
@@ -3170,7 +3234,7 @@
       const side = this._root.querySelector('.side');
       if (!this._form) { this._drawPreview(); this._sig = ''; this._update(); return; }
       const k = this._form.kind;
-      side.innerHTML = k === 'color' ? this._colorFormHtml() : k === 'thing' ? this._thingFormHtml() : k === 'alert' ? this._alertFormHtml() : k === 'fladd' ? this._flAddFormHtml() : k === 'fllink' ? this._flLinkHtml() : k === 'travel' ? this._travelFormHtml()
+      side.innerHTML = k === 'addr' ? this._addrFormHtml() : k === 'color' ? this._colorFormHtml() : k === 'thing' ? this._thingFormHtml() : k === 'alert' ? this._alertFormHtml() : k === 'fladd' ? this._flAddFormHtml() : k === 'fllink' ? this._flLinkHtml() : k === 'travel' ? this._travelFormHtml()
         : k === 'access' ? this._accessFormHtml() : k === 'acclist' ? this._accListHtml() : k === 'source' ? this._sourceFormHtml() : k === 'srcwarn' ? this._srcWarnHtml() : k === 'fmlink' ? this._fmLinkHtml() : this._placeFormHtml();
       this._drawPreview();
     }
@@ -3717,7 +3781,7 @@
               if (!item) throw new Error(tr("this place was set up in Home Assistant's files, so only its address can be changed here"));
               await h.callWS({ type: 'zone/update', zone_id: item.id, name: f.name.trim(), latitude: f.lat, longitude: f.lon, radius: +f.radius, icon: item.icon || 'mdi:map-marker', passive: !!item.passive });
             }
-            if (addr !== (this._placeAddress(f.edit) || '')) this._places = (await h.callWS({ type: 'family_locator/places/set', zone: f.edit, address: addr })).places;
+            if (addr !== (this._placeAddress(f.edit) || '')) { this._places = (await h.callWS({ type: 'family_locator/places/set', zone: f.edit, address: addr })).places; this._keepAddresses(); }
             this._form = null;
             this._flash = tr('{name} is saved.', { name: f.edit === 'zone.home' ? tr('Home') : f.name.trim() });
             this._showForm();
@@ -3755,6 +3819,23 @@
         try { await this._saveRule(el.dataset.id, rule); } catch (e) { this._flashNow(tr("Couldn't update that alert: {err}", { err: alertErr(e) })); }
         this._sig = '';
         return this._update();
+      }
+      if (act === 'addr-fix') {
+        const pid = el.dataset.id, z = this._zoneOf(pid);
+        if (z) return this._act('place-edit', { dataset: { id: z } });   // at a saved place: its own address
+        const [lat, lon] = this._spotOf(pid), g = geoCached(lat, lon);
+        this._form = { kind: 'addr', pid, lat, lon, addr: (g && g.addr) || '' };
+        return this._showForm();
+      }
+      if (act === 'addr-save' && f && f.kind === 'addr' && !f.saving) {
+        f.saving = true; f.err = null; this._showForm();
+        try {
+          setGeoFixes((await h.callWS({ type: 'family_locator/address/set', lat: f.lat, lon: f.lon, address: String(f.addr || '').trim() })).address_fixes);
+          this._keepAddresses();
+          this._form = null;
+          this._flash = tr('The address is saved.');
+        } catch (e) { f.saving = false; f.err = tr("Couldn't save: {err}", { err: ((e && e.message) || e) }); }
+        return this._showForm();
       }
       if (act === 'color-open') {
         this._form = { kind: 'color', pid: el.dataset.id, color: null };
@@ -3972,12 +4053,13 @@
           const gs = ge && h.states[ge];
           if (gs && !['unknown', 'unavailable', ''].includes(gs.state)) { geo = gs; break; }
         }
-        const ownAddr = has ? this._placeAddress(this._zoneIdAt(+a.latitude, +a.longitude)) : null;   // #65
-        let addrTxt = ownAddr || (geo ? String(geo.state).split(/\s*\n+\s*/).filter(Boolean).join(', ') : null);
+        const ownAddr = has ? this._placeAddress(this._zoneOf(id)) : null;   // #65
+        const spot = has ? this._spotOf(id) : null;
+        let addrTxt = ownAddr || (spot && fixedAddr(...spot)) || (geo ? String(geo.state).split(/\s*\n+\s*/).filter(Boolean).join(', ') : null);
         if (!addrTxt && has) {
-          const g = geoCached(+a.latitude, +a.longitude);
+          const g = geoCached(...spot);
           if (g) addrTxt = g.name ? g.name + ', ' + g.addr : g.addr || g.short;
-          else if (g === undefined) reverseGeo(+a.latitude, +a.longitude).then((v) => { if (v) { this._sig = ''; this._update(); } });
+          else if (g === undefined) reverseGeo(...spot).then((v) => { if (v) { this._sig = ''; this._update(); } });
         }
         const addr = addrTxt ? `<div class="addr"><ha-icon icon="mdi:map-marker-outline"></ha-icon><span>${esc(addrTxt)}</span></div>` : '';
         const flm = tState && tState.attributes.member_id;
@@ -4441,7 +4523,7 @@
         <div class="tphead">${this._avatar(pid, true)}<div><div class="nm">${tr("{name}'s trips", { name: esc(first) })}</div><div class="sub">${tn(trips.length, '{n} trip', '{n} trips')} · ${dist(total)} · ${range}</div></div></div>`
         + (this._flMemberOf(pid) && this._canHist(pid) ? `<div class="row"><button class="btn small" data-act="drv-open" data-id="${esc(this._flMemberOf(pid))}" data-back="${esc(pid)}"><ha-icon icon="mdi:steering"></ha-icon>${tr('Driving report')}</button></div>` : '')
         + this._homeBoxHtml(pid)
-        + (this._isAdmin() ? `<div class="row acts"><button class="btn small ghost" data-act="new-alert" data-for="${esc(pid)}">${tr('+ New alert for {name}', { name: esc(first) })}</button>${WEB_PORTAL ? '' : `<button class="btn small ghost" data-act="color-open" data-id="${esc(pid)}"><span class="swdot" style="background:${this._color(pid)}"></span>${tr('Color')}</button>`}${a.user_id && a.user_id !== this._hass.user.id ? `<button class="btn small ghost" data-act="kid-toggle" data-id="${esc(pid)}">${this._isKidPerson(pid) ? tr('Kid ✓ (tap to undo)') : tr('Mark as kid')}</button><button class="btn small ghost" data-act="acc-open" data-uid="${esc(a.user_id)}" data-pid="${esc(pid)}"><ha-icon icon="mdi:account-lock-outline"></ha-icon>${tr('Permissions')}</button>` : ''}${!this._isOwn(pid) && this._flOk ? `<button class="btn small ghost" data-act="hide-person" data-id="${esc(pid)}"><ha-icon icon="mdi:eye-off-outline"></ha-icon>${this._confirm === 'hide:' + pid ? tr('Tap again to hide') : tr('Hide from map')}</button>` : ''}</div>` : '');
+        + (this._isAdmin() ? `<div class="row acts"><button class="btn small ghost" data-act="new-alert" data-for="${esc(pid)}">${tr('+ New alert for {name}', { name: esc(first) })}</button>${WEB_PORTAL || a.latitude == null ? '' : `<button class="btn small ghost" data-act="addr-fix" data-id="${esc(pid)}"><ha-icon icon="mdi:map-marker-question-outline"></ha-icon>${tr('Wrong address?')}</button>`}${WEB_PORTAL ? '' : `<button class="btn small ghost" data-act="color-open" data-id="${esc(pid)}"><span class="swdot" style="background:${this._color(pid)}"></span>${tr('Color')}</button>`}${a.user_id && a.user_id !== this._hass.user.id ? `<button class="btn small ghost" data-act="kid-toggle" data-id="${esc(pid)}">${this._isKidPerson(pid) ? tr('Kid ✓ (tap to undo)') : tr('Mark as kid')}</button><button class="btn small ghost" data-act="acc-open" data-uid="${esc(a.user_id)}" data-pid="${esc(pid)}"><ha-icon icon="mdi:account-lock-outline"></ha-icon>${tr('Permissions')}</button>` : ''}${!this._isOwn(pid) && this._flOk ? `<button class="btn small ghost" data-act="hide-person" data-id="${esc(pid)}"><ha-icon icon="mdi:eye-off-outline"></ha-icon>${this._confirm === 'hide:' + pid ? tr('Tap again to hide') : tr('Hide from map')}</button>` : ''}</div>` : '');
       if (this._isAdmin() && this._isKidPerson(pid) && this._kidIsAdmin(pid)) html += `<div class="warn"><div class="wi"><ha-icon icon="mdi:information-outline" style="color:#ffb020"></ha-icon><span>${esc(this._kidAdminText(pid))}</span></div></div>`;
       if (a.fl_thing) html += `<div class="hint">${tr('Tags only update when a phone with their app passes nearby, so they can be minutes or hours behind. Great for “where did I leave it”, not for following live.')}</div>`;
       if (!this._canHist(pid)) return html + `<div class="empty">${tr('Trip history for {name} is turned off for your login. An admin can change this under Permissions.', { name: esc(first) })}</div>`;
@@ -4647,7 +4729,7 @@
       if (mo === 'drive_stopped') mph = 0;
       const mode = tr({ drive: 'Driving', walk: 'Walking', stop: 'Stopped', drive_stopped: 'Driving (stopped)' }[modeK]);
       const icon = modeK.startsWith('drive') ? 'mdi:car' : modeK === 'walk' ? 'mdi:walk' : 'mdi:map-marker';
-      const lat = +a.latitude, lon = +a.longitude;
+      const [lat, lon] = moving ? [+a.latitude, +a.longitude] : this._spotOf(pid);
       const zone = s.state !== 'not_home' && s.state !== 'unknown' ? placeName(s.state) : null;
       const g = geoCached(lat, lon);
       const last = this._fgLast;
@@ -4664,7 +4746,7 @@
         this._fgLast = { lat, lon, at: Date.now(), label: g };
       }
       const lbl = g || (this._fgLast && this._fgLast.label);
-      const own = zone ? this._placeAddress(this._zoneIdAt(lat, lon)) : null;   // #65
+      const own = zone ? this._placeAddress(this._zoneOf(pid)) : null;   // #65
       const zoneAddr = own || (lbl && lbl.addr);
       let where;
       if (zone) where = `<b>${esc(zone)}</b>${zoneAddr ? `<div class="sub">${esc(zoneAddr)}</div>` : ''}`;

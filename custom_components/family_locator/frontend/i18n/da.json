@@ -508,5 +508,13 @@
  "Or pick any color": "Eller vælg en anden farve",
  "Go back to the automatic color": "Gå tilbage til den automatiske farve",
  "Admins can pick each person’s color: tap the person, then Color. Everyone in the family sees it.": "Administratorer kan vælge en farve til hver person: tryk på personen og derefter på Farve. Hele familien ser den.",
- "People glide to their new spot on the map instead of jumping.": "Personer glider hen til deres nye sted på kortet i stedet for at hoppe."
+ "People glide to their new spot on the map instead of jumping.": "Personer glider hen til deres nye sted på kortet i stedet for at hoppe.",
+ "Wrong address?": "Forkert adresse?",
+ "Correct the address": "Ret adressen",
+ "Type the right address for where {name} is now. Anyone who stops here shows it, in trips too.": "Skriv den rigtige adresse for det sted, hvor {name} er nu. Den vises for alle, der stopper her, også i ture.",
+ "The address is saved.": "Adressen er gemt.",
+ "House number wrong? Tap the person, then Wrong address? and type the right one. It stays, for everyone.": "Forkert husnummer? Tryk på personen, så Forkert adresse?, og skriv den rigtige. Den bliver gemt for alle.",
+ "Address to show": "Adresse, der vises",
+ "Leave it empty to use the address looked up from the map.": "Lad feltet være tomt for at bruge adressen fra kortet.",
+ "e.g. 123 Main St, Springfield": "f.eks. Hovedgaden 123, Aarhus"
 }
