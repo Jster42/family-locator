@@ -169,3 +169,24 @@ def test_the_family_really_loads_after_the_move(tmp_path):
     assert json.loads(lines[1]) == {"id": "ha-abc"}
     assert lines[2] == "0"  # the pairing is a secret: only Home Assistant may read it
     assert (tmp_path / ".storage" / f"{OLD_DOMAIN}.members").exists()
+
+
+async def test_a_card_from_before_the_rename_hears_about_the_new_version(hass, hass_ws_client, hass_read_only_access_token):
+    """A 0.9.1 card asks under the old id, and refreshes when the version it gets back isn't its own."""
+    from custom_components.clan_radar import CARD_VERSION
+
+    assert await async_setup_component(hass, "http", {})
+    loaded = []
+    hass.bus.async_listen("component_loaded", lambda e: loaded.append(e.data["component"]))
+    entry = MockConfigEntry(domain=DOMAIN, data={})
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    await hass.data[DOMAIN].async_add_member("Sam")
+    assert OLD_DOMAIN in hass.config.components and OLD_DOMAIN in loaded  # the old card sees its integration, so it asks
+    ws = await hass_ws_client(hass, hass_read_only_access_token)
+    await ws.send_json_auto_id({"type": f"{OLD_DOMAIN}/members", "page": "/mobile-dashboard/home"})
+    assert (await ws.receive_json())["result"] == {"card": CARD_VERSION, "members": []}  # nothing about the family
+    for other in ("track", "settings/set"):
+        await ws.send_json_auto_id({"type": f"{OLD_DOMAIN}/{other}"})
+        assert (await ws.receive_json())["error"]["code"] == "unknown_command"

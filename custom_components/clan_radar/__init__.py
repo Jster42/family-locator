@@ -22,7 +22,7 @@ from homeassistant.helpers.service import async_register_admin_service
 from . import i18n
 from .const import DOMAIN, NAME, OLD_NAME, WATCH_DEFAULT_MINUTES
 from .hub import ClanRadar
-from .migrate import async_bring_over
+from .migrate import async_bring_over, tell_old_cards
 from .import_otr import RecorderError
 from .trailvyu_relay import start_relay
 from .websocket_api import async_register_websocket
@@ -130,6 +130,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     await fl.async_load()
     hass.data[DOMAIN] = fl
     entry.runtime_data = fl
+    tell_old_cards(hass, CARD_VERSION)
 
     async def _minute(_now) -> None:
         await fl.async_housekeeping()

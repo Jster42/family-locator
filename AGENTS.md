@@ -97,7 +97,8 @@ of the buttons as they appear in the card.
   the family file goes through Home Assistant's `Store` (moving it by hand made the family load empty, see
   `_copy_saved`), the clanradar.net pairing file moves too, and alerts that watch a tracker get its new name. Webhook ids still start
   with `fljoin_`: links already sent and the hosted service use them. The hosted web portal's copy of the card and the HACS
-  default submission still use the old id. Not tried on a real Home Assistant yet: publish as a pre-release first.
+  default submission still use the old id. `tell_old_cards` answers
+  `family_locator/members` with just the version, so open 0.9.1 maps refresh themselves. Not tried on a real Home Assistant yet: publish as a pre-release first.
 - 2026-12-19: 0.9.0 on branch right-address: corrected addresses (`address_fixes`, `clan_radar/address/set`, `spots.py`),
   the lookup uses the middle of a parked phone's readings (`spot` in `member_info`), and the card keeps saved addresses per
   login on the device (`_keepAddresses`) so they're there while Home Assistant starts. Addresses are looked up at home

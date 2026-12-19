@@ -20,8 +20,12 @@ import os
 import shutil
 from typing import Any
 
+import voluptuous as vol
+
+from homeassistant.components import websocket_api
 from homeassistant.config_entries import ConfigEntry, ConfigEntryState
-from homeassistant.core import HomeAssistant
+from homeassistant.const import EVENT_COMPONENT_LOADED
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import device_registry as dr, entity_registry as er
 from homeassistant.helpers.storage import Store
@@ -35,6 +39,22 @@ OLD_ALERT_PREFIX = "fl_"
 OLD_RULE_KEY = "fl_rule"
 ALERT_PREFIX = "cr_"
 RULE_KEY = "cr_rule"
+
+
+@callback
+def tell_old_cards(hass: HomeAssistant, card_version: str) -> None:
+    """Pages still showing a card from before the rename ask under the old id. Answer just that one question, with the
+    version that's installed now and nothing else, so cards from 0.9.1 on refresh themselves (`_freshCard`)."""
+
+    @websocket_api.websocket_command({vol.Required("type"): f"{OLD_DOMAIN}/members", vol.Optional("page"): str})
+    @callback
+    def answer(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
+        connection.send_result(msg["id"], {"card": card_version, "members": []})
+
+    websocket_api.async_register_command(hass, answer)
+    # The old card only asks while it sees its integration running.
+    hass.config.components.add(OLD_DOMAIN)
+    hass.bus.async_fire(EVENT_COMPONENT_LOADED, {"component": OLD_DOMAIN})
 
 
 def old_entries(hass: HomeAssistant) -> list[ConfigEntry]:

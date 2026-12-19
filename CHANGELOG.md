@@ -9,6 +9,10 @@ Everything now starts with `clan_radar`.
 2. Update Clan Radar in HACS and restart Home Assistant.
 3. Go to **Settings → Devices & services → Add integration**, search for **Clan Radar** and pick it.
 4. On **Bring your family over**, tap **Submit**.
+5. Open the map. **Coming from 0.9.1, phones, tablets and wall displays refresh themselves.** Coming from an older version,
+   or if a screen still shows the old map, do this once on it: in the phone app go to **Settings → Companion app →
+   Troubleshooting** (**Debugging** on iPhone) **→ Reset frontend cache**, then close the app completely and open it
+   again. In a browser, press Ctrl+F5 (Cmd+Shift+R on a Mac).
 
 Everything comes along: people and their phone links, location history, Find My sign-ins, the clanradar.net connection,
 places, settings, permissions, and the alerts made on the map. Nobody has to set up their phone again. **Until you do
