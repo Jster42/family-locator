@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.8.19
+- **Fixed:** the weekly driving distance sensor now shows kilometres when Home Assistant uses them. It was always in miles.
+  It's now called **Distance driven this week**, and its entity id stays `sensor.family_locator_<name>_miles_this_week`, so
+  dashboards and automations still find it. Thanks to @woody4165 (#124).
+- **Using kilometres and have an automation with a number for this sensor?** That number was in miles, so change it to
+  kilometres. Homes that use miles have nothing to change.
+
 ## 0.8.18
 - **Everyone can set their own Home**, and **travel mode** borrows another saved place as Home for up to 14 days. Tap yourself on the map to set it.
 - **Server outage notices.** If your own road or address server stops answering, admins get a push and a note at the top of the map. Nothing is sent to the public services instead.

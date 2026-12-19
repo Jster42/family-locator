@@ -92,6 +92,8 @@ of the buttons as they appear in the card.
 
 ## Handoff log
 
+- 2026-12-19: 0.8.19 on branch fix-124-week-distance: `WeekDistance` in sensor.py follows the home's units (#124). Home Assistant
+  keeps a sensor's old unit, so the remembered one is cleared unless the person picked it. The entity id still says `miles`.
 - 2026-12-18: Upstream-ready v0.8.18 on branch upstream-ready-v0.8.18 restores renamed update detection and legacy title migration; updates canonical manifest/help links and card version 2.28.2. Preserves hosted functions, settings, domain, and workflows. This is the upstream release sequence, lower than the Tasumin development build 0.12.11; do not publish it as an in-place Tasumin upgrade. Review the PR and CI before merging; the relay remains pinned to the existing reviewed development card until the upstream merge.
 
 - 2026-12-18: v0.12.10 on branch own-home-v0.12.10 ports upstream #115 and #117: outage and recovery notices, individual Home and Travel mode. Retains browser lookup/mutation restrictions, member-removal and route policy guards, hosted relay schema, and speed colours. New home/travel metadata is not sent through the hosted portal. Review CI and test against actual local servers and a live card before release.

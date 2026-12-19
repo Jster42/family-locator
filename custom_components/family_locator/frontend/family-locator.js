@@ -1,8 +1,8 @@
-// ClanRadar card v2.28.3  https://github.com/hurrell87/Clan-Radar
+// ClanRadar card v2.28.4  https://github.com/hurrell87/Clan-Radar
 // custom:people-map-card -> live family map (Map / Satellite / 3D), trips, alerts, saved places, phones
 (() => {
   const ML_VER = '4.7.1';
-  const CARD_VER = '2.28.3';
+  const CARD_VER = '2.28.4';
   const WEB_PORTAL = ['/relay/account','/account'].includes(location.pathname);
   const ASSET_ROOT = WEB_PORTAL ? location.pathname + '/assets' : '/family_locator_static';
   // Served by the integration itself (no CDN): works without internet access to unpkg and can't be swapped out.
@@ -20,7 +20,7 @@
   const GUIDE_URL = 'https://github.com/hurrell87/Clan-Radar/blob/main/docs/troubleshooting.md';
   const ISSUES_URL = 'https://github.com/hurrell87/Clan-Radar/issues';
   const RELEASES_URL = 'https://github.com/hurrell87/Clan-Radar/releases';
-  const NEW_VERSION = '0.8.18';
+  const NEW_VERSION = '0.8.19';
   const NEW_IN = [
     'Everyone can have their own Home, and travel mode makes another saved place Home for up to 14 days. Tap yourself on the map to set it.',
     'If your own road or address server stops answering, admins get a push and a note at the top of the map. Nothing is sent to the public services instead.',
@@ -76,6 +76,7 @@
     ['Still "not allowed" after turning it on', 'Newer OwnTracks for iPhone (26.2.3 and later) turns Allow external configuration off again after an update. Check it is still on, also turn on Remote configuration if you see it, then open the setup link again.'],
   ];
   const FIXED = [
+    ['0.8.19', ['The sensor for how far someone drove this week was in miles even when Home Assistant uses kilometres.']],
     ['0.8.18', ['The update banner recognises both Clan Radar and Family Locator update entities.', 'Dashboards still named Family Locator now show Clan Radar; your own title stays as it was.']],
     ["0.12.10", ["When your own address or road server is off, admins are told why street names or road lines are missing."]],
     ["0.12.9", ["Private mode keeps your configured local road server working."]],

@@ -306,7 +306,7 @@ actions:
 - `binary_sensor.family_locator_<name>_driving`
 - `sensor.family_locator_<name>_speed`
 - `sensor.family_locator_<name>_drives_this_week`
-- `sensor.family_locator_<name>_miles_this_week`
+- `sensor.family_locator_<name>_miles_this_week` (in km when Home Assistant uses kilometres)
 - `sensor.family_locator_<name>_speeding_this_week`
 
 ## Settings
