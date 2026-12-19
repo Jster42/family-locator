@@ -18,7 +18,8 @@
         "data": {
           "retention_days": "Locatiegeschiedenis bewaren (dagen)",
           "move_speed_mph": "Telefoons boven deze snelheid op live volgen zetten (mph; 15 mph is ongeveer 24 km/h)",
-          "crash_check": "Ongevalscontrole (vraagt \"Gaat het goed?\" na een mogelijk ongeval en waarschuwt daarna de familie)"
+          "crash_check": "Ongevalscontrole (vraagt \"Gaat het goed?\" na een mogelijk ongeval en waarschuwt daarna de familie)",
+          "zone_sync_unencrypted": "Plaatsen ook bijwerken op telefoons zonder versleuteling (oudere installatielinks)"
         }
       }
     }

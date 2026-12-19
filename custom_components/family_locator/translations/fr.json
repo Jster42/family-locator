@@ -18,7 +18,8 @@
         "data": {
           "retention_days": "Conserver l'historique des positions pendant (jours)",
           "move_speed_mph": "Passer les téléphones en suivi en direct au-dessus de cette vitesse (mph ; 15 mph font environ 24 km/h)",
-          "crash_check": "Vérification d'accident (demande « Tout va bien ? » après un possible accident, puis alerte la famille)"
+          "crash_check": "Vérification d'accident (demande « Tout va bien ? » après un possible accident, puis alerte la famille)",
+          "zone_sync_unencrypted": "Mettre aussi à jour les lieux sur les téléphones sans chiffrement (anciens liens de configuration)"
         }
       }
     }

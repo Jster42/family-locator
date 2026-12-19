@@ -18,7 +18,8 @@
         "data": {
           "retention_days": "Conserva la cronologia delle posizioni per (giorni)",
           "move_speed_mph": "Passa i telefoni al monitoraggio in tempo reale sopra questa velocità (mph; 15 mph sono circa 24 km/h)",
-          "crash_check": "Controllo incidente (chiede \"Stai bene?\" dopo un possibile incidente, poi avvisa la famiglia)"
+          "crash_check": "Controllo incidente (chiede \"Stai bene?\" dopo un possibile incidente, poi avvisa la famiglia)",
+          "zone_sync_unencrypted": "Aggiorna i luoghi anche sui telefoni senza crittografia (link di configurazione precedenti)"
         }
       }
     }

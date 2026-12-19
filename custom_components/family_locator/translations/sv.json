@@ -18,7 +18,8 @@
         "data": {
           "retention_days": "Spara platshistorik i (dagar)",
           "move_speed_mph": "Växla telefoner till livespårning över denna hastighet (mph; 15 mph är cirka 24 km/h)",
-          "crash_check": "Olyckskontroll (frågar ”Är du okej?” efter en möjlig olycka och larmar sedan familjen)"
+          "crash_check": "Olyckskontroll (frågar ”Är du okej?” efter en möjlig olycka och larmar sedan familjen)",
+          "zone_sync_unencrypted": "Uppdatera även platser på telefoner utan kryptering (äldre inställningslänkar)"
         }
       }
     }

@@ -18,7 +18,8 @@
         "data": {
           "retention_days": "Behold posisjonshistorikk i (dager)",
           "move_speed_mph": "Bytt telefoner til livesporing over denne hastigheten (mph; 15 mph er omtrent 24 km/t)",
-          "crash_check": "Ulykkessjekk (spør «Går det bra?» etter en mulig ulykke og varsler deretter familien)"
+          "crash_check": "Ulykkessjekk (spør «Går det bra?» etter en mulig ulykke og varsler deretter familien)",
+          "zone_sync_unencrypted": "Oppdater også steder på telefoner uten kryptering (eldre oppsettlenker)"
         }
       }
     }

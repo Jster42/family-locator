@@ -55,7 +55,7 @@ async def test_encrypted_reply_is_a_single_object_with_friends_inside(hass):
     assert reply["_type"] == "encrypted"
     inner = json.loads(decrypt_payload(key, reply["data"]))
     assert {m["_type"] for m in inner} >= {"card", "location"}
-    assert all(m.get("tid") for m in inner)
+    assert all(m.get("tid") for m in inner if m["_type"] in ("card", "location"))
 
 
 async def test_unencrypted_reply_stays_a_list(hass):
