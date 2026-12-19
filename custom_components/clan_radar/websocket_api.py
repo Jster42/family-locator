@@ -1,4 +1,4 @@
-"""Websocket commands used by the Family Locator map card."""
+"""Websocket commands used by the Clan Radar map card."""
 
 from __future__ import annotations
 
@@ -34,7 +34,7 @@ def async_register_websocket(hass: HomeAssistant) -> None:
 
 
 def _not_ready(connection, msg) -> None:
-    connection.send_error(msg["id"], "not_ready", "Family Locator is not set up")
+    connection.send_error(msg["id"], "not_ready", "Clan Radar is not set up")
 
 
 def _not_allowed(connection, msg) -> None:
