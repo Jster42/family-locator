@@ -10,10 +10,12 @@ from homeassistant.components.sensor import SensorDeviceClass, SensorEntity, Sen
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import PERCENTAGE, UnitOfLength, UnitOfSpeed
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.restore_state import RestoreEntity
 from homeassistant.util import dt as dt_util
+from homeassistant.util.unit_conversion import DistanceConverter
 
 from . import movement
 from .const import (
@@ -215,9 +217,9 @@ def _entities(fl: FamilyLocator, mid: str) -> list[SensorEntity]:
         MemberBattery(fl, mid),
         MemberStatus(fl, mid),
         MemberSpeed(fl, mid),
-        WeekStat(fl, mid, "drives", "Drives this week", None, "mdi:steering"),
-        WeekStat(fl, mid, "miles", "Miles driven this week", UnitOfLength.MILES, "mdi:map-marker-distance"),
-        WeekStat(fl, mid, "speeding", "Speeding this week", None, "mdi:speedometer-medium"),
+        WeekStat(fl, mid, "drives", "Drives this week", "mdi:steering"),
+        WeekDistance(fl, mid),
+        WeekStat(fl, mid, "speeding", "Speeding this week", "mdi:speedometer-medium"),
     ]
 
 
@@ -271,11 +273,10 @@ class WeekStat(_MemberSensor):
 
     _attr_state_class = SensorStateClass.TOTAL
 
-    def __init__(self, fl: FamilyLocator, mid: str, key: str, name: str, unit: str | None, icon: str) -> None:
+    def __init__(self, fl: FamilyLocator, mid: str, key: str, name: str, icon: str) -> None:
         super().__init__(fl, mid, f"{key}_this_week")
         self._key = key
         self._attr_name = name
-        self._attr_native_unit_of_measurement = unit
         self._attr_icon = icon
 
     @property
@@ -296,3 +297,36 @@ class WeekStat(_MemberSensor):
         if self._key != "drives":
             return {}
         return {k: s.get(k) for k in ("miles", "minutes", "top_mph", "speeding", "hard_brake", "rapid_accel")}
+
+
+class WeekDistance(WeekStat):
+    """How far they drove this week, in km or miles like the rest of Home Assistant (#124).
+
+    Up to 0.8.18 it was always in miles, and Home Assistant keeps the unit a sensor already had. So a remembered unit that
+    isn't the home's is forgotten here, unless someone picked it themselves in the sensor's settings.
+    """
+
+    _attr_device_class = SensorDeviceClass.DISTANCE
+    _attr_suggested_display_precision = 1
+
+    def __init__(self, fl: FamilyLocator, mid: str) -> None:
+        super().__init__(fl, mid, "miles", "Distance driven this week", "mdi:map-marker-distance")
+        reg = er.async_get(fl.hass)
+        entity_id = reg.async_get_entity_id("sensor", DOMAIN, self._attr_unique_id)
+        ent = reg.async_get(entity_id) if entity_id else None
+        if (
+            ent and ent.unit_of_measurement not in (None, self.native_unit_of_measurement)
+            and "unit_of_measurement" not in ent.options.get("sensor", {})
+        ):
+            reg.async_update_entity(entity_id, unit_of_measurement=None)
+
+    @property
+    def native_unit_of_measurement(self) -> str:
+        return UnitOfLength.KILOMETERS if self._fl.metric else UnitOfLength.MILES
+
+    @property
+    def native_value(self) -> float | None:
+        miles = super().native_value
+        if miles is None:
+            return None
+        return round(DistanceConverter.convert(miles, UnitOfLength.MILES, self.native_unit_of_measurement), 1)
