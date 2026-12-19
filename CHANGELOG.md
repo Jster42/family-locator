@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.8.20
+- **Fixed:** iPhones could fall several minutes behind on the map while driving, then catch up after parking. Clan Radar asked
+  for points faster than OwnTracks on iPhone can send them, so they queued up on the phone. It now asks for one every
+  2 seconds, the same as Android. Thanks to @FarmerJack69 for the careful report (#123).
+- **Fixed:** a phone that's behind but still sending no longer shows "No signal", and a late point from a red light no longer
+  ends live tracking in the middle of a drive.
+- **Nothing to do on the phones.** Each iPhone picks this up the next time it switches to live tracking, usually on the next drive.
+
 ## 0.8.19
 - **Fixed:** the weekly driving distance sensor now shows kilometres when Home Assistant uses them. It was always in miles.
   It's now called **Distance driven this week**, and its entity id stays `sensor.family_locator_<name>_miles_this_week`, so

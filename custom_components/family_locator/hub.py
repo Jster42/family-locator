@@ -119,12 +119,16 @@ FOLLOW_RADIUS_M = 100
 MOVE_CFG = {
     "monitoring": MODE_MOVE,
     "moveModeLocatorInterval": 2,   # Android: GPS fix every 2 s (fine enough to tell a crash from braking)
-    "locatorInterval": 5,           # iOS: publish at least every 5 s
-    "locatorDisplacement": 15,      # iOS: or every 15 m (about every 1-2 s at road speed)
+    # iPhone: a fix every 2 s too. The iPhone app sends one point per request and looks at its queue only about
+    # once a second, so anything near a point a second piles up and the map falls minutes behind (#123).
+    "locatorInterval": 2,
+    # iPhone: it also sends after this many metres. Keep it above what a car covers in locatorInterval,
+    # or the extra points bring the queue back. Android doesn't use it in move mode.
+    "locatorDisplacement": 100,
 }
 
 
-RECENT_MAX = 400  # about 20 minutes of live-mode points: enough to tell a traffic jam from a walk
+RECENT_MAX = 700  # over 20 minutes of live-mode points: enough to tell a traffic jam from a walk
 
 
 class FamilyLocator:
@@ -433,16 +437,16 @@ class FamilyLocator:
     def _maybe_end_drive(self, mid: str, m: dict[str, Any], now: float) -> None:
         """Live mode, and the phone went quiet after slowing down: they've arrived. Back to battery-saver.
 
-        In live mode OwnTracks only reports after the phone moves about 15 m, so a parked phone goes
-        quiet before _auto_mode sees the few minutes of "stopped" points it waits for. Without this
+        A parked phone in live mode can go quiet (GPS lost in a garage, the app put to sleep)
+        before _auto_mode sees the few minutes of "stopped" points it waits for. Without this
         the member stayed in live mode, showed "No signal" two minutes after parking, and stayed
         that way until the phone moved again.
         """
         if m.get("mode") != MODE_MOVE or self.watch_until.get(mid, 0) > now:
             return
         p = self.last.get(mid)
-        if not p or now - p["tst"] < STOP_MINUTES * 60:
-            return
+        if not p or now - self._heard_at(m, p) < STOP_MINUTES * 60:
+            return  # also while it's still catching up: a late point from a red light isn't the end of the drive
         if self._mph(p) >= self.move_mph:
             return  # last heard at speed: really lost on the road, so keep showing "No signal"
         if self.in_jam(mid, now):
@@ -544,6 +548,11 @@ class FamilyLocator:
                 svc = f"mobile_app_{cand}"
                 break
         return svc, alive, batt, batt_t
+
+    def _heard_at(self, m: dict[str, Any], p: dict[str, Any]) -> float:
+        """When the phone last sent something. Later than the point's own time when its points arrive late:
+        that phone is behind, not out of signal. Other trackers are polled, so only OwnTracks counts."""
+        return max(p["tst"], p.get("received") or 0) if self.is_owntracks(m) else p["tst"]
 
     def _checked_at(self, mid: str) -> float | None:
         """Latest sign of life from this phone: an OwnTracks report or the Home Assistant app."""
@@ -1758,8 +1767,10 @@ class FamilyLocator:
         if not p:
             return {"status": STATUS_WAITING, "age": None, "quiet": None, "since": None}
         age = now - p["tst"]
+        # Late points still coming in mean it's behind, not lost. Past STALE_MINUTES the position is too old for that.
+        silent = now - self._heard_at(m, p) if age <= STALE_MINUTES * 60 else age
         mph = self._mph(p)
-        # How long a silence is normal right now. In live mode the phone reports every 10-15 s,
+        # How long a silence is normal right now. In live mode the phone reports every few seconds,
         # so a couple of missed minutes means it lost signal. While moving in battery-saver mode,
         # iPhones report at most every 5 min and Android every ~2 min.
         live_now = m.get("mode") == MODE_MOVE and not any(
@@ -1780,7 +1791,7 @@ class FamilyLocator:
         has_app = self._companion(m)[0] is not None
         if _location_off(m, p):
             st = STATUS_LOCATION_OFF
-        elif (live_now or mph >= 5) and age > quiet_ok:
+        elif (live_now or mph >= 5) and silent > quiet_ok:
             st = lost
         elif mid in self._unreachable:
             st = lost                  # we checked on the phone and it didn't answer

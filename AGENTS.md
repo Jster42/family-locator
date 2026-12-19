@@ -92,6 +92,10 @@ of the buttons as they appear in the card.
 
 ## Handoff log
 
+- 2026-12-19: 0.8.20 on branch fix-123-live-lag: iPhone live points every 2 s instead of every 15 m (#123). OwnTracks iOS
+  sends one point per request and checks its queue about once a second (`Connection.m`), so never ask it for close to one
+  point a second. "No signal" and ending a drive now go by when the phone last sent something (`_heard_at`), not by the
+  newest point's time. Worked out from the OwnTracks source and a simulation, not yet tried on a real drive.
 - 2026-12-19: 0.8.19 on branch fix-124-week-distance: `WeekDistance` in sensor.py follows the home's units (#124). Home Assistant
   keeps a sensor's old unit, so the remembered one is cleared unless the person picked it. The entity id still says `miles`.
 - 2026-12-18: Upstream-ready v0.8.18 on branch upstream-ready-v0.8.18 restores renamed update detection and legacy title migration; updates canonical manifest/help links and card version 2.28.2. Preserves hosted functions, settings, domain, and workflows. This is the upstream release sequence, lower than the Tasumin development build 0.12.11; do not publish it as an in-place Tasumin upgrade. Review the PR and CI before merging; the relay remains pinned to the existing reviewed development card until the upstream merge.
