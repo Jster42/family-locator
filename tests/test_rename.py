@@ -6,8 +6,11 @@ import os
 import sqlite3
 import subprocess
 import sys
+from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 
+import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from homeassistant import config_entries, data_entry_flow
@@ -41,14 +44,27 @@ ALERT = """- id: fl_1700000000000
 """
 
 
+@dataclass
+class PersonData:
+    """How Home Assistant 2026.12 keeps its people: named fields instead of a tuple (#132)."""
+
+    entity_component: Any
+    storage_collection: Any
+    yaml_collection: Any
+
+
 def test_internal_id():
     assert DOMAIN == "clan_radar"
 
 
-async def test_old_home_is_brought_over(hass, tmp_path, hass_storage):
+@pytest.mark.parametrize("person_data", ["tuple", "dataclass"])
+async def test_old_home_is_brought_over(hass, tmp_path, hass_storage, person_data):
     hass.config.config_dir = str(tmp_path)
     assert await async_setup_component(hass, "http", {})
     assert await async_setup_component(hass, "person", {})
+    yaml_people, people, person_entities = hass.data["person"]
+    if person_data == "dataclass":
+        hass.data["person"] = PersonData(person_entities, people, yaml_people)
     assert await async_setup_component(hass, "persistent_notification", {})
     cfg = hass.config.config_dir
     os.makedirs(os.path.join(cfg, ".storage", f"{OLD_DOMAIN}_findmy"), exist_ok=True)
@@ -70,7 +86,6 @@ async def test_old_home_is_brought_over(hass, tmp_path, hass_storage):
     ent = entities.async_get_or_create("device_tracker", OLD_DOMAIN, f"{OLD_DOMAIN}_sam", config_entry=old,
                                        device_id=dev.id, suggested_object_id=f"{OLD_DOMAIN}_sam")
     hass.states.async_set(ent.entity_id, "unavailable", {"restored": True})
-    people = hass.data["person"][1]
     sam = await people.async_create_item({"name": "Sam", "device_trackers": [ent.entity_id, "device_tracker.sams_phone"]})
     rule = entities.async_get_or_create("automation", "automation", "fl_1700000000000",
                                         suggested_object_id="family_alert_speeding")
