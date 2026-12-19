@@ -516,5 +516,6 @@
  "House number wrong? Tap the person, then Wrong address? and type the right one. It stays, for everyone.": "Verkeerd huisnummer? Tik op de persoon, dan op Verkeerd adres? en typ het juiste. Het blijft bewaard voor iedereen.",
  "Address to show": "Getoond adres",
  "Leave it empty to use the address looked up from the map.": "Laat leeg om het adres van de kaart te gebruiken.",
- "e.g. 123 Main St, Springfield": "bijv. Dorpsstraat 123, Utrecht"
+ "e.g. 123 Main St, Springfield": "bijv. Dorpsstraat 123, Utrecht",
+ "Better house numbers, anywhere in the world, found by your own Home Assistant.": "Betere huisnummers, overal ter wereld, gevonden door je eigen Home Assistant."
 }

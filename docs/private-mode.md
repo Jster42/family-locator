@@ -1,7 +1,7 @@
 # Private mode
 
 ClanRadar keeps your family's history on your own Home Assistant. To draw trips along the roads, work out the drive
-time home and show street names, it asks free public map services about coordinates. They never get a name, but they
+time home, it asks free public map services about coordinates. They never get a name, but they
 do see the coordinates.
 
 Private mode stops those lookups.
@@ -21,8 +21,8 @@ another phone or tablet can take a moment to follow (the map polls approximately
 
 - **Trips** are drawn exactly as the phone recorded them, so corners can look cut off, unless you configure [your own Valhalla road server](valhalla.md).
 - **Drive time and miles home by road** aren't shown without your own Valhalla server.
-- **Street names** aren't looked up. Your saved places still show their names. To keep street names, use
-  [your own address lookup server](address-server.md): private mode works with it.
+- **Street names** come only from neighbourhood maps your Home Assistant already has ([how that works](addresses.md)).
+  New ones aren't downloaded, so somewhere new shows no address. [Your own address lookup server](address-server.md) works too.
 - **Typing an address** to add a place is off, unless you have your own address server. Move the map to the spot instead.
 
 Previously cached street names and trip lines may remain on your device. Refresh the map to apply the current routing policy.

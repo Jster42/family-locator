@@ -100,8 +100,10 @@ of the buttons as they appear in the card.
   default submission still use the old id. Not tried on a real Home Assistant yet: publish as a pre-release first.
 - 2026-12-19: 0.8.22 on branch right-address: corrected addresses (`address_fixes`, `clan_radar/address/set`, `spots.py`),
   the lookup uses the middle of a parked phone's readings (`spot` in `member_info`), and the card keeps saved addresses per
-  login on the device (`_keepAddresses`) so they're there while Home Assistant starts. The public lookup only knows the
-  house numbers OpenStreetMap has, so no GPS accuracy makes it right everywhere. #112 becomes 0.8.23.
+  login on the device (`_keepAddresses`) so they're there while Home Assistant starts. Addresses are looked up at home
+  (`addresses.py`): zoom 14 tiles from Overture's addresses.pmtiles (range requests) and OpenFreeMap, kept in
+  `clan_radar/addresses.db`. Overture calls its tile files a beta, so the address can change: it's in the constants at
+  the top. Nominatim is only used for the typed search; its rules forbid tracking apps. #112 becomes 0.8.23.
 - 2026-12-19: 0.8.21 on branch card-extras brings #80, #98 and #99 up to date with main, with the contributors' own commits.
   Added to #80: picked colors are only sent for people a login can see, the button is hidden on the web portal, and translations.
 - 2026-12-19: 0.8.20 on branch fix-123-live-lag: iPhone live points every 2 s instead of every 15 m (#123). OwnTracks iOS

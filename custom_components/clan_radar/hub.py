@@ -98,6 +98,7 @@ from .findmy_service import FindMyService
 from .geocoder import clean_geocoder_backend, status_url
 from .i18n import from_accept_language, tr
 from .page import render_page
+from .addresses import AddressBook
 from .spots import middle
 from .stay import StayTracker, Zone, replay
 from .zone_sync import ZoneSync, android_zone_plan, zone_plan
@@ -131,6 +132,7 @@ MOVE_CFG = {
 }
 
 
+MAP_PIECE_MAX = 24 * 1024 * 1024
 RECENT_MAX = 700  # over 20 minutes of live-mode points: enough to tell a traffic jam from a walk
 
 
@@ -148,6 +150,7 @@ class ClanRadar:
         self.hass = hass
         self.entry = entry
         self.db = PointDB(hass.config.path(DB_DIR, DB_FILE))
+        self.addresses = AddressBook(hass.config.path(DB_DIR, "addresses.db"), self._fetch_map)  # house numbers, kept at home
         self._store: Store = Store(hass, STORAGE_VERSION, STORAGE_KEY)
         self.data: dict[str, Any] = {"members": {}, "invites": {}, "access": {}, "hidden": []}
         self.last: dict[str, dict[str, Any]] = {}
@@ -371,6 +374,27 @@ class ClanRadar:
         for token in self.data["invites"]:
             webhook.async_unregister(self.hass, _invite_hook_id(token))
         await self.hass.async_add_executor_job(self.db.close)
+        await self.hass.async_add_executor_job(self.addresses.close)
+
+    async def _fetch_map(self, url: str, start: int | None, length: int | None) -> bytes:
+        """A piece of a public map file (addresses.py). Says nothing about who, where exactly or when."""
+        headers = {"User-Agent": "ClanRadar (github.com/hurrell87/Clan-Radar)"}
+        if start is not None:
+            headers["Range"] = f"bytes={start}-{start + length - 1}"
+        most = length if start is not None else MAP_PIECE_MAX
+        if most > MAP_PIECE_MAX:
+            raise ValueError("piece too big")
+        async with async_get_clientsession(self.hass).get(url, headers=headers, timeout=aiohttp.ClientTimeout(total=30)) as r:
+            if start is None and r.status in (204, 404):
+                return b""   # nothing on the map there, like the middle of the sea
+            if r.status != (200 if start is None else 206):
+                raise OSError(f"map answered {r.status}")
+            out = bytearray()
+            async for chunk in r.content.iter_chunked(65536):
+                out += chunk
+                if len(out) > most:
+                    raise ValueError("more than asked for")
+            return bytes(out)
 
     async def _save(self) -> None:
         await self._store.async_save(self.data)

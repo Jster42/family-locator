@@ -84,13 +84,14 @@ you trust with that.
 
 ## Outside services the map uses
 
-Some features send coordinates to free public services. They receive no names or account details, but they do see
-the coordinates they are asked about:
+Some features use free public services. They receive no names or account details, but they do see what they are
+asked for:
 
 | Feature | Service | What it receives |
 |---|---|---|
 | Satellite and street map tiles | Esri, OpenFreeMap | The map area being viewed |
-| Street addresses and place names | OpenStreetMap Nominatim | The coordinates being looked up |
+| Street addresses and place names | Overture Maps and OpenFreeMap | Which neighbourhood (1-2 km across) Home Assistant downloads, once. Never a spot. The house is found at home |
+| Typing an address to add a place | OpenStreetMap Nominatim | What you typed |
 | Trip lines that follow the roads, and the drive time home | OSRM (project-osrm.org, routing.openstreetmap.de) | The trip's points / the start and home coordinates |
 | "Are you OK?" and alert notifications | The Home Assistant app's push service (Google Firebase on Android, Apple on iPhone) | The notification text |
 

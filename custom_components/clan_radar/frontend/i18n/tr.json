@@ -516,5 +516,6 @@
  "House number wrong? Tap the person, then Wrong address? and type the right one. It stays, for everyone.": "Kapı numarası yanlış mı? Kişiye, sonra Adres yanlış mı? düğmesine dokunup doğrusunu yazın. Herkes için kayıtlı kalır.",
  "Address to show": "Gösterilecek adres",
  "Leave it empty to use the address looked up from the map.": "Haritadan bulunan adresi kullanmak için boş bırakın.",
- "e.g. 123 Main St, Springfield": "örn. Atatürk Cad. 123, İzmir"
+ "e.g. 123 Main St, Springfield": "örn. Atatürk Cad. 123, İzmir",
+ "Better house numbers, anywhere in the world, found by your own Home Assistant.": "Dünyanın her yerinde daha doğru kapı numaraları. Bunları kendi Home Assistant’ınız bulur."
 }

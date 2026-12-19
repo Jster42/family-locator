@@ -202,7 +202,7 @@ async def test_off_by_default(hass, hass_ws_client):
     ws = await hass_ws_client(hass)
     await ws.send_json_auto_id({"type": "clan_radar/members"})
     assert (await ws.receive_json())["result"]["own_geocoder"] is False
-    await ws.send_json_auto_id({"type": "clan_radar/geocode", "lat": 1, "lon": 1})
+    await ws.send_json_auto_id({"type": "clan_radar/geocode", "q": "Main St"})
     assert (await ws.receive_json())["error"]["code"] == "not_set"
 
 
@@ -236,10 +236,10 @@ async def test_the_card_asks_home_assistant_via_photon(hass, hass_ws_client, ser
 
 
 def test_the_card_waits_before_using_the_public_service():
-    """Both public lookups come after geoReady and only when there's no own server."""
+    """Where someone is goes to Home Assistant only. The typed search waits for geoReady and the own server comes first."""
     src = CARD.read_text(encoding="utf-8")
     rev = src[src.index("function reverseGeo") : src.index("/* ---------- alert rules")]
-    assert re.search(r"Promise\.all\(\[geoQ, geoReady\]\).*?if \(geoOwn\) return.*?fetch\(`\$\{GEO_URL\}", rev, re.S)
+    assert re.search(r"geoReady\.then.*?if \(geoOwn\).*?geoWS\(ask\)", rev, re.S) and "fetch(" not in rev
     find = src[src.index("async _placeSearch()") : src.index("async _act(act, el)")]
     assert re.search(r"await geoReady;\s*if \(geoOwn\) .*?else if \(privateMode\).*?else \{\s*const r = await fetch\('https://nominatim", find, re.S)
-    assert src.count("nominatim.openstreetmap.org") == 2
+    assert src.count("nominatim.openstreetmap.org") == 1

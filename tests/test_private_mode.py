@@ -113,12 +113,13 @@ def _between(start: str, end: str) -> str:
 
 @needs_node
 @pytest.mark.parametrize(("own", "private", "hosts", "ws", "portal"), [
-    (False, False, {"router.project-osrm.org", "nominatim.openstreetmap.org"}, 0, False),
-    (False, True, set(), 0, False),
+    # Street names: Home Assistant is asked once, and looks in the neighbourhood maps it keeps (addresses.py).
+    (False, False, {"router.project-osrm.org", "nominatim.openstreetmap.org"}, 1, False),
+    (False, True, set(), 1, False),
     (True, True, set(), 2, False),
     (False, False, set(), 0, True),
     (False, True, set(), 0, True),
-    (False, None, set(), 0, False),
+    (False, None, set(), 1, False),
     (None, None, set(), 0, False),  # Clan Radar hasn't answered yet: ask nobody
 ])
 def test_what_the_card_asks(own, private, hosts, ws, portal):
@@ -147,6 +148,6 @@ Promise.race([Promise.allSettled(all), new Promise((r) => setTimeout(r, 6000))])
 
 def test_no_other_public_lookups():
     """A new public service in the card or the server must be added to private mode, the guide and this list."""
-    assert CARD.count("nominatim.openstreetmap.org") == 2
+    assert CARD.count("nominatim.openstreetmap.org") == 1  # typing an address to add a place; never where someone is
     assert CARD.count("router.project-osrm.org") == 1 and CARD.count("routing.openstreetmap.de") == 1
     assert CARD.count("setGeo(r.own_geocoder, r.own_roads, r.private_mode,") == 1
