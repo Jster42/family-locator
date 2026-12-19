@@ -4,11 +4,36 @@
       "user": {
         "title": "Clan Radar",
         "description": "Os celulares da família vão enviar a localização para este Home Assistant por meio de: {via}.\n\nDepois da configuração, adicione pessoas pelo mapa do Clan Radar e envie para cada uma o link de configuração dela."
+      },
+      "bring_over": {
+        "title": "Traga a sua família",
+        "description": "⚠️ **PARE: faça primeiro uma cópia de segurança do Home Assistant.** Vá a **Definições → Sistema → Cópias de segurança → Fazer cópia agora**, espere que termine e volte aqui.\n\nO Clan Radar encontrou a sua família de antes da atualização.\n\nMarque a caixa e envie para mudar tudo para o Clan Radar: as pessoas com os seus telemóveis e ligações, o histórico de localizações, os inícios de sessão do Find My, os locais, as definições e os alertas criados no mapa. Ninguém tem de voltar a configurar o telemóvel.\n\nAs entidades passam a chamar-se clan_radar_… e mantêm o histórico. Se tiver automatizações ou painéis seus com os nomes antigos, atualize-os depois.",
+        "data": {
+          "backup": "Fiz uma cópia de segurança e já terminou"
+        }
+      },
+      "found": {
+        "title": "A sua família ainda está aqui",
+        "description": "O Clan Radar encontrou a família que tinha antes: **{names}**.\n\nQuer recuperá-la ou começar com um mapa vazio?",
+        "menu_options": {
+          "bring_back": "Recuperar a minha família",
+          "start_new": "Começar de novo, sem eles"
+        }
+      },
+      "bring_back": {
+        "title": "Recupere a sua família",
+        "description": "⚠️ **PARE: faça primeiro uma cópia de segurança do Home Assistant.** Vá a **Definições → Sistema → Cópias de segurança → Fazer cópia agora**, espere que termine e volte aqui.\n\nIsto recupera **{names}**: ligações dos telemóveis, histórico de localizações, inícios de sessão do Find My, moradas dos locais guardados, permissões e os alertas criados no mapa.\n\n**A seguir, escolha a mesma forma de ligação que usava antes.** Assim ninguém tem de voltar a configurar o telemóvel.\n- Nabu Casa, Cloudflare, Tailscale → **Use my own remote access**\n- clanradar.net → **Connect an existing household**\n\nAs suas escolhas em Configurar, como o modo privado e o tempo de conservação do histórico, perderam-se com a configuração antiga. Verifique-as depois.",
+        "data": {
+          "backup": "Fiz uma cópia de segurança e já terminou"
+        }
       }
     },
     "abort": {
       "already_configured": "O Clan Radar já está configurado.",
       "no_remote_access": "O Clan Radar precisa que seu Home Assistant seja acessível de fora de casa para que celulares usando dados móveis possam enviar a localização.\n\nMais fácil: ative o acesso remoto do Home Assistant Cloud (Nabu Casa). Alternativas gratuitas: um Cloudflare Tunnel com seu próprio domínio, ou Tailscale. Veja o guia de configuração: {guide_url}\n\nDepois adicione o Clan Radar de novo."
+    },
+    "error": {
+      "backup_first": "Faça primeiro uma cópia de segurança e depois marque a caixa. Ainda nada foi alterado."
     }
   },
   "options": {
@@ -46,6 +71,25 @@
         "member": {
           "name": "Membro",
           "description": "ID do membro no Clan Radar"
+        }
+      }
+    }
+  },
+  "issues": {
+    "family_found": {
+      "title": "O Clan Radar está vazio, mas a sua família ainda está aqui",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Recupere a sua família",
+            "description": "⚠️ **PARE: faça primeiro uma cópia de segurança do Home Assistant.** Vá a **Definições → Sistema → Cópias de segurança → Fazer cópia agora**, espere que termine e volte aqui.\n\nIsto recupera **{names}**: ligações dos telemóveis, histórico de localizações, inícios de sessão do Find My, moradas dos locais guardados, permissões e os alertas criados no mapa. O Clan Radar reinicia sozinho.\n\nAs suas escolhas em Configurar, como o modo privado e o tempo de conservação do histórico, não estão incluídas. Verifique-as depois.",
+            "data": {
+              "backup": "Fiz uma cópia de segurança e já terminou"
+            }
+          }
+        },
+        "error": {
+          "backup_first": "Faça primeiro uma cópia de segurança e depois marque a caixa. Ainda nada foi alterado."
         }
       }
     }

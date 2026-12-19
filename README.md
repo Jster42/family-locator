@@ -6,7 +6,13 @@
 </p>
 <p align="center"><sub>Clan Radar is free. If it helps your family, a small tip keeps it going. Thank you! 🙏</sub></p>
 
-<p align="center"><b>Clan Radar used to be called Family Locator.</b> Same project, new name. If you already use it, see the <a href="CHANGELOG.md">changelog</a> for the one step after updating to 0.9.2.</p>
+> [!CAUTION]
+> ## 🛑 Updating from 0.9.1 or older? MAKE A BACKUP FIRST
+> Go to **Settings → System → Backups → Back up now** and wait until it's finished. Then follow the
+> **[update steps](docs/updating.md)**. **Don't uninstall or delete Clan Radar before you've read them**, even if Home
+> Assistant tells you to.
+
+<p align="center"><b>Clan Radar used to be called Family Locator.</b> Same project, new name.</p>
 
 **A private family locator that runs on your own Home Assistant.** See where everyone is, follow a drive live, look back at trips, get alerts when someone arrives or leaves, and get an "Are you OK?" check after a sudden stop. Your family's locations are end-to-end encrypted and stored only in your home. There's no Clan Radar company, account or subscription.
 
@@ -209,6 +215,10 @@ Setup steps and a comparison: **[docs/google-maps.md](docs/google-maps.md)**.
 This option comes from **Family Map** by [@woody4165](https://github.com/woody4165).
 
 ## Updates
+
+> [!CAUTION]
+> **Always make a Home Assistant backup before you update** (Settings → System → Backups → Back up now). Coming from 0.9.1 or
+> older? Follow the **[update steps](docs/updating.md)**.
 
 When a new version is out, Home Assistant shows **Clan Radar update available** under **Settings → Updates**,
 and admins see a banner at the top of the Clan Radar map with what's new and an **Update** button.

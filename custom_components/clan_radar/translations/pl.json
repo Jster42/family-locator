@@ -4,11 +4,36 @@
       "user": {
         "title": "Clan Radar",
         "description": "Telefony rodziny będą wysyłać swoją lokalizację do tego Home Assistant przez: {via}.\n\nPo konfiguracji dodaj osoby na mapie Clan Radar i wyślij każdej z nich link konfiguracyjny."
+      },
+      "bring_over": {
+        "title": "Przenieś swoją rodzinę",
+        "description": "⚠️ **STOP: najpierw zrób kopię zapasową Home Assistanta.** Przejdź do **Ustawienia → System → Kopie zapasowe → Utwórz kopię teraz**, poczekaj, aż się skończy, i wróć tutaj.\n\nClan Radar znalazł twoją rodzinę sprzed aktualizacji.\n\nZaznacz pole i zatwierdź, aby przenieść wszystko do Clan Radar: osoby z ich telefonami i linkami, historię lokalizacji, logowania Find My, miejsca, ustawienia i alerty utworzone na mapie. Nikt nie musi ponownie konfigurować telefonu.\n\nEncje będą się nazywać clan_radar_… i zachowają historię. Jeśli masz własne automatyzacje lub pulpity ze starymi nazwami, zaktualizuj je później.",
+        "data": {
+          "backup": "Kopia zapasowa jest zrobiona i zakończona"
+        }
+      },
+      "found": {
+        "title": "Twoja rodzina wciąż tu jest",
+        "description": "Clan Radar znalazł twoją poprzednią rodzinę: **{names}**.\n\nChcesz ją przywrócić czy zacząć z pustą mapą?",
+        "menu_options": {
+          "bring_back": "Przywróć moją rodzinę",
+          "start_new": "Zacznij od nowa, bez nich"
+        }
+      },
+      "bring_back": {
+        "title": "Przywróć swoją rodzinę",
+        "description": "⚠️ **STOP: najpierw zrób kopię zapasową Home Assistanta.** Przejdź do **Ustawienia → System → Kopie zapasowe → Utwórz kopię teraz**, poczekaj, aż się skończy, i wróć tutaj.\n\nTo przywróci: **{names}**, wraz z linkami telefonów, historią lokalizacji, logowaniami Find My, adresami zapisanych miejsc, uprawnieniami i alertami utworzonymi na mapie.\n\n**Następnie wybierz ten sam sposób połączenia co wcześniej.** Wtedy nikt nie musi ponownie konfigurować telefonu.\n- Nabu Casa, Cloudflare, Tailscale → **Use my own remote access**\n- clanradar.net → **Connect an existing household**\n\nTwoje wybory w sekcji Konfiguruj, na przykład tryb prywatny i czas przechowywania historii, przepadły razem ze starą konfiguracją. Sprawdź je potem ponownie.",
+        "data": {
+          "backup": "Kopia zapasowa jest zrobiona i zakończona"
+        }
       }
     },
     "abort": {
       "already_configured": "Clan Radar jest już skonfigurowany.",
       "no_remote_access": "Clan Radar wymaga, aby Twój Home Assistant był dostępny spoza domu, żeby telefony korzystające z danych komórkowych mogły wysyłać lokalizację.\n\nNajprościej: włącz dostęp zdalny Home Assistant Cloud (Nabu Casa). Darmowe alternatywy: Cloudflare Tunnel z własną domeną albo Tailscale. Zobacz przewodnik konfiguracji: {guide_url}\n\nNastępnie dodaj Clan Radar ponownie."
+    },
+    "error": {
+      "backup_first": "Najpierw zrób kopię zapasową, a potem zaznacz pole. Nic jeszcze nie zostało zmienione."
     }
   },
   "options": {
@@ -46,6 +71,25 @@
         "member": {
           "name": "Członek",
           "description": "Identyfikator członka Clan Radar"
+        }
+      }
+    }
+  },
+  "issues": {
+    "family_found": {
+      "title": "Clan Radar jest pusty, ale twoja rodzina wciąż tu jest",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Przywróć swoją rodzinę",
+            "description": "⚠️ **STOP: najpierw zrób kopię zapasową Home Assistanta.** Przejdź do **Ustawienia → System → Kopie zapasowe → Utwórz kopię teraz**, poczekaj, aż się skończy, i wróć tutaj.\n\nTo przywróci: **{names}**, wraz z linkami telefonów, historią lokalizacji, logowaniami Find My, adresami zapisanych miejsc, uprawnieniami i alertami utworzonymi na mapie. Clan Radar sam uruchomi się ponownie.\n\nTwoje wybory w sekcji Konfiguruj, na przykład tryb prywatny i czas przechowywania historii, nie są tym objęte. Sprawdź je potem ponownie.",
+            "data": {
+              "backup": "Kopia zapasowa jest zrobiona i zakończona"
+            }
+          }
+        },
+        "error": {
+          "backup_first": "Najpierw zrób kopię zapasową, a potem zaznacz pole. Nic jeszcze nie zostało zmienione."
         }
       }
     }

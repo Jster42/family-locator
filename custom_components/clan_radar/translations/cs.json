@@ -4,11 +4,36 @@
       "user": {
         "title": "Clan Radar",
         "description": "Telefony rodiny budou posílat svou polohu do tohoto Home Assistant přes: {via}.\n\nPo nastavení přidej osoby z mapy Clan Radar a každé pošli její odkaz pro nastavení."
+      },
+      "bring_over": {
+        "title": "Převeďte svou rodinu",
+        "description": "⚠️ **STOP: nejdřív si udělejte zálohu Home Assistanta.** Přejděte do **Nastavení → Systém → Zálohy → Zálohovat nyní**, počkejte, až se dokončí, a pak se sem vraťte.\n\nClan Radar našel vaši rodinu z doby před aktualizací.\n\nZaškrtněte políčko a odešlete, aby se vše přesunulo do Clan Radar: lidé s jejich telefony a odkazy, historie polohy, přihlášení k Find My, místa, nastavení a upozornění vytvořená na mapě. Nikdo nemusí znovu nastavovat telefon.\n\nEntity se přejmenují na clan_radar_… a zachovají si historii. Pokud máte vlastní automatizace nebo panely se starými názvy, potom je upravte.",
+        "data": {
+          "backup": "Zálohu mám hotovou a dokončenou"
+        }
+      },
+      "found": {
+        "title": "Vaše rodina je stále tady",
+        "description": "Clan Radar našel vaši dřívější rodinu: **{names}**.\n\nChcete ji vrátit, nebo začít s prázdnou mapou?",
+        "menu_options": {
+          "bring_back": "Vrátit mou rodinu",
+          "start_new": "Začít znovu, bez nich"
+        }
+      },
+      "bring_back": {
+        "title": "Vraťte svou rodinu",
+        "description": "⚠️ **STOP: nejdřív si udělejte zálohu Home Assistanta.** Přejděte do **Nastavení → Systém → Zálohy → Zálohovat nyní**, počkejte, až se dokončí, a pak se sem vraťte.\n\nVrátí se **{names}**: odkazy telefonů, historie polohy, přihlášení k Find My, adresy uložených míst, oprávnění a upozornění vytvořená na mapě.\n\n**Potom zvolte stejný způsob připojení jako dřív.** Pak nikdo nemusí znovu nastavovat telefon.\n- Nabu Casa, Cloudflare, Tailscale → **Use my own remote access**\n- clanradar.net → **Connect an existing household**\n\nVaše volby v části Nastavit, například soukromý režim a jak dlouho se historie uchovává, zmizely se starým nastavením. Potom je znovu zkontrolujte.",
+        "data": {
+          "backup": "Zálohu mám hotovou a dokončenou"
+        }
       }
     },
     "abort": {
       "already_configured": "Clan Radar je už nastavený.",
       "no_remote_access": "Clan Radar potřebuje, aby byl tvůj Home Assistant dostupný i mimo domov, aby telefony na mobilních datech mohly posílat svou polohu.\n\nNejjednodušší: zapni vzdálený přístup Home Assistant Cloud (Nabu Casa). Bezplatné alternativy: Cloudflare Tunnel s vlastní doménou, nebo Tailscale. Viz návod k nastavení: {guide_url}\n\nPak Clan Radar přidej znovu."
+    },
+    "error": {
+      "backup_first": "Nejdřív udělejte zálohu a pak zaškrtněte políčko. Zatím se nic nezměnilo."
     }
   },
   "options": {
@@ -46,6 +71,25 @@
         "member": {
           "name": "Člen",
           "description": "ID člena Clan Radar"
+        }
+      }
+    }
+  },
+  "issues": {
+    "family_found": {
+      "title": "Clan Radar je prázdný, ale vaše rodina je stále tady",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Vraťte svou rodinu",
+            "description": "⚠️ **STOP: nejdřív si udělejte zálohu Home Assistanta.** Přejděte do **Nastavení → Systém → Zálohy → Zálohovat nyní**, počkejte, až se dokončí, a pak se sem vraťte.\n\nVrátí se **{names}**: odkazy telefonů, historie polohy, přihlášení k Find My, adresy uložených míst, oprávnění a upozornění vytvořená na mapě. Clan Radar se sám restartuje.\n\nVaše volby v části Nastavit, například soukromý režim a jak dlouho se historie uchovává, do toho nepatří. Potom je znovu zkontrolujte.",
+            "data": {
+              "backup": "Zálohu mám hotovou a dokončenou"
+            }
+          }
+        },
+        "error": {
+          "backup_first": "Nejdřív udělejte zálohu a pak zaškrtněte políčko. Zatím se nic nezměnilo."
         }
       }
     }

@@ -4,11 +4,36 @@
       "user": {
         "title": "Clan Radar",
         "description": "Perheen puhelimet lähettävät sijaintinsa tähän Home Assistantiin reittiä: {via}.\n\nLisää asennuksen jälkeen henkilöt Clan Radar -kartalta ja lähetä jokaiselle oma asennuslinkki."
+      },
+      "bring_over": {
+        "title": "Tuo perheesi mukaan",
+        "description": "⚠️ **SEIS: tee ensin Home Assistantin varmuuskopio.** Avaa **Asetukset → Järjestelmä → Varmuuskopiot → Varmuuskopioi nyt**, odota, että se valmistuu, ja palaa sitten tänne.\n\nClan Radar löysi perheesi ajalta ennen päivitystä.\n\nRastita ruutu ja lähetä, niin kaikki siirtyy Clan Radariin: ihmiset puhelimineen ja linkkeineen, sijaintihistoria, Find My -kirjautumiset, paikat, asetukset ja kartalla tehdyt hälytykset. Kenenkään ei tarvitse ottaa puhelintaan uudelleen käyttöön.\n\nEntiteettien uudet nimet alkavat clan_radar_… ja niiden historia säilyy. Jos sinulla on omia automaatioita tai näkymiä vanhoilla nimillä, päivitä ne sen jälkeen.",
+        "data": {
+          "backup": "Olen tehnyt varmuuskopion ja se on valmis"
+        }
+      },
+      "found": {
+        "title": "Perheesi on yhä täällä",
+        "description": "Clan Radar löysi aiemman perheesi: **{names}**.\n\nHaluatko palauttaa sen vai aloittaa tyhjällä kartalla?",
+        "menu_options": {
+          "bring_back": "Palauta perheeni",
+          "start_new": "Aloita alusta ilman heitä"
+        }
+      },
+      "bring_back": {
+        "title": "Palauta perheesi",
+        "description": "⚠️ **SEIS: tee ensin Home Assistantin varmuuskopio.** Avaa **Asetukset → Järjestelmä → Varmuuskopiot → Varmuuskopioi nyt**, odota, että se valmistuu, ja palaa sitten tänne.\n\nTämä palauttaa: **{names}**, sekä puhelinten linkit, sijaintihistorian, Find My -kirjautumiset, tallennettujen paikkojen osoitteet, käyttöoikeudet ja kartalla tehdyt hälytykset.\n\n**Valitse seuraavaksi sama yhteystapa kuin aiemmin.** Silloin kenenkään ei tarvitse ottaa puhelintaan uudelleen käyttöön.\n- Nabu Casa, Cloudflare, Tailscale → **Use my own remote access**\n- clanradar.net → **Connect an existing household**\n\nMääritä-kohdan valintasi, kuten yksityinen tila ja historian säilytysaika, katosivat vanhan asennuksen mukana. Tarkista ne sen jälkeen uudelleen.",
+        "data": {
+          "backup": "Olen tehnyt varmuuskopion ja se on valmis"
+        }
       }
     },
     "abort": {
       "already_configured": "Clan Radar on jo määritetty.",
       "no_remote_access": "Clan Radar vaatii, että Home Assistant on tavoitettavissa kodin ulkopuolelta, jotta mobiilidataa käyttävät puhelimet voivat lähettää sijaintinsa.\n\nHelpoin tapa: ota käyttöön Home Assistant Cloudin (Nabu Casa) etäkäyttö. Ilmaiset vaihtoehdot: Cloudflare Tunnel omalla verkkotunnuksella tai Tailscale. Katso asennusohje: {guide_url}\n\nLisää sitten Clan Radar uudelleen."
+    },
+    "error": {
+      "backup_first": "Tee ensin varmuuskopio ja rastita sitten ruutu. Mitään ei ole vielä muutettu."
     }
   },
   "options": {
@@ -46,6 +71,25 @@
         "member": {
           "name": "Jäsen",
           "description": "Clan Radar -jäsenen tunnus"
+        }
+      }
+    }
+  },
+  "issues": {
+    "family_found": {
+      "title": "Clan Radar on tyhjä, mutta perheesi on yhä täällä",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Palauta perheesi",
+            "description": "⚠️ **SEIS: tee ensin Home Assistantin varmuuskopio.** Avaa **Asetukset → Järjestelmä → Varmuuskopiot → Varmuuskopioi nyt**, odota, että se valmistuu, ja palaa sitten tänne.\n\nTämä palauttaa: **{names}**, sekä puhelinten linkit, sijaintihistorian, Find My -kirjautumiset, tallennettujen paikkojen osoitteet, käyttöoikeudet ja kartalla tehdyt hälytykset. Clan Radar käynnistyy itsestään uudelleen.\n\nMääritä-kohdan valintasi, kuten yksityinen tila ja historian säilytysaika, eivät sisälly tähän. Tarkista ne sen jälkeen uudelleen.",
+            "data": {
+              "backup": "Olen tehnyt varmuuskopion ja se on valmis"
+            }
+          }
+        },
+        "error": {
+          "backup_first": "Tee ensin varmuuskopio ja rastita sitten ruutu. Mitään ei ole vielä muutettu."
         }
       }
     }

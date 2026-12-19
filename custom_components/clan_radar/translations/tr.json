@@ -6,13 +6,34 @@
         "description": "Aile telefonları konumlarını bu Home Assistant'a şu yolla gönderecek: {via}.\n\nKurulumdan sonra Clan Radar haritasından kişileri ekle ve her birine kurulum bağlantısını gönder."
       },
       "bring_over": {
-        "title": "Ailenizi taşıyın",
-        "description": "Clan Radar, güncellemeden önceki ailenizi buldu.\n\nHer şeyi Clan Radar'a taşımak için Gönder'e dokunun: kişiler, telefonları ve telefon bağlantıları, konum geçmişi, Find My oturumları, yerler, ayarlar ve haritada oluşturulan uyarılar. Kimsenin telefonunu yeniden kurması gerekmez.\n\nVarlıkların adları eski adlardan clan_radar_… olarak değişir ve geçmişlerini korur. Eski varlık adlarıyla kendi otomasyonlarınızı veya panolarınızı yaptıysanız, sonra güncelleyin.\n\nÖnce bir Home Assistant yedeği alın."
+        "title": "Aileni buraya taşı",
+        "description": "⚠️ **DUR: önce Home Assistant yedeği al.** **Ayarlar → Sistem → Yedekler → Şimdi yedekle** bölümüne git, bitmesini bekle, sonra buraya dön.\n\nClan Radar, güncellemeden önceki aileni buldu.\n\nHer şeyi Clan Radar'a taşımak için kutuyu işaretleyip gönder: kişiler, telefonları ve bağlantıları, konum geçmişi, Find My oturumları, yerler, ayarlar ve haritada oluşturulan uyarılar. Kimsenin telefonunu yeniden ayarlaması gerekmez.\n\nVarlıkların adı clan_radar_… olur ve geçmişleri korunur. Eski adları kullanan kendi otomasyonların veya panellerin varsa sonra onları güncelle.",
+        "data": {
+          "backup": "Yedek aldım ve tamamlandı"
+        }
+      },
+      "found": {
+        "title": "Ailen hâlâ burada",
+        "description": "Clan Radar önceki aileni buldu: **{names}**.\n\nOnları geri getirmek mi, yoksa boş bir haritayla başlamak mı istersin?",
+        "menu_options": {
+          "bring_back": "Ailemi geri getir",
+          "start_new": "Onlar olmadan yeniden başla"
+        }
+      },
+      "bring_back": {
+        "title": "Aileni geri getir",
+        "description": "⚠️ **DUR: önce Home Assistant yedeği al.** **Ayarlar → Sistem → Yedekler → Şimdi yedekle** bölümüne git, bitmesini bekle, sonra buraya dön.\n\nBu işlem **{names}** için şunları geri getirir: telefon bağlantıları, konum geçmişi, Find My oturumları, kayıtlı yerlerin adresleri, izinler ve haritada oluşturulan uyarılar.\n\n**Sonra, daha önce kullandığın bağlantı yöntemini seç.** Böylece kimsenin telefonunu yeniden ayarlaması gerekmez.\n- Nabu Casa, Cloudflare, Tailscale → **Use my own remote access**\n- clanradar.net → **Connect an existing household**\n\nYapılandır bölümündeki seçimlerin, örneğin gizli mod ve geçmişin ne kadar saklanacağı, eski kurulumla birlikte silindi. Sonra bunları yeniden kontrol et.",
+        "data": {
+          "backup": "Yedek aldım ve tamamlandı"
+        }
       }
     },
     "abort": {
       "already_configured": "Clan Radar zaten kurulu.",
       "no_remote_access": "Clan Radar'ın çalışması için Home Assistant'ının evin dışından erişilebilir olması gerekir; böylece mobil veri kullanan telefonlar konumlarını gönderebilir.\n\nEn kolayı: Home Assistant Cloud (Nabu Casa) uzaktan erişimini aç. Ücretsiz alternatifler: kendi alan adınla bir Cloudflare Tunnel veya Tailscale. Kurulum kılavuzuna bak: {guide_url}\n\nSonra Clan Radar'ı tekrar ekle."
+    },
+    "error": {
+      "backup_first": "Önce yedek al, sonra kutuyu işaretle. Henüz hiçbir şey değiştirilmedi."
     }
   },
   "options": {
@@ -51,6 +72,25 @@
         "member": {
           "name": "Üye",
           "description": "Kişinin Clan Radar takip cihazı (device_tracker.clan_radar_…). Yalnızca üye kimliği de çalışır."
+        }
+      }
+    }
+  },
+  "issues": {
+    "family_found": {
+      "title": "Clan Radar boş, ama ailen hâlâ burada",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Aileni geri getir",
+            "description": "⚠️ **DUR: önce Home Assistant yedeği al.** **Ayarlar → Sistem → Yedekler → Şimdi yedekle** bölümüne git, bitmesini bekle, sonra buraya dön.\n\nBu işlem **{names}** için şunları geri getirir: telefon bağlantıları, konum geçmişi, Find My oturumları, kayıtlı yerlerin adresleri, izinler ve haritada oluşturulan uyarılar. Clan Radar kendiliğinden yeniden başlar.\n\nYapılandır bölümündeki seçimlerin, örneğin gizli mod ve geçmişin ne kadar saklanacağı, buna dahil değil. Sonra bunları yeniden kontrol et.",
+            "data": {
+              "backup": "Yedek aldım ve tamamlandı"
+            }
+          }
+        },
+        "error": {
+          "backup_first": "Önce yedek al, sonra kutuyu işaretle. Henüz hiçbir şey değiştirilmedi."
         }
       }
     }

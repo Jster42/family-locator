@@ -4,11 +4,36 @@
       "user": {
         "title": "Clan Radar",
         "description": "De telefoons van het gezin sturen hun locatie naar deze Home Assistant via: {via}.\n\nVoeg na de installatie mensen toe via de Clan Radar-kaart en stuur iedereen zijn eigen installatielink."
+      },
+      "bring_over": {
+        "title": "Haal je gezin over",
+        "description": "⚠️ **STOP: maak eerst een back-up van Home Assistant.** Ga naar **Instellingen → Systeem → Back-ups → Nu back-up maken**, wacht tot die klaar is en kom dan hier terug.\n\nClan Radar heeft je gezin van vóór de update gevonden.\n\nVink het vakje aan en verstuur om alles naar Clan Radar te verhuizen: personen met hun telefoons en links, locatiegeschiedenis, Find My-aanmeldingen, plaatsen, instellingen en de meldingen die op de kaart zijn gemaakt. Niemand hoeft zijn telefoon opnieuw in te stellen.\n\nEntiteiten heten daarna clan_radar_… en houden hun geschiedenis. Heb je eigen automatiseringen of dashboards met de oude namen, pas die dan daarna aan.",
+        "data": {
+          "backup": "Ik heb een back-up gemaakt en die is klaar"
+        }
+      },
+      "found": {
+        "title": "Je gezin is er nog",
+        "description": "Clan Radar heeft het gezin gevonden dat je eerder had: **{names}**.\n\nWil je het terughalen of met een lege kaart beginnen?",
+        "menu_options": {
+          "bring_back": "Mijn gezin terughalen",
+          "start_new": "Opnieuw beginnen, zonder hen"
+        }
+      },
+      "bring_back": {
+        "title": "Haal je gezin terug",
+        "description": "⚠️ **STOP: maak eerst een back-up van Home Assistant.** Ga naar **Instellingen → Systeem → Back-ups → Nu back-up maken**, wacht tot die klaar is en kom dan hier terug.\n\nDit haalt **{names}** terug: telefoonlinks, locatiegeschiedenis, Find My-aanmeldingen, adressen van opgeslagen plaatsen, rechten en de meldingen die op de kaart zijn gemaakt.\n\n**Kies hierna dezelfde manier van verbinden als eerst.** Dan hoeft niemand zijn telefoon opnieuw in te stellen.\n- Nabu Casa, Cloudflare, Tailscale → **Use my own remote access**\n- clanradar.net → **Connect an existing household**\n\nJe keuzes onder Configureren, zoals de privémodus en hoe lang de geschiedenis bewaard blijft, zijn met de oude installatie verloren gegaan. Controleer ze daarna opnieuw.",
+        "data": {
+          "backup": "Ik heb een back-up gemaakt en die is klaar"
+        }
       }
     },
     "abort": {
       "already_configured": "Clan Radar is al ingesteld.",
       "no_remote_access": "Clan Radar heeft een Home Assistant nodig die van buiten je huis bereikbaar is, zodat telefoons op mobiele data hun locatie kunnen sturen.\n\nHet makkelijkst: zet externe toegang via Home Assistant Cloud (Nabu Casa) aan. Gratis alternatieven: een Cloudflare Tunnel met je eigen domein, of Tailscale. Zie de installatiehandleiding: {guide_url}\n\nVoeg Clan Radar daarna opnieuw toe."
+    },
+    "error": {
+      "backup_first": "Maak eerst een back-up en vink dan het vakje aan. Er is nog niets veranderd."
     }
   },
   "options": {
@@ -46,6 +71,25 @@
         "member": {
           "name": "Lid",
           "description": "Clan Radar-lid-ID"
+        }
+      }
+    }
+  },
+  "issues": {
+    "family_found": {
+      "title": "Clan Radar is leeg, maar je gezin is er nog",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Haal je gezin terug",
+            "description": "⚠️ **STOP: maak eerst een back-up van Home Assistant.** Ga naar **Instellingen → Systeem → Back-ups → Nu back-up maken**, wacht tot die klaar is en kom dan hier terug.\n\nDit haalt **{names}** terug: telefoonlinks, locatiegeschiedenis, Find My-aanmeldingen, adressen van opgeslagen plaatsen, rechten en de meldingen die op de kaart zijn gemaakt. Clan Radar start vanzelf opnieuw.\n\nJe keuzes onder Configureren, zoals de privémodus en hoe lang de geschiedenis bewaard blijft, horen hier niet bij. Controleer ze daarna opnieuw.",
+            "data": {
+              "backup": "Ik heb een back-up gemaakt en die is klaar"
+            }
+          }
+        },
+        "error": {
+          "backup_first": "Maak eerst een back-up en vink dan het vakje aan. Er is nog niets veranderd."
         }
       }
     }

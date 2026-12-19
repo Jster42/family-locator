@@ -4,11 +4,36 @@
       "user": {
         "title": "Clan Radar",
         "description": "Die Handys der Familie senden ihren Standort über {via} an dieses Home Assistant.\n\nFüge nach der Einrichtung Personen über die Clan Radar-Karte hinzu und schick jeder Person ihren Einrichtungslink."
+      },
+      "bring_over": {
+        "title": "Hol deine Familie herüber",
+        "description": "⚠️ **STOPP: Mach zuerst ein Home-Assistant-Backup.** Geh zu **Einstellungen → System → Backups → Jetzt sichern**, warte, bis es fertig ist, und komm dann hierher zurück.\n\nClan Radar hat deine Familie aus der Zeit vor dem Update gefunden.\n\nSetz das Häkchen und bestätige, um alles zu Clan Radar umzuziehen: Personen mit ihren Handys und Handy-Links, Standortverlauf, Find-My-Anmeldungen, Orte, Einstellungen und die auf der Karte erstellten Benachrichtigungen. Niemand muss sein Handy neu einrichten.\n\nDie Entitäten heißen danach clan_radar_… und behalten ihren Verlauf. Wenn du eigene Automationen oder Dashboards mit den alten Namen hast, pass sie danach an.",
+        "data": {
+          "backup": "Ich habe ein Backup gemacht und es ist fertig"
+        }
+      },
+      "found": {
+        "title": "Deine Familie ist noch da",
+        "description": "Clan Radar hat deine bisherige Familie gefunden: **{names}**.\n\nMöchtest du sie zurückholen oder mit einer leeren Karte anfangen?",
+        "menu_options": {
+          "bring_back": "Meine Familie zurückholen",
+          "start_new": "Neu anfangen, ohne sie"
+        }
+      },
+      "bring_back": {
+        "title": "Hol deine Familie zurück",
+        "description": "⚠️ **STOPP: Mach zuerst ein Home-Assistant-Backup.** Geh zu **Einstellungen → System → Backups → Jetzt sichern**, warte, bis es fertig ist, und komm dann hierher zurück.\n\nDamit kommen **{names}** zurück: Handy-Links, Standortverlauf, Find-My-Anmeldungen, gespeicherte Adressen von Orten, Berechtigungen und die auf der Karte erstellten Benachrichtigungen.\n\n**Wähle als Nächstes dieselbe Verbindungsart wie früher.** Dann muss niemand sein Handy neu einrichten.\n- Nabu Casa, Cloudflare, Tailscale → **Use my own remote access**\n- clanradar.net → **Connect an existing household**\n\nDeine Einstellungen unter „Konfigurieren“, zum Beispiel der private Modus und wie lange der Verlauf bleibt, sind mit der alten Einrichtung verloren gegangen. Prüf sie danach noch einmal.",
+        "data": {
+          "backup": "Ich habe ein Backup gemacht und es ist fertig"
+        }
       }
     },
     "abort": {
       "already_configured": "Clan Radar ist bereits eingerichtet.",
       "no_remote_access": "Clan Radar braucht ein Home Assistant, das von außerhalb deines Zuhauses erreichbar ist, damit Handys auch über mobile Daten ihren Standort senden können.\n\nAm einfachsten: Schalte den Fernzugriff von Home Assistant Cloud (Nabu Casa) ein. Kostenlose Alternativen: ein Cloudflare Tunnel mit eigener Domain oder Tailscale. Siehe die Einrichtungsanleitung: {guide_url}\n\nFüge Clan Radar danach erneut hinzu."
+    },
+    "error": {
+      "backup_first": "Mach zuerst ein Backup und setz dann das Häkchen. Bisher wurde nichts geändert."
     }
   },
   "options": {
@@ -46,6 +71,25 @@
         "member": {
           "name": "Mitglied",
           "description": "Clan Radar-Mitglieds-ID"
+        }
+      }
+    }
+  },
+  "issues": {
+    "family_found": {
+      "title": "Clan Radar ist leer, aber deine Familie ist noch da",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Hol deine Familie zurück",
+            "description": "⚠️ **STOPP: Mach zuerst ein Home-Assistant-Backup.** Geh zu **Einstellungen → System → Backups → Jetzt sichern**, warte, bis es fertig ist, und komm dann hierher zurück.\n\nDamit kommen **{names}** zurück: Handy-Links, Standortverlauf, Find-My-Anmeldungen, gespeicherte Adressen von Orten, Berechtigungen und die auf der Karte erstellten Benachrichtigungen. Clan Radar startet von selbst neu.\n\nDeine Einstellungen unter „Konfigurieren“, zum Beispiel der private Modus und wie lange der Verlauf bleibt, gehören nicht dazu. Prüf sie danach noch einmal.",
+            "data": {
+              "backup": "Ich habe ein Backup gemacht und es ist fertig"
+            }
+          }
+        },
+        "error": {
+          "backup_first": "Mach zuerst ein Backup und setz dann das Häkchen. Bisher wurde nichts geändert."
         }
       }
     }

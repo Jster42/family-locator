@@ -4,11 +4,36 @@
       "user": {
         "title": "Clan Radar",
         "description": "Familiens telefoner sender posisjonen sin til denne Home Assistant via: {via}.\n\nEtter oppsettet legger du til personer fra Clan Radar-kartet og sender hver av dem oppsettslenken sin."
+      },
+      "bring_over": {
+        "title": "Ta med familien din",
+        "description": "⚠️ **STOPP: ta først en sikkerhetskopi av Home Assistant.** Gå til **Innstillinger → System → Sikkerhetskopier → Sikkerhetskopier nå**, vent til den er ferdig, og kom så tilbake hit.\n\nClan Radar fant familien din fra før oppdateringen.\n\nKryss av i boksen og send inn for å flytte alt til Clan Radar: personer med telefonene og lenkene deres, posisjonshistorikk, Find My-innlogginger, steder, innstillinger og varslene som er laget på kartet. Ingen trenger å sette opp telefonen på nytt.\n\nEntitetene får navn som begynner med clan_radar_… og beholder historikken. Har du egne automasjoner eller dashbord med de gamle navnene, oppdater dem etterpå.",
+        "data": {
+          "backup": "Jeg har tatt en sikkerhetskopi, og den er ferdig"
+        }
+      },
+      "found": {
+        "title": "Familien din er her fortsatt",
+        "description": "Clan Radar fant familien du hadde før: **{names}**.\n\nVil du hente den tilbake eller starte med et tomt kart?",
+        "menu_options": {
+          "bring_back": "Hent tilbake familien min",
+          "start_new": "Start på nytt, uten dem"
+        }
+      },
+      "bring_back": {
+        "title": "Hent tilbake familien din",
+        "description": "⚠️ **STOPP: ta først en sikkerhetskopi av Home Assistant.** Gå til **Innstillinger → System → Sikkerhetskopier → Sikkerhetskopier nå**, vent til den er ferdig, og kom så tilbake hit.\n\nDette henter tilbake **{names}**: telefonlenker, posisjonshistorikk, Find My-innlogginger, adresser til lagrede steder, tillatelser og varslene som er laget på kartet.\n\n**Velg deretter samme måte å koble til på som før.** Da trenger ingen å sette opp telefonen på nytt.\n- Nabu Casa, Cloudflare, Tailscale → **Use my own remote access**\n- clanradar.net → **Connect an existing household**\n\nValgene dine under Konfigurer, for eksempel privat modus og hvor lenge historikken lagres, forsvant med det gamle oppsettet. Sjekk dem igjen etterpå.",
+        "data": {
+          "backup": "Jeg har tatt en sikkerhetskopi, og den er ferdig"
+        }
       }
     },
     "abort": {
       "already_configured": "Clan Radar er allerede satt opp.",
       "no_remote_access": "Clan Radar trenger at Home Assistant kan nås utenfor hjemmet, slik at telefoner på mobildata kan sende posisjonen sin.\n\nEnklest: slå på fjerntilgang i Home Assistant Cloud (Nabu Casa). Gratis alternativer: en Cloudflare Tunnel med eget domene, eller Tailscale. Se oppsettsveiledningen: {guide_url}\n\nLegg deretter til Clan Radar på nytt."
+    },
+    "error": {
+      "backup_first": "Ta først en sikkerhetskopi, og kryss så av i boksen. Ingenting er endret ennå."
     }
   },
   "options": {
@@ -46,6 +71,25 @@
         "member": {
           "name": "Medlem",
           "description": "ID for Clan Radar-medlem"
+        }
+      }
+    }
+  },
+  "issues": {
+    "family_found": {
+      "title": "Clan Radar er tomt, men familien din er her fortsatt",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Hent tilbake familien din",
+            "description": "⚠️ **STOPP: ta først en sikkerhetskopi av Home Assistant.** Gå til **Innstillinger → System → Sikkerhetskopier → Sikkerhetskopier nå**, vent til den er ferdig, og kom så tilbake hit.\n\nDette henter tilbake **{names}**: telefonlenker, posisjonshistorikk, Find My-innlogginger, adresser til lagrede steder, tillatelser og varslene som er laget på kartet. Clan Radar starter på nytt av seg selv.\n\nValgene dine under Konfigurer, for eksempel privat modus og hvor lenge historikken lagres, er ikke med. Sjekk dem igjen etterpå.",
+            "data": {
+              "backup": "Jeg har tatt en sikkerhetskopi, og den er ferdig"
+            }
+          }
+        },
+        "error": {
+          "backup_first": "Ta først en sikkerhetskopi, og kryss så av i boksen. Ingenting er endret ennå."
         }
       }
     }

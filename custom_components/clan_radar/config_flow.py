@@ -39,7 +39,7 @@ from .const import (
     NAME,
     OLD_NAME,
 )
-from .migrate import old_entries
+from .migrate import BRING_BACK, async_bring_back_identity, async_found_family, old_entries
 from .geocoder import clean_geocoder_backend, clean_geocoder_url
 from .valhalla import clean_home_url, clean_urls
 
@@ -153,25 +153,65 @@ EXAMPLE_URL = "https://ha.example.com"
 REMOTE_ACCESS_GUIDE = "https://github.com/hurrell87/Clan-Radar/blob/main/docs/remote-access.md"
 
 
+BACKUP_FIRST = vol.Schema({vol.Required("backup", default=False): bool})
+
+
 class ClanRadarConfigFlow(ConfigFlow, domain=DOMAIN):
     VERSION = 1
+    _bring_back: bool | None = None  # what they chose, when a family from before the rename is still here
+    _names = ""
 
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         await self.async_set_unique_id(DOMAIN)
         self._abort_if_unique_id_configured()
         if old_entries(self.hass):
             return await self.async_step_bring_over()
+        if names := await async_found_family(self.hass):
+            self._names = ", ".join(names)
+            return await self.async_step_found()
+        return self._connect()
+
+    async def async_step_found(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         return self.async_show_menu(
-            step_id="user", menu_options=["relay_new", "relay_existing", "direct"],
+            step_id="found", menu_options=["bring_back", "start_new"], description_placeholders={"names": self._names},
         )
+
+    def _connect(self) -> ConfigFlowResult:
+        return self.async_show_menu(step_id="user", menu_options=["relay_new", "relay_existing", "direct"])
+
+    async def async_step_bring_back(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """The old setup was deleted (the Marketplace asks for that), its family was not."""
+        errors = {}
+        if user_input is not None:
+            if user_input.get("backup"):
+                self._bring_back = True
+                await async_bring_back_identity(self.hass)
+                return self._connect()
+            errors["base"] = "backup_first"
+        return self.async_show_form(
+            step_id="bring_back", data_schema=BACKUP_FIRST, errors=errors, description_placeholders={"names": self._names},
+        )
+
+    async def async_step_start_new(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        self._bring_back = False
+        return self._connect()
+
+    @callback
+    def async_create_entry(self, **kwargs: Any) -> ConfigFlowResult:
+        if self._bring_back is not None:
+            self.hass.data[BRING_BACK] = self._bring_back  # read by the setup that starts right after this
+        return super().async_create_entry(**kwargs)
 
     async def async_step_bring_over(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Set up before the internal rename: keep everything (see migrate.py)."""
-        if user_input is not None:
+        errors = {}
+        if user_input is not None and not user_input.get("backup"):
+            errors["base"] = "backup_first"
+        elif user_input is not None:
             old = old_entries(self.hass)[0]
             title = old.title if old.title and old.title != OLD_NAME else NAME
             return self.async_create_entry(title=title, data=dict(old.data), options=dict(old.options))
-        return self.async_show_form(step_id="bring_over")
+        return self.async_show_form(step_id="bring_over", data_schema=BACKUP_FIRST, errors=errors)
 
     async def async_step_relay_new(self, user_input=None):
         errors = {}

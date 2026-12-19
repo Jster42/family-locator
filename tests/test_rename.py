@@ -92,7 +92,9 @@ async def test_old_home_is_brought_over(hass, tmp_path, hass_storage, person_dat
 
     r = await hass.config_entries.flow.async_init(DOMAIN, context={"source": config_entries.SOURCE_USER})
     assert r["type"] is data_entry_flow.FlowResultType.FORM and r["step_id"] == "bring_over"
-    r = await hass.config_entries.flow.async_configure(r["flow_id"], {})
+    r = await hass.config_entries.flow.async_configure(r["flow_id"], {"backup": False})
+    assert r["errors"] == {"base": "backup_first"} and not hass.config_entries.async_entries(DOMAIN)  # nothing moved yet
+    r = await hass.config_entries.flow.async_configure(r["flow_id"], {"backup": True})
     assert r["type"] is data_entry_flow.FlowResultType.CREATE_ENTRY
     await hass.async_block_till_done()
     entry = hass.config_entries.async_entries(DOMAIN)[0]
@@ -149,7 +151,7 @@ async def test_broken_yaml_doesnt_keep_the_family_offline(hass, tmp_path):
     old = MockConfigEntry(domain=OLD_DOMAIN, title="Family Locator", data={}, options={"private_mode": True})
     old.add_to_hass(hass)
     r = await hass.config_entries.flow.async_init(DOMAIN, context={"source": config_entries.SOURCE_USER})
-    r = await hass.config_entries.flow.async_configure(r["flow_id"], {})
+    r = await hass.config_entries.flow.async_configure(r["flow_id"], {"backup": True})
     await hass.async_block_till_done()
     entry = hass.config_entries.async_entries(DOMAIN)[0]
     assert entry.state is config_entries.ConfigEntryState.LOADED
