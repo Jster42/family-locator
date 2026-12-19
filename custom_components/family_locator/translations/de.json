@@ -18,7 +18,8 @@
         "data": {
           "retention_days": "Standortverlauf aufbewahren (Tage)",
           "move_speed_mph": "Handys ab dieser Geschwindigkeit auf Live-Ortung umschalten (mph; 15 mph sind etwa 24 km/h)",
-          "crash_check": "Unfallprüfung (fragt nach einem möglichen Unfall „Alles in Ordnung?“ und alarmiert dann die Familie)"
+          "crash_check": "Unfallprüfung (fragt nach einem möglichen Unfall „Alles in Ordnung?“ und alarmiert dann die Familie)",
+          "zone_sync_unencrypted": "Orte auch auf Handys ohne Verschlüsselung aktualisieren (ältere Setup-Links)"
         }
       }
     }

@@ -18,7 +18,8 @@
         "data": {
           "retention_days": "Conservar el historial de ubicaciones durante (días)",
           "move_speed_mph": "Cambiar los teléfonos a seguimiento en directo por encima de esta velocidad (mph; 15 mph son unos 24 km/h)",
-          "crash_check": "Comprobación de accidente (pregunta «¿Estás bien?» tras un posible accidente y luego avisa a la familia)"
+          "crash_check": "Comprobación de accidente (pregunta «¿Estás bien?» tras un posible accidente y luego avisa a la familia)",
+          "zone_sync_unencrypted": "Actualizar también los lugares en teléfonos sin cifrado (enlaces de configuración antiguos)"
         }
       }
     }
