@@ -180,6 +180,37 @@ async def _bring_alerts(hass: HomeAssistant) -> list[tuple[str, str]]:
     return moved
 
 
+NOTE_ID = f"{DOMAIN}_rename"
+
+
+@callback
+def _notify_own_automations(hass: HomeAssistant, renamed: dict[str, str]) -> None:
+    """Point admins at any of their OWN automations, scripts or dashboards that still name the old trackers.
+
+    The map's own alerts are moved for them; everything written by hand is left alone (it could name anything),
+    so a one-time notice lists the trackers that were renamed, old name to new.
+    """
+    trackers = sorted((old, new) for old, new in renamed.items() if old.startswith("device_tracker."))
+    if not trackers:
+        return
+    from homeassistant.components import persistent_notification  # noqa: PLC0415
+
+    lines = "\n".join(f"- `{old}` → `{new}`" for old, new in trackers)
+    persistent_notification.async_create(
+        hass,
+        (
+            "Your family, their location history and the map's own alerts all moved over to Clan Radar's new "
+            "names automatically — nothing to do there.\n\n"
+            "If **you** wrote any automations, scripts or dashboard cards that name the old trackers, update "
+            "them to the new names:\n\n"
+            f"{lines}\n\n"
+            "Any other entities you used follow the same pattern: `family_locator_…` becomes `clan_radar_…`."
+        ),
+        title="Clan Radar: update your own automations",
+        notification_id=NOTE_ID,
+    )
+
+
 async def async_bring_over(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Move a setup from before the rename into this one. False when there is none."""
     olds = old_entries(hass)
@@ -202,5 +233,6 @@ async def async_bring_over(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         _LOGGER.exception("The family is across, but the map's alerts couldn't all be updated. Check automations.yaml")
     for old in olds:
         await hass.config_entries.async_remove(old.entry_id)
+    _notify_own_automations(hass, renamed)
     _LOGGER.info("Brought the family over from before the rename (%d alerts)", len(moved))
     return True

@@ -18,7 +18,8 @@ Everything comes along: people and their phone links, location history, Find My 
 places, settings, permissions, and the alerts made on the map. Nobody has to set up their phone again. **Until you do
 this, the map shows nobody and phones aren't tracked.**
 - **Entity names now start with `clan_radar_`**, for example `device_tracker.clan_radar_sam`, and keep their history. Alerts
-  made on the map are updated for you. Automations, scripts or dashboards you built yourself need the new names.
+  made on the map are updated for you. Automations, scripts or dashboards you built yourself need the new names, and once
+  your family is over, Home Assistant shows a notice listing the renamed trackers so you know what to change.
 - **Actions now start with `clan_radar.`**, for example `clan_radar.watch`.
 - Your old family file stays in `.storage` as a safety copy.
 - If the old `family_locator` folder is still in `custom_components` afterwards, delete it and restart.
