@@ -28,7 +28,7 @@ Locator again.
 
 ### The map card says "Custom element doesn't exist: people-map-card"
 The card's file hasn't loaded yet. Refresh the page (on a computer: Ctrl+F5, or Cmd+Shift+R on a Mac). In the
-Home Assistant phone app: **Settings → Companion app → Reset frontend cache**, then reopen the app. If it still
+Home Assistant phone app: **Settings → Companion app → Troubleshooting (Debugging on iPhone) → Reset frontend cache**, then reopen the app. If it still
 doesn't show, restart Home Assistant once; Clan Radar adds the card to your dashboards when it starts.
 
 ### I updated, but the card still looks like the old version
@@ -311,6 +311,6 @@ Enable debug logging**, reproduce the problem, then turn it off again and the lo
 
 ### The map didn't change after an update
 Your phone or browser may still be using the copy of the map it saved before the update. In the Home Assistant app:
-**Settings → Companion app → Debugging → Reset frontend cache**, then reopen the app (or swipe the app closed and open
+**Settings → Companion app → Troubleshooting (Debugging on iPhone) → Reset frontend cache**, then reopen the app (or swipe the app closed and open
 it again). In a computer browser, press **Ctrl+Shift+R** (Cmd+Shift+R on a Mac). Wall displays: reload the page or
 restart the display.

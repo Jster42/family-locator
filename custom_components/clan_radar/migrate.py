@@ -1,6 +1,6 @@
 """Bring over a home that was set up before Clan Radar had its own internal name.
 
-Up to 0.9.0 the integration's internal id was OLD_DOMAIN below. Home Assistant can't rename a domain in
+Up to 0.9.1 the integration's internal id was OLD_DOMAIN below. Home Assistant can't rename a domain in
 place, so after updating, an admin adds Clan Radar once (Settings → Devices & services → Add integration),
 agrees to bring the family over, and this moves everything across:
 

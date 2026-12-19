@@ -6,7 +6,7 @@
 </p>
 <p align="center"><sub>Clan Radar is free. If it helps your family, a small tip keeps it going. Thank you! 🙏</sub></p>
 
-<p align="center"><b>Clan Radar used to be called Family Locator.</b> Same project, new name. If you already use it, see the <a href="CHANGELOG.md">changelog</a> for the one step after updating to 0.9.1.</p>
+<p align="center"><b>Clan Radar used to be called Family Locator.</b> Same project, new name. If you already use it, see the <a href="CHANGELOG.md">changelog</a> for the one step after updating to 0.9.2.</p>
 
 **A private family locator that runs on your own Home Assistant.** See where everyone is, follow a drive live, look back at trips, get alerts when someone arrives or leaves, and get an "Are you OK?" check after a sudden stop. Your family's locations are end-to-end encrypted and stored only in your home. There's no Clan Radar company, account or subscription.
 
@@ -368,7 +368,7 @@ See the **[troubleshooting and setup guide](docs/troubleshooting.md)**. The most
 - **Someone jumps between two spots on the map:** they still have a second tracker, usually the Home Assistant app's location sharing. Turn off that app's location sensors, or remove that tracker from their Home Assistant person.
 - **iPhone updates are slow:** don't swipe OwnTracks closed, keep Background App Refresh on, and avoid Low Power Mode.
 - **Android stops reporting:** set OwnTracks battery use to **Unrestricted**.
-- **The card doesn't show or looks old after an update:** refresh the page, or in the phone app use Settings → Companion app → Reset frontend cache.
+- **The card doesn't show or looks old after an update:** refresh the page, or in the phone app use Settings → Companion app → Troubleshooting (Debugging on iPhone) → Reset frontend cache, then close the app and open it again. From 0.9.1 the map does this by itself.
 
 ## Map services used
 
