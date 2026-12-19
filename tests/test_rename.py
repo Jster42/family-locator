@@ -49,6 +49,7 @@ async def test_old_home_is_brought_over(hass, tmp_path, hass_storage):
     hass.config.config_dir = str(tmp_path)
     assert await async_setup_component(hass, "http", {})
     assert await async_setup_component(hass, "person", {})
+    assert await async_setup_component(hass, "persistent_notification", {})
     cfg = hass.config.config_dir
     os.makedirs(os.path.join(cfg, ".storage", f"{OLD_DOMAIN}_findmy"), exist_ok=True)
     os.makedirs(os.path.join(cfg, OLD_DOMAIN), exist_ok=True)
@@ -110,6 +111,13 @@ async def test_old_home_is_brought_over(hass, tmp_path, hass_storage):
     assert a["actions"][0]["data"]["data"]["tag"] == "cr_1700000000000"
     assert own == {"id": "1690000000", "alias": "My own automation, about family_locator", "triggers": [], "actions": []}
     assert entities.async_get(rule.entity_id).unique_id == "cr_1700000000000"
+
+    # A one-time notice lists the renamed trackers so admins can fix their own automations by hand.
+    from homeassistant.components import persistent_notification as pn  # noqa: PLC0415
+
+    note = pn._async_get_or_create_notifications(hass).get("clan_radar_rename")
+    assert note is not None
+    assert "`device_tracker.family_locator_sam` → `device_tracker.clan_radar_sam`" in note["message"]
 
 
 async def test_new_home_skips_the_step(hass):
