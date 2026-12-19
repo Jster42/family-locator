@@ -508,5 +508,14 @@
  "Or pick any color": "Albo wybierz dowolny kolor",
  "Go back to the automatic color": "Wróć do koloru automatycznego",
  "Admins can pick each person’s color: tap the person, then Color. Everyone in the family sees it.": "Administratorzy mogą wybrać kolor każdej osoby: stuknij osobę, a potem Kolor. Widzi go cała rodzina.",
- "People glide to their new spot on the map instead of jumping.": "Osoby płynnie przesuwają się na mapie w nowe miejsce, zamiast przeskakiwać."
+ "People glide to their new spot on the map instead of jumping.": "Osoby płynnie przesuwają się na mapie w nowe miejsce, zamiast przeskakiwać.",
+ "Wrong address?": "Zły adres?",
+ "Correct the address": "Popraw adres",
+ "Type the right address for where {name} is now. Anyone who stops here shows it, in trips too.": "Wpisz właściwy adres miejsca, w którym teraz jest {name}. Zobaczy go każdy, kto się tu zatrzyma, także w przejazdach.",
+ "The address is saved.": "Adres jest zapisany.",
+ "House number wrong? Tap the person, then Wrong address? and type the right one. It stays, for everyone.": "Zły numer domu? Stuknij osobę, potem Zły adres? i wpisz właściwy. Zostanie zapisany dla wszystkich.",
+ "Address to show": "Wyświetlany adres",
+ "Leave it empty to use the address looked up from the map.": "Pozostaw puste, aby używać adresu znalezionego na mapie.",
+ "e.g. 123 Main St, Springfield": "np. Główna 123, Kraków",
+ "Better house numbers, anywhere in the world, found by your own Home Assistant.": "Lepsze numery domów na całym świecie. Znajduje je Twój własny Home Assistant."
 }

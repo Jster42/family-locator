@@ -508,5 +508,14 @@
  "Or pick any color": "Tai valitse mikä tahansa väri",
  "Go back to the automatic color": "Palaa automaattiseen väriin",
  "Admins can pick each person’s color: tap the person, then Color. Everyone in the family sees it.": "Ylläpitäjät voivat valita jokaiselle värin: napauta henkilöä ja sitten Väri. Koko perhe näkee sen.",
- "People glide to their new spot on the map instead of jumping.": "Henkilöt liukuvat uuteen paikkaansa kartalla hyppäämisen sijaan."
+ "People glide to their new spot on the map instead of jumping.": "Henkilöt liukuvat uuteen paikkaansa kartalla hyppäämisen sijaan.",
+ "Wrong address?": "Väärä osoite?",
+ "Correct the address": "Korjaa osoite",
+ "Type the right address for where {name} is now. Anyone who stops here shows it, in trips too.": "Kirjoita oikea osoite paikalle, jossa {name} on nyt. Se näkyy kaikilla, jotka pysähtyvät tähän, myös matkoissa.",
+ "The address is saved.": "Osoite on tallennettu.",
+ "House number wrong? Tap the person, then Wrong address? and type the right one. It stays, for everyone.": "Väärä talonumero? Napauta henkilöä, sitten Väärä osoite? ja kirjoita oikea. Se pysyy tallessa kaikille.",
+ "Address to show": "Näytettävä osoite",
+ "Leave it empty to use the address looked up from the map.": "Jätä tyhjäksi, jos haluat käyttää kartalta haettua osoitetta.",
+ "e.g. 123 Main St, Springfield": "esim. Pääkatu 123, Tampere",
+ "Better house numbers, anywhere in the world, found by your own Home Assistant.": "Tarkemmat talonumerot kaikkialla maailmassa. Ne etsii oma Home Assistantisi."
 }

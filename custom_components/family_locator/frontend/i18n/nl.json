@@ -508,5 +508,14 @@
  "Or pick any color": "Of kies een andere kleur",
  "Go back to the automatic color": "Terug naar de automatische kleur",
  "Admins can pick each person’s color: tap the person, then Color. Everyone in the family sees it.": "Beheerders kunnen voor iedereen een kleur kiezen: tik op de persoon en dan op Kleur. Het hele gezin ziet die.",
- "People glide to their new spot on the map instead of jumping.": "Personen glijden naar hun nieuwe plek op de kaart in plaats van te springen."
+ "People glide to their new spot on the map instead of jumping.": "Personen glijden naar hun nieuwe plek op de kaart in plaats van te springen.",
+ "Wrong address?": "Verkeerd adres?",
+ "Correct the address": "Adres verbeteren",
+ "Type the right address for where {name} is now. Anyone who stops here shows it, in trips too.": "Typ het juiste adres van de plek waar {name} nu is. Iedereen die hier stopt krijgt het te zien, ook bij ritten.",
+ "The address is saved.": "Het adres is opgeslagen.",
+ "House number wrong? Tap the person, then Wrong address? and type the right one. It stays, for everyone.": "Verkeerd huisnummer? Tik op de persoon, dan op Verkeerd adres? en typ het juiste. Het blijft bewaard voor iedereen.",
+ "Address to show": "Getoond adres",
+ "Leave it empty to use the address looked up from the map.": "Laat leeg om het adres van de kaart te gebruiken.",
+ "e.g. 123 Main St, Springfield": "bijv. Dorpsstraat 123, Utrecht",
+ "Better house numbers, anywhere in the world, found by your own Home Assistant.": "Betere huisnummers, overal ter wereld, gevonden door je eigen Home Assistant."
 }

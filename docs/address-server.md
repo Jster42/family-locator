@@ -1,7 +1,7 @@
 # Use your own address lookup server
 
-Clan Radar turns locations into street names with OpenStreetMap's free public service, Nominatim. If you run your
-own Nominatim or Photon server, you can use that instead. Most families don't need this: the public one works without any setup.
+Clan Radar finds addresses at home, in neighbourhood maps your Home Assistant keeps ([how that works](addresses.md)).
+If you run your own Nominatim or Photon server, you can use that instead. Most families don't need this.
 
 ## What you need
 
@@ -17,7 +17,7 @@ Your Home Assistant must be able to reach it. Your phones don't need to.
 3. Select Nominatim or Photon.
 4. Save, then refresh any Clan Radar map that's open.
 
-To go back to the public one, empty the box and save.
+To go back to the built-in way, empty the box and save.
 
 ## Good to know
 

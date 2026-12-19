@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.9.0
+- **Wrong house number? Fix it for good.** As an admin, tap the person, then **Wrong address?**, and type the right one.
+  Anyone who stops there shows it from then on, in trips too. At a saved place it opens that place's own address.
+- **The right house number, anywhere in the world.** Addresses now come from official government lists in 41 countries, with
+  OpenStreetMap for everywhere else. If a house isn't on the map you see the street, not a guessed number.
+- **More private.** Your Home Assistant downloads a small neighbourhood map once and finds the house itself. Until now every
+  spot was sent to OpenStreetMap to get an address. ([How it works](docs/addresses.md))
+- **Better at finding the right house.** While someone is parked, the address is looked up from the middle of all their
+  phone's readings there, not just the last one, which can be a house or two off.
+- **Fixed:** after Home Assistant restarted, the map could show a looked-up address instead of the one you saved for a
+  place, until Home Assistant had finished starting. Saved addresses now show right away.
+- **Did a place's address disappear in version 0.8.9 or older?** Those versions lost it on every restart. Type it in once
+  more and it stays.
+
 ## 0.8.21
 - **Pick each person's color.** As an admin, tap someone and choose **Color**. Their pin, trail and trips change on every
   screen in the family. Thanks to @lewisfab (#80).

@@ -46,7 +46,7 @@ async def test_everything_saved_is_loaded_again(hass):
 
 def test_following_someone_shows_the_places_own_address():
     js = CARD.read_text(encoding="utf-8")
-    assert "const own = zone ? this._placeAddress(this._zoneIdAt(lat, lon)) : null;" in js
+    assert "const own = zone ? this._placeAddress(this._zoneOf(pid)) : null;" in js
 
 
 def _trip(moves, park=1200):

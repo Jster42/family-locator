@@ -11,7 +11,8 @@ from homeassistant.components import websocket_api
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 
-from . import access, geocoder, valhalla
+from . import access, spots, geocoder, valhalla
+from .addresses import NotReachable
 from .const import (
     CONF_PRIVATE_MODE, CONF_SPEEDING_MPH, DOMAIN, INVITE_HOURS, SIGNAL_MEMBER_UPDATED, SOURCE_FINDMY, SOURCE_OWNTRACKS,
     TRAVEL_MAX_HOURS, WATCH_DEFAULT_MINUTES,
@@ -27,7 +28,7 @@ def async_register_websocket(hass: HomeAssistant) -> None:
     for cmd in (
         ws_members, ws_track, ws_driving, ws_add, ws_update, ws_remove, ws_invite, ws_revoke, ws_watch,
         ws_access_list, ws_access_set, ws_hidden_set, ws_color_set, ws_things_set, ws_sources, ws_set_source, ws_set_app_backup, ws_findmy_link, ws_findmy_stop,
-        ws_settings_set, ws_places_set, ws_geocode, ws_roads_match, ws_roads_home,
+        ws_settings_set, ws_places_set, ws_address_set, ws_geocode, ws_roads_match, ws_roads_home,
         ws_home_set, ws_travel_set, ws_travel_end,
     ):
         websocket_api.async_register_command(hass, cmd)
@@ -39,6 +40,16 @@ def _not_ready(connection, msg) -> None:
 
 def _not_allowed(connection, msg) -> None:
     connection.send_error(msg["id"], websocket_api.ERR_UNAUTHORIZED, "Your login isn't allowed to do that")
+
+
+def _fixes_for(fl, user, see) -> list[dict[str, Any]]:
+    """Corrected addresses. Where they are says where someone has been, so a login that can't see everyone only gets
+    the ones next to a person it can see."""
+    fixes = fl.data.get("address_fixes", [])
+    if (user and user.is_admin) or see == "all":
+        return fixes
+    here = [p for mid, p in fl.last.items() if mid in fl.members and access.can_see(fl, user, mid)]
+    return [f for f in fixes if any(spots.nearest([f], p["lat"], p["lon"], spots.NEAR_M) for p in here)]
 
 
 def _colors_for(fl, user, see) -> dict[str, str]:
@@ -75,6 +86,7 @@ def ws_members(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
         "things": fl.data.get("things", []),
         "colors": _colors_for(fl, user, see),
         "places": fl.data.get("places", {}),
+        "address_fixes": _fixes_for(fl, user, see),
         "settings": {"speeding_mph": round(fl.speeding_mph)},
         "private_mode": fl.private_mode,
         "own_roads": bool(fl.valhalla_urls),
@@ -119,12 +131,19 @@ async def ws_track(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None
 })
 @websocket_api.async_response
 async def ws_geocode(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
-    """An address lookup through the family's own server, when an admin set one (geocoder.py)."""
+    """The address at a spot: from the family's own server when an admin set one (geocoder.py), otherwise from the
+    neighbourhood maps kept at home (addresses.py)."""
     fl = _fl(hass)
     if fl is None:
         return _not_ready(connection, msg)
     if not (base := fl.geocoder_url):
-        return connection.send_error(msg["id"], "not_set", "No address server is set")
+        if "lat" not in msg or "lon" not in msg:
+            return connection.send_error(msg["id"], "not_set", "No address server is set")
+        try:
+            found = await fl.addresses.find(msg["lat"], msg["lon"], hass.config.country, download=not fl.private_mode)
+        except NotReachable:
+            return connection.send_error(msg["id"], "not_here", "That neighbourhood isn't downloaded yet")
+        return connection.send_result(msg["id"], {"address": found})
     if "q" not in msg and not ("lat" in msg and "lon" in msg):
         return connection.send_error(msg["id"], websocket_api.ERR_INVALID_FORMAT, "Send lat and lon, or q")
     try:
@@ -575,6 +594,25 @@ async def ws_places_set(hass: HomeAssistant, connection, msg: dict[str, Any]) ->
     fl.data["places"] = places
     await fl.async_save()
     connection.send_result(msg["id"], {"places": places})
+
+
+@websocket_api.websocket_command({
+    vol.Required("type"): "family_locator/address/set",
+    vol.Required("lat"): vol.All(vol.Coerce(float), vol.Range(min=-90, max=90)),
+    vol.Required("lon"): vol.All(vol.Coerce(float), vol.Range(min=-180, max=180)),
+    vol.Required("address"): vol.All(str, vol.Length(max=200)),
+})
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_address_set(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
+    """Correct the address of a spot that isn't a saved place, for everyone and for good. Empty: the looked-up one."""
+    fl = _fl(hass)
+    if fl is None:
+        return _not_ready(connection, msg)
+    fixes = spots.corrected(fl.data.get("address_fixes", []), msg["lat"], msg["lon"], " ".join(msg["address"].split()))
+    fl.data["address_fixes"] = fixes
+    await fl.async_save()
+    connection.send_result(msg["id"], {"address_fixes": fixes})
 
 
 # ---------- each person's own Home, and travel mode (#116) ----------
