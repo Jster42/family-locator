@@ -519,5 +519,9 @@
  "e.g. 123 Main St, Springfield": "f.eks. Hovedgaden 123, Aarhus",
  "Better house numbers, anywhere in the world, found by your own Home Assistant.": "Bedre husnumre overalt i verden, fundet af din egen Home Assistant.",
  "The full map is still loading. It appears by itself.": "Det fulde kort indlæses stadig. Det kommer frem af sig selv.",
- "Clan Radar was updated. Refresh this page (Ctrl + Shift + R), or close the app and open it again": "Clan Radar er blevet opdateret. Genindlæs siden (Ctrl + Shift + R), eller luk appen og åbn den igen"
+ "Clan Radar was updated. Refresh this page (Ctrl + Shift + R), or close the app and open it again": "Clan Radar er blevet opdateret. Genindlæs siden (Ctrl + Shift + R), eller luk appen og åbn den igen",
+ "Full map": "Hele kortet",
+ "Show list": "Vis listen",
+ "Open with the full map": "Åbn med hele kortet",
+ "On a computer or another wide screen: hide the list beside the map. Show list on the map brings it back.": "På en computer eller en anden bred skærm: skjul listen ved siden af kortet. \"Vis listen\" på kortet henter den tilbage."
 }

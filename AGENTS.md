@@ -92,6 +92,7 @@ of the buttons as they appear in the card.
 
 ## Handoff log
 
+- 2026-12-19: 0.9.7 also has Full map (`_isFull`, `_applyFull`, pref `fullMap`): wide screens only, per login.
 - 2026-12-19: 0.9.7 on branch v0.9.7: pages from before the rename get "refresh this page" for every old command (`OLD_COMMANDS` in
   migrate.py) instead of "Unknown command". Includes 0.9.6, which stayed a pre-release (FarmerJack69 confirmed it on an iPhone, #123).
 - 2026-12-19: 0.9.6 on branch v0.9.6 (#123): `_auto_mode` skips late points, so an iPhone over 5 minutes behind never got new settings.

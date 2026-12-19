@@ -5,6 +5,8 @@
 > **🛑 Make a Home Assistant backup before you update:** Settings → System → Backups → Back up now. Coming from 0.9.1 or older?
 > Follow the [update steps](https://github.com/hurrell87/Clan-Radar/blob/main/docs/updating.md) and don't uninstall first.
 
+- **New: full map on a computer.** Tap **Full map** on the map to put the list away, and **Show list** to bring it back. To always
+  open that way, turn on **⋮ → Settings → Open with the full map**. It's just for you, and phones stay as they are.
 - **"Unknown command" when adding a person or phone?** Your browser is still showing the old Family Locator page. Refresh it with
   Ctrl + Shift + R, or close the Home Assistant app and open it again. The old page now tells you this itself.
 

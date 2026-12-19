@@ -26,6 +26,7 @@
   const RELEASES_URL = 'https://github.com/hurrell87/Clan-Radar/releases';
   const NEW_VERSION = '0.9.7';
   const NEW_IN = [
+    'On a computer, tap Full map to put the list away and see only the map. Make it your default in Settings.',
     'Better house numbers, anywhere in the world, found by your own Home Assistant.',
     'House number wrong? Tap the person, then Wrong address? and type the right one. It stays, for everyone.',
     'Admins can pick each person\u2019s color: tap the person, then Color. Everyone in the family sees it.',
@@ -361,7 +362,7 @@
     return e && e.platform === 'mobile_app' ? v : null;
   };
   // Personal settings, per Home Assistant login (the ⋮ menu → Settings). 'auto' = follow Home Assistant / the card.
-  const PREF_DEFAULT = { units: 'auto', allMove: false, speedZones: null, speedGradient: false, cDrive: '#4fd1ff', cWalk: '#ffffff', open: 'everyone', map: 'auto', clock: 'auto', lang: 'auto', holiday: true, holidayIntro: false, openAlerts: false, openPlaces: false };
+  const PREF_DEFAULT = { units: 'auto', allMove: false, speedZones: null, speedGradient: false, fullMap: false, cDrive: '#4fd1ff', cWalk: '#ffffff', open: 'everyone', map: 'auto', clock: 'auto', lang: 'auto', holiday: true, holidayIntro: false, openAlerts: false, openPlaces: false };
   const PREF = Object.assign({}, PREF_DEFAULT);
   // Holiday decorations: December 1 to 26, every year, by the phone's own date. Nothing to release or undo.
   const HOLIDAY_SEASON = (d = new Date()) => d.getMonth() === 11 && d.getDate() <= 26;
@@ -1010,6 +1011,14 @@
   .wrap.holiday .maplibregl-ctrl-bottom-right,.wrap.holiday .maplibregl-ctrl-bottom-left{margin:0 16px 14px}
   .wrap.holiday .modes{top:20px;right:20px}
   .wrap.holiday .recenter{top:68px;right:20px}
+  .fullbtn{all:unset;position:absolute;top:104px;right:10px;z-index:3;height:38px;padding:0 12px 0 10px;box-sizing:border-box;border-radius:12px;display:flex;align-items:center;gap:6px;cursor:pointer;background:rgba(8,18,32,.75);border:1px solid rgba(79,209,255,.3);color:#e8f4ff;font:600 13px system-ui,sans-serif;backdrop-filter:blur(8px)}
+  .fullbtn ha-icon{color:#4fd1ff;--mdc-icon-size:20px}
+  .fullbtn:hover,.fullbtn:focus-visible{border-color:#4fd1ff}
+  .wrap.holiday .fullbtn{top:114px;right:20px}
+  .mobile .fullbtn,.maponly .fullbtn,.lite .fullbtn{display:none}
+  .fullmap .side{display:none}
+  .wrap.fullmap .body,:host([full-page]) .wrap.fullmap .body{grid-template-columns:minmax(0,1fr)}
+  @media (max-width:700px) and (orientation:portrait){.fullbtn{display:none}}
   .pm .pav.sleighing{background:#b3122e}
   .pm .pav .sleigh{width:32px;height:32px}
   .pm .hat{position:absolute;left:20px;top:-15px;width:28px;height:21px;transform:rotate(20deg);pointer-events:none;z-index:2}
@@ -1338,6 +1347,7 @@
               <div class="map"></div>
               <div class="seg modes">${modes.map(([v, i, l]) => `<button data-m="${v}"><ha-icon icon="${i}"></ha-icon><span>${l}</span></button>`).join('')}</div>
               <button class="recenter" title="${tr('Re-center')}"><ha-icon icon="mdi:crosshairs-gps"></ha-icon></button>
+              <button class="fullbtn"></button>
               <div class="crosshair"></div>
               <div class="xmas"><div class="xl top">${lightString(true, 14, 0)}</div><div class="xl bot">${lightString(true, 14, 3)}</div><div class="xl lft">${lightString(false, 16, 2)}</div><div class="xl rgt">${lightString(false, 16, 4)}</div></div>
               <div class="tripcard"></div>
@@ -1359,6 +1369,7 @@
         if (!this._person && !this._trip) this._resetFrame();
         this._draw(true);
       });
+      r.querySelector('.fullbtn').addEventListener('click', () => this._setFull(!this._isFull()));
       r.querySelector('.more').addEventListener('click', (e) => { e.stopPropagation(); this._toggleMenu(); });
       r.querySelector('.menu').addEventListener('click', (e) => {
         const b = e.target.closest('[data-panel]');
@@ -1614,6 +1625,7 @@
     }
 
     _openPanel(p) {
+      if (this._isFull()) this._setFull(false);  // it opens in the list beside the map
       this._form = null;
       this._speedMsg = null; this._speedDraft = null;
       this._panel = p;
@@ -1746,6 +1758,7 @@
         ${row(tr('Driving line colour'), '', `<input type="color" data-pref="cDrive" value="${esc(PREF.cDrive)}">`)}
         ${row(tr('Walking line colour'), '', `<input type="color" data-pref="cWalk" value="${esc(PREF.cWalk)}">`)}
         ${row(tr('Open on'), tr('Who the map shows when you open it.'), sel('open', [['everyone', tr('Everyone')], ...people]))}
+        ${row(tr('Open with the full map'), tr('On a computer or another wide screen: hide the list beside the map. Show list on the map brings it back.'), `<input type="checkbox" data-pref="fullMap" ${PREF.fullMap ? 'checked' : ''}>`)}
         ${row(tr('Map style'), '', sel('map', [['auto', tr('Last one used')], ['map', tr('Map')], ['sat', tr('Satellite')], ['3d', tr('3D')]]))}
         ${row(tr('Clock'), '', sel('clock', [['auto', tr('Automatic')], ['12', tr('12-hour')], ['24', tr('24-hour')]]))}
         ${row(tr('Language'), '', sel('lang', langs))}
@@ -2806,6 +2819,7 @@
       for (const p of persons) if (this._canHist(p)) this._ensureHist(p, false);
       for (const p of persons) this._ensureDrive(p);
       this._root.querySelector('.wrap').classList.toggle('holiday', this._holidayOn());  // whichever map is showing
+      this._applyFull();  // also once their settings have loaded
       if (this._mapFailed) this._basicMap();
       else if (!this._mapWaits) {
         const located = persons.filter((p) => h.states[p].attributes.latitude != null);
@@ -2874,6 +2888,34 @@
       return w > 0 && w < (this._config.full_page ? 780 : STACK_BELOW);
     }
 
+    // Wide screens only: the map alone, with the list beside it put away. Their own default until they press the button.
+    _isFull() { return this._full ?? (PREF.fullMap === true); }
+
+    _setFull(on) {
+      this._full = on;
+      this._applyFull();
+    }
+
+    _applyFull() {
+      const wrap = this._root && this._root.querySelector('.wrap');
+      if (!wrap) return;
+      const narrow = wrap.classList.contains('mobile') || window.matchMedia('(max-width:700px) and (orientation:portrait)').matches;
+      const on = this._isFull() && !narrow && !this._config.map_only && !this._lite();
+      const btn = wrap.querySelector('.fullbtn'), label = on ? tr('Show list') : tr('Full map');
+      if (btn.dataset.l !== label) {
+        btn.dataset.l = label;
+        btn.innerHTML = `<ha-icon icon="${on ? 'mdi:dock-right' : 'mdi:arrow-expand-all'}"></ha-icon><span>${esc(label)}</span>`;
+        btn.setAttribute('aria-pressed', String(on));
+      }
+      if (wrap.classList.contains('fullmap') === on) return;
+      wrap.classList.toggle('fullmap', on);
+      requestAnimationFrame(() => {
+        if (!this._mapObj || !this.isConnected) return;
+        this._mapObj.resize();
+        if (this._mapReady) this._draw(true);  // whoever or whatever was showing, framed for the new size
+      });
+    }
+
     _layout() {
       const wrap = this._root && this._root.querySelector('.wrap');
       if (!wrap) return;
@@ -2882,6 +2924,7 @@
         wrap.classList.toggle('mobile', on);
         if (this._mapObj) requestAnimationFrame(() => this._mapObj.resize());
       }
+      this._applyFull();
     }
 
     _lite() {

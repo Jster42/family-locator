@@ -519,5 +519,9 @@
  "e.g. 123 Main St, Springfield": "p. ex. 123 rue Principale, Lyon",
  "Better house numbers, anywhere in the world, found by your own Home Assistant.": "De meilleurs numéros de rue partout dans le monde, trouvés par votre propre Home Assistant.",
  "The full map is still loading. It appears by itself.": "La carte complète se charge encore. Elle apparaîtra toute seule.",
- "Clan Radar was updated. Refresh this page (Ctrl + Shift + R), or close the app and open it again": "Clan Radar a été mis à jour. Actualisez cette page (Ctrl + Maj + R), ou fermez l'application et rouvrez-la"
+ "Clan Radar was updated. Refresh this page (Ctrl + Shift + R), or close the app and open it again": "Clan Radar a été mis à jour. Actualisez cette page (Ctrl + Maj + R), ou fermez l'application et rouvrez-la",
+ "Full map": "Carte entière",
+ "Show list": "Afficher la liste",
+ "Open with the full map": "Ouvrir avec la carte entière",
+ "On a computer or another wide screen: hide the list beside the map. Show list on the map brings it back.": "Sur un ordinateur ou un autre écran large : masque la liste à côté de la carte. « Afficher la liste » sur la carte la fait revenir."
 }

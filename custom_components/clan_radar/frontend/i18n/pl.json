@@ -519,5 +519,9 @@
  "e.g. 123 Main St, Springfield": "np. Główna 123, Kraków",
  "Better house numbers, anywhere in the world, found by your own Home Assistant.": "Lepsze numery domów na całym świecie. Znajduje je Twój własny Home Assistant.",
  "The full map is still loading. It appears by itself.": "Pełna mapa jeszcze się wczytuje. Pojawi się sama.",
- "Clan Radar was updated. Refresh this page (Ctrl + Shift + R), or close the app and open it again": "Clan Radar został zaktualizowany. Odśwież tę stronę (Ctrl + Shift + R) albo zamknij aplikację i otwórz ją ponownie"
+ "Clan Radar was updated. Refresh this page (Ctrl + Shift + R), or close the app and open it again": "Clan Radar został zaktualizowany. Odśwież tę stronę (Ctrl + Shift + R) albo zamknij aplikację i otwórz ją ponownie",
+ "Full map": "Cała mapa",
+ "Show list": "Pokaż listę",
+ "Open with the full map": "Otwieraj z całą mapą",
+ "On a computer or another wide screen: hide the list beside the map. Show list on the map brings it back.": "Na komputerze lub innym szerokim ekranie: ukrywa listę obok mapy. Przycisk „Pokaż listę” na mapie ją przywraca."
 }

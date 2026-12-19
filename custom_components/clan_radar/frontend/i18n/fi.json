@@ -519,5 +519,9 @@
  "e.g. 123 Main St, Springfield": "esim. Pääkatu 123, Tampere",
  "Better house numbers, anywhere in the world, found by your own Home Assistant.": "Tarkemmat talonumerot kaikkialla maailmassa. Ne etsii oma Home Assistantisi.",
  "The full map is still loading. It appears by itself.": "Koko kartta latautuu vielä. Se tulee näkyviin itsestään.",
- "Clan Radar was updated. Refresh this page (Ctrl + Shift + R), or close the app and open it again": "Clan Radar päivitettiin. Lataa tämä sivu uudelleen (Ctrl + Shift + R) tai sulje sovellus ja avaa se uudelleen"
+ "Clan Radar was updated. Refresh this page (Ctrl + Shift + R), or close the app and open it again": "Clan Radar päivitettiin. Lataa tämä sivu uudelleen (Ctrl + Shift + R) tai sulje sovellus ja avaa se uudelleen",
+ "Full map": "Koko kartta",
+ "Show list": "Näytä luettelo",
+ "Open with the full map": "Avaa koko kartalla",
+ "On a computer or another wide screen: hide the list beside the map. Show list on the map brings it back.": "Tietokoneella tai muulla leveällä näytöllä: piilota kartan vieressä oleva luettelo. Kartan ”Näytä luettelo” tuo sen takaisin."
 }

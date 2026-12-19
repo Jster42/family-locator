@@ -519,5 +519,9 @@
  "e.g. 123 Main St, Springfield": "bijv. Dorpsstraat 123, Utrecht",
  "Better house numbers, anywhere in the world, found by your own Home Assistant.": "Betere huisnummers, overal ter wereld, gevonden door je eigen Home Assistant.",
  "The full map is still loading. It appears by itself.": "De volledige kaart laadt nog. Die verschijnt vanzelf.",
- "Clan Radar was updated. Refresh this page (Ctrl + Shift + R), or close the app and open it again": "Clan Radar is bijgewerkt. Vernieuw deze pagina (Ctrl + Shift + R), of sluit de app en open hem opnieuw"
+ "Clan Radar was updated. Refresh this page (Ctrl + Shift + R), or close the app and open it again": "Clan Radar is bijgewerkt. Vernieuw deze pagina (Ctrl + Shift + R), of sluit de app en open hem opnieuw",
+ "Full map": "Volledige kaart",
+ "Show list": "Lijst tonen",
+ "Open with the full map": "Openen met de volledige kaart",
+ "On a computer or another wide screen: hide the list beside the map. Show list on the map brings it back.": "Op een computer of ander breed scherm: verberg de lijst naast de kaart. ‘Lijst tonen’ op de kaart haalt hem terug."
 }
