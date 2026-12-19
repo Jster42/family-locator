@@ -516,5 +516,6 @@
  "House number wrong? Tap the person, then Wrong address? and type the right one. It stays, for everyone.": "Número errado? Toque na pessoa, depois em Endereço errado? e digite o certo. Ele fica salvo para todos.",
  "Address to show": "Endereço exibido",
  "Leave it empty to use the address looked up from the map.": "Deixe vazio para usar o endereço encontrado no mapa.",
- "e.g. 123 Main St, Springfield": "ex.: Rua Principal 123, Curitiba"
+ "e.g. 123 Main St, Springfield": "ex.: Rua Principal 123, Curitiba",
+ "Better house numbers, anywhere in the world, found by your own Home Assistant.": "Números de casa mais precisos no mundo todo, encontrados pelo seu próprio Home Assistant."
 }

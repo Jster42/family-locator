@@ -516,5 +516,6 @@
  "House number wrong? Tap the person, then Wrong address? and type the right one. It stays, for everyone.": "Väärä talonumero? Napauta henkilöä, sitten Väärä osoite? ja kirjoita oikea. Se pysyy tallessa kaikille.",
  "Address to show": "Näytettävä osoite",
  "Leave it empty to use the address looked up from the map.": "Jätä tyhjäksi, jos haluat käyttää kartalta haettua osoitetta.",
- "e.g. 123 Main St, Springfield": "esim. Pääkatu 123, Tampere"
+ "e.g. 123 Main St, Springfield": "esim. Pääkatu 123, Tampere",
+ "Better house numbers, anywhere in the world, found by your own Home Assistant.": "Tarkemmat talonumerot kaikkialla maailmassa. Ne etsii oma Home Assistantisi."
 }

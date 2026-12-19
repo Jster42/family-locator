@@ -516,5 +516,6 @@
  "House number wrong? Tap the person, then Wrong address? and type the right one. It stays, for everyone.": "Feil husnummer? Trykk på personen, så Feil adresse?, og skriv den riktige. Den blir lagret for alle.",
  "Address to show": "Adresse som vises",
  "Leave it empty to use the address looked up from the map.": "La feltet stå tomt for å bruke adressen fra kartet.",
- "e.g. 123 Main St, Springfield": "f.eks. Storgata 123, Bergen"
+ "e.g. 123 Main St, Springfield": "f.eks. Storgata 123, Bergen",
+ "Better house numbers, anywhere in the world, found by your own Home Assistant.": "Bedre husnumre overalt i verden, funnet av din egen Home Assistant."
 }

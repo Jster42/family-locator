@@ -516,5 +516,6 @@
  "House number wrong? Tap the person, then Wrong address? and type the right one. It stays, for everyone.": "Numero civico sbagliato? Tocca la persona, poi Indirizzo sbagliato? e scrivi quello giusto. Resta salvato per tutti.",
  "Address to show": "Indirizzo da mostrare",
  "Leave it empty to use the address looked up from the map.": "Lascia vuoto per usare l’indirizzo trovato sulla mappa.",
- "e.g. 123 Main St, Springfield": "es. Via Roma 123, Torino"
+ "e.g. 123 Main St, Springfield": "es. Via Roma 123, Torino",
+ "Better house numbers, anywhere in the world, found by your own Home Assistant.": "Numeri civici più precisi in tutto il mondo, trovati dal tuo Home Assistant."
 }

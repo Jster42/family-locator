@@ -516,5 +516,6 @@
  "House number wrong? Tap the person, then Wrong address? and type the right one. It stays, for everyone.": "Špatné číslo domu? Klepněte na osobu, pak na Špatná adresa? a zadejte správnou. Zůstane uložená pro všechny.",
  "Address to show": "Zobrazená adresa",
  "Leave it empty to use the address looked up from the map.": "Nechte prázdné, pokud chcete použít adresu zjištěnou z mapy.",
- "e.g. 123 Main St, Springfield": "např. Hlavní 123, Brno"
+ "e.g. 123 Main St, Springfield": "např. Hlavní 123, Brno",
+ "Better house numbers, anywhere in the world, found by your own Home Assistant.": "Přesnější čísla domů kdekoli na světě. Hledá je váš vlastní Home Assistant."
 }

@@ -25,6 +25,7 @@
   const RELEASES_URL = 'https://github.com/hurrell87/Clan-Radar/releases';
   const NEW_VERSION = '0.8.22';
   const NEW_IN = [
+    'Better house numbers, anywhere in the world, found by your own Home Assistant.',
     'House number wrong? Tap the person, then Wrong address? and type the right one. It stays, for everyone.',
     'Admins can pick each person\u2019s color: tap the person, then Color. Everyone in the family sees it.',
     'People glide to their new spot on the map instead of jumping.',
@@ -826,11 +827,10 @@
       throw e;
     }
   }
-  const GEO_URL = 'https://nominatim.openstreetmap.org/reverse?format=jsonv2&addressdetails=1&zoom=18';
-  let geoQ = Promise.resolve();
-  let lastGeoReq = 0;
   const geoMem = new Map();
-  const geoKey = (lat, lon) => 'fl.geo.' + (+lat).toFixed(4) + ',' + (+lon).toFixed(4);
+  // Looked up before 0.8.22, when house numbers could be guesses: forget them.
+  try { Object.keys(localStorage).filter((k) => k.startsWith('fl.geo.')).forEach((k) => localStorage.removeItem(k)); } catch (e) { /* storage unavailable */ }
+  const geoKey = (lat, lon) => 'fl.geo2.' + (+lat).toFixed(4) + ',' + (+lon).toFixed(4);
   // Addresses an admin corrected (tap a person, Wrong address?). The closest one within 25 m wins over any lookup.
   let geoFixes = [];
   const setGeoFixes = (l) => { geoFixes = Array.isArray(l) ? l : []; };
@@ -870,20 +870,13 @@
     if (geoMem.has(k + 'p')) return geoMem.get(k + 'p');
     const failAt = geoMem.get(k + 'f');
     if (failAt && Date.now() - failAt < 5 * 60e3) return Promise.resolve(null);
-    const run = Promise.all([geoQ, geoReady]).then(async () => {
-      if (geoOwn) return ownGeo({ type: 'family_locator/geocode', lat: +lat, lon: +lon });
-      if (privateMode) throw new Error('private mode'); // not kept as "no address", so it works again when turned off
-      const wait = lastGeoReq + 1200 - Date.now();
-      if (wait > 0) await new Promise((r) => setTimeout(r, wait));
-      if (privateMode) throw new Error('private mode'); // turned on while this one was waiting
-      lastGeoReq = Date.now();
-      const r = await fetch(`${GEO_URL}&lat=${(+lat).toFixed(5)}&lon=${(+lon).toFixed(5)}`);
-      if (!r.ok) throw new Error('address lookup ' + r.status);
-      return r.json();
+    const run = geoReady.then(async () => {
+      const ask = { type: 'family_locator/geocode', lat: +lat, lon: +lon };
+      if (geoOwn) { const j = await ownGeo(ask); return j && !j.error ? geoLabel(j) : null; }
+      // Home Assistant looks it up at home, in the neighbourhood map it keeps (addresses.py).
+      return (await geoWS(ask)).address;
     });
-    geoQ = run.catch(() => {});
-    const p = run.then((j) => {
-      const v = j && !j.error ? geoLabel(j) : null;
+    const p = run.then((v) => {
       geoMem.set(k, v);
       try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* storage full */ }
       return v;

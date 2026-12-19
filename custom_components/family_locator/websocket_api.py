@@ -12,6 +12,7 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 
 from . import access, spots, geocoder, valhalla
+from .addresses import NotReachable
 from .const import (
     CONF_PRIVATE_MODE, CONF_SPEEDING_MPH, DOMAIN, INVITE_HOURS, SIGNAL_MEMBER_UPDATED, SOURCE_FINDMY, SOURCE_OWNTRACKS,
     TRAVEL_MAX_HOURS, WATCH_DEFAULT_MINUTES,
@@ -130,12 +131,19 @@ async def ws_track(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None
 })
 @websocket_api.async_response
 async def ws_geocode(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
-    """An address lookup through the family's own server, when an admin set one (geocoder.py)."""
+    """The address at a spot: from the family's own server when an admin set one (geocoder.py), otherwise from the
+    neighbourhood maps kept at home (addresses.py)."""
     fl = _fl(hass)
     if fl is None:
         return _not_ready(connection, msg)
     if not (base := fl.geocoder_url):
-        return connection.send_error(msg["id"], "not_set", "No address server is set")
+        if "lat" not in msg or "lon" not in msg:
+            return connection.send_error(msg["id"], "not_set", "No address server is set")
+        try:
+            found = await fl.addresses.find(msg["lat"], msg["lon"], hass.config.country, download=not fl.private_mode)
+        except NotReachable:
+            return connection.send_error(msg["id"], "not_here", "That neighbourhood isn't downloaded yet")
+        return connection.send_result(msg["id"], {"address": found})
     if "q" not in msg and not ("lat" in msg and "lon" in msg):
         return connection.send_error(msg["id"], websocket_api.ERR_INVALID_FORMAT, "Send lat and lon, or q")
     try:
