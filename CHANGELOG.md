@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.8.22
+## 0.8.23
 **Clan Radar now uses its own name inside Home Assistant too.** Entities, actions and files still had the old name.
 Everything now starts with `clan_radar`.
 
@@ -18,6 +18,16 @@ this, the map shows nobody and phones aren't tracked.**
 - **Actions now start with `clan_radar.`**, for example `clan_radar.watch`.
 - Your old family file stays in `.storage` as a safety copy.
 - If the old `family_locator` folder is still in `custom_components` afterwards, delete it and restart.
+
+## 0.8.22
+- **Wrong house number? Fix it for good.** As an admin, tap the person, then **Wrong address?**, and type the right one.
+  Anyone who stops there shows it from then on, in trips too. At a saved place it opens that place's own address.
+- **Better at finding the right house.** While someone is parked, the address is looked up from the middle of all their
+  phone's readings there, not just the last one, which can be a house or two off.
+- **Fixed:** after Home Assistant restarted, the map could show a looked-up address instead of the one you saved for a
+  place, until Home Assistant had finished starting. Saved addresses now show right away.
+- **Did a place's address disappear in version 0.8.9 or older?** Those versions lost it on every restart. Type it in once
+  more and it stays.
 
 ## 0.8.21
 - **Pick each person's color.** As an admin, tap someone and choose **Color**. Their pin, trail and trips change on every

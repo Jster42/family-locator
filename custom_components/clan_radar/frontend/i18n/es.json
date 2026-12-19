@@ -508,5 +508,13 @@
  "Or pick any color": "O elige cualquier color",
  "Go back to the automatic color": "Volver al color automático",
  "Admins can pick each person’s color: tap the person, then Color. Everyone in the family sees it.": "Los administradores pueden elegir el color de cada persona: toca a la persona y luego Color. Lo ve toda la familia.",
- "People glide to their new spot on the map instead of jumping.": "Las personas se deslizan hasta su nueva posición en el mapa en lugar de saltar."
+ "People glide to their new spot on the map instead of jumping.": "Las personas se deslizan hasta su nueva posición en el mapa en lugar de saltar.",
+ "Wrong address?": "¿Dirección incorrecta?",
+ "Correct the address": "Corregir la dirección",
+ "Type the right address for where {name} is now. Anyone who stops here shows it, in trips too.": "Escribe la dirección correcta del lugar donde está {name} ahora. La verá cualquiera que pare aquí, también en los trayectos.",
+ "The address is saved.": "La dirección está guardada.",
+ "House number wrong? Tap the person, then Wrong address? and type the right one. It stays, for everyone.": "¿Número equivocado? Toca a la persona, luego ¿Dirección incorrecta? y escribe la correcta. Queda guardada para todos.",
+ "Address to show": "Dirección que se muestra",
+ "Leave it empty to use the address looked up from the map.": "Déjalo vacío para usar la dirección obtenida del mapa.",
+ "e.g. 123 Main St, Springfield": "p. ej. Calle Mayor 123, Madrid"
 }

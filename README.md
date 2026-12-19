@@ -6,7 +6,7 @@
 </p>
 <p align="center"><sub>Clan Radar is free. If it helps your family, a small tip keeps it going. Thank you! 🙏</sub></p>
 
-<p align="center"><b>Clan Radar used to be called Family Locator.</b> Same project, new name. If you already use it, see the <a href="CHANGELOG.md">changelog</a> for the one step after updating to 0.8.22.</p>
+<p align="center"><b>Clan Radar used to be called Family Locator.</b> Same project, new name. If you already use it, see the <a href="CHANGELOG.md">changelog</a> for the one step after updating to 0.8.23.</p>
 
 **A private family locator that runs on your own Home Assistant.** See where everyone is, follow a drive live, look back at trips, get alerts when someone arrives or leaves, and get an "Are you OK?" check after a sudden stop. Your family's locations are end-to-end encrypted and stored only in your home. There's no Clan Radar company, account or subscription.
 

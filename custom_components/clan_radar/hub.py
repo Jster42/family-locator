@@ -98,6 +98,7 @@ from .findmy_service import FindMyService
 from .geocoder import clean_geocoder_backend, status_url
 from .i18n import from_accept_language, tr
 from .page import render_page
+from .spots import middle
 from .stay import StayTracker, Zone, replay
 from .zone_sync import ZoneSync, android_zone_plan, zone_plan
 
@@ -328,7 +329,7 @@ class ClanRadar:
             # hidden: people an admin hid from the map (e.g. an mqtt login). things: tags and trackers shown on the
             # map: Tile, AirTag, a car (#15, #25). card_page: the dashboard page the card is on, for notifications.
             # places: a saved place's own address (#65). fm_links: Find My setup links.
-            # colors: the color an admin picked for a person (#80).
+            # colors: the color an admin picked for a person (#80). address_fixes: addresses an admin corrected.
             self.data = {**self.data, "things": [], "card_page": None, **stored}
             if "access" not in stored:
                 # Upgrading from a version without permissions: nobody loses anything they could do before.
@@ -1901,6 +1902,13 @@ class ClanRadar:
         except Exception:  # noqa: BLE001 - zones not loaded yet
             return False
 
+    def spot(self, mid: str) -> dict[str, float] | None:
+        """Where they're parked, steadier than the last reading: used to look up the right house (spots.py)."""
+        p, since = self.last.get(mid), self.stay_since(mid)
+        if not p or since is None or self._mph(p) >= 3:
+            return None
+        return middle(self._recent.get(mid, ()), p, since)
+
     def member_info(self, mid: str) -> dict[str, Any]:
         m = self.members[mid]
         p = self.last.get(mid)
@@ -1924,6 +1932,7 @@ class ClanRadar:
         }
         if p:
             info["last"] = {k: p.get(k) for k in ("tst", "lat", "lon", "acc", "vel", "batt", "bs", "conn", "backfilled")}
+            info["spot"] = self.spot(mid)
         return info
 
 

@@ -508,5 +508,13 @@
  "Or pick any color": "Ya da istediğiniz rengi seçin",
  "Go back to the automatic color": "Otomatik renge dön",
  "Admins can pick each person’s color: tap the person, then Color. Everyone in the family sees it.": "Yöneticiler herkes için renk seçebilir: kişiye, sonra Renk’e dokunun. Tüm aile görür.",
- "People glide to their new spot on the map instead of jumping.": "Kişiler haritada yeni yerlerine atlamak yerine kayarak gider."
+ "People glide to their new spot on the map instead of jumping.": "Kişiler haritada yeni yerlerine atlamak yerine kayarak gider.",
+ "Wrong address?": "Adres yanlış mı?",
+ "Correct the address": "Adresi düzelt",
+ "Type the right address for where {name} is now. Anyone who stops here shows it, in trips too.": "{name} şu anda neredeyse oranın doğru adresini yazın. Burada duran herkes için, yolculuklarda da gösterilir.",
+ "The address is saved.": "Adres kaydedildi.",
+ "House number wrong? Tap the person, then Wrong address? and type the right one. It stays, for everyone.": "Kapı numarası yanlış mı? Kişiye, sonra Adres yanlış mı? düğmesine dokunup doğrusunu yazın. Herkes için kayıtlı kalır.",
+ "Address to show": "Gösterilecek adres",
+ "Leave it empty to use the address looked up from the map.": "Haritadan bulunan adresi kullanmak için boş bırakın.",
+ "e.g. 123 Main St, Springfield": "örn. Atatürk Cad. 123, İzmir"
 }

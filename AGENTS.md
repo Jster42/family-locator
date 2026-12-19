@@ -92,12 +92,16 @@ of the buttons as they appear in the card.
 
 ## Handoff log
 
-- 2026-12-19: 0.8.22 on branch rename-clan-radar (#112), rebuilt on 0.8.21 plus zone sync: the internal id is `clan_radar`
+- 2026-12-19: 0.8.23 on branch rename-clan-radar (#112), rebuilt on 0.8.22: the internal id is `clan_radar`
   everywhere. `migrate.py` moves an old home when an admin adds Clan Radar and taps Submit. New since the first version:
   the family file goes through Home Assistant's `Store` (moving it by hand made the family load empty, see
   `_copy_saved`), the clanradar.net pairing file moves too, and alerts that watch a tracker get its new name. Webhook ids still start
   with `fljoin_`: links already sent and the hosted service use them. The hosted web portal's copy of the card and the HACS
   default submission still use the old id. Not tried on a real Home Assistant yet: publish as a pre-release first.
+- 2026-12-19: 0.8.22 on branch right-address: corrected addresses (`address_fixes`, `clan_radar/address/set`, `spots.py`),
+  the lookup uses the middle of a parked phone's readings (`spot` in `member_info`), and the card keeps saved addresses per
+  login on the device (`_keepAddresses`) so they're there while Home Assistant starts. The public lookup only knows the
+  house numbers OpenStreetMap has, so no GPS accuracy makes it right everywhere. #112 becomes 0.8.23.
 - 2026-12-19: 0.8.21 on branch card-extras brings #80, #98 and #99 up to date with main, with the contributors' own commits.
   Added to #80: picked colors are only sent for people a login can see, the button is hidden on the web portal, and translations.
 - 2026-12-19: 0.8.20 on branch fix-123-live-lag: iPhone live points every 2 s instead of every 15 m (#123). OwnTracks iOS
