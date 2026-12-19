@@ -518,5 +518,6 @@
  "Leave it empty to use the address looked up from the map.": "Laat leeg om het adres van de kaart te gebruiken.",
  "e.g. 123 Main St, Springfield": "bijv. Dorpsstraat 123, Utrecht",
  "Better house numbers, anywhere in the world, found by your own Home Assistant.": "Betere huisnummers, overal ter wereld, gevonden door je eigen Home Assistant.",
- "The full map is still loading. It appears by itself.": "De volledige kaart laadt nog. Die verschijnt vanzelf."
+ "The full map is still loading. It appears by itself.": "De volledige kaart laadt nog. Die verschijnt vanzelf.",
+ "Clan Radar was updated. Refresh this page (Ctrl + Shift + R), or close the app and open it again": "Clan Radar is bijgewerkt. Vernieuw deze pagina (Ctrl + Shift + R), of sluit de app en open hem opnieuw"
 }

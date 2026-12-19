@@ -518,5 +518,6 @@
  "Leave it empty to use the address looked up from the map.": "Haritadan bulunan adresi kullanmak için boş bırakın.",
  "e.g. 123 Main St, Springfield": "örn. Atatürk Cad. 123, İzmir",
  "Better house numbers, anywhere in the world, found by your own Home Assistant.": "Dünyanın her yerinde daha doğru kapı numaraları. Bunları kendi Home Assistant’ınız bulur.",
- "The full map is still loading. It appears by itself.": "Tam harita hâlâ yükleniyor. Kendiliğinden görünecek."
+ "The full map is still loading. It appears by itself.": "Tam harita hâlâ yükleniyor. Kendiliğinden görünecek.",
+ "Clan Radar was updated. Refresh this page (Ctrl + Shift + R), or close the app and open it again": "Clan Radar güncellendi. Bu sayfayı yenile (Ctrl + Shift + R) veya uygulamayı kapatıp yeniden aç"
 }

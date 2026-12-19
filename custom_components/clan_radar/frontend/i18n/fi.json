@@ -518,5 +518,6 @@
  "Leave it empty to use the address looked up from the map.": "Jätä tyhjäksi, jos haluat käyttää kartalta haettua osoitetta.",
  "e.g. 123 Main St, Springfield": "esim. Pääkatu 123, Tampere",
  "Better house numbers, anywhere in the world, found by your own Home Assistant.": "Tarkemmat talonumerot kaikkialla maailmassa. Ne etsii oma Home Assistantisi.",
- "The full map is still loading. It appears by itself.": "Koko kartta latautuu vielä. Se tulee näkyviin itsestään."
+ "The full map is still loading. It appears by itself.": "Koko kartta latautuu vielä. Se tulee näkyviin itsestään.",
+ "Clan Radar was updated. Refresh this page (Ctrl + Shift + R), or close the app and open it again": "Clan Radar päivitettiin. Lataa tämä sivu uudelleen (Ctrl + Shift + R) tai sulje sovellus ja avaa se uudelleen"
 }

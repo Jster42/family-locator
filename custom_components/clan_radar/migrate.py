@@ -36,6 +36,7 @@ from homeassistant.helpers import device_registry as dr, entity_registry as er, 
 from homeassistant.helpers.storage import Store
 
 from .const import DB_DIR, DB_FILE, DOMAIN, FINDMY_DIR, STORAGE_KEY, STORAGE_VERSION
+from .i18n import tr
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -46,10 +47,20 @@ ALERT_PREFIX = "cr_"
 RULE_KEY = "cr_rule"
 
 
+# Everything else a page from before the rename can ask for.
+OLD_COMMANDS = (
+    "access/list", "access/set", "add", "address/set", "color/set", "driving_report", "findmy_link", "findmy_stop", "geocode",
+    "hidden/set", "home/set", "invite", "places/set", "remove", "roads/home", "roads/match", "set_app_backup", "set_source",
+    "settings/set", "sources", "things/set", "track", "travel/end", "travel/set", "watch",
+)
+REFRESH = "Clan Radar was updated. Refresh this page (Ctrl + Shift + R), or close the app and open it again"
+
+
 @callback
 def tell_old_cards(hass: HomeAssistant, card_version: str) -> None:
-    """Pages still showing a card from before the rename ask under the old id. Answer just that one question, with the
-    version that's installed now and nothing else, so cards from 0.9.1 on refresh themselves (`_freshCard`)."""
+    """Pages still showing a card from before the rename ask under the old id. Answer just one question, with the
+    version that's installed now and nothing else, so cards from 0.9.1 on refresh themselves (`_freshCard`). Older ones
+    can't: whatever they try says to refresh the page, instead of "Unknown command"."""
 
     @websocket_api.websocket_command({vol.Required("type"): f"{OLD_DOMAIN}/members", vol.Optional("page"): str})
     @callback
@@ -57,6 +68,14 @@ def tell_old_cards(hass: HomeAssistant, card_version: str) -> None:
         connection.send_result(msg["id"], {"card": card_version, "members": []})
 
     websocket_api.async_register_command(hass, answer)
+
+    @callback
+    def refresh(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
+        connection.send_error(msg["id"], "old_page", tr(REFRESH))
+
+    any_fields = vol.Schema({vol.Required("id"): int, vol.Required("type"): str}, extra=vol.ALLOW_EXTRA)
+    for command in OLD_COMMANDS:
+        websocket_api.async_register_command(hass, f"{OLD_DOMAIN}/{command}", refresh, any_fields)
     # The old card only asks while it sees its integration running.
     hass.config.components.add(OLD_DOMAIN)
     hass.bus.async_fire(EVENT_COMPONENT_LOADED, {"component": OLD_DOMAIN})

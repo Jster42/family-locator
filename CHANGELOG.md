@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.9.7
+> [!CAUTION]
+> **🛑 Make a Home Assistant backup before you update:** Settings → System → Backups → Back up now. Coming from 0.9.1 or older?
+> Follow the [update steps](https://github.com/hurrell87/Clan-Radar/blob/main/docs/updating.md) and don't uninstall first.
+
+- **"Unknown command" when adding a person or phone?** Your browser is still showing the old Family Locator page. Refresh it with
+  Ctrl + Shift + R, or close the Home Assistant app and open it again. The old page now tells you this itself.
+
+**Also new since 0.9.5** (tested in the 0.9.6 pre-release)
+- **Fixed: iPhones that fell minutes behind stayed behind.** Once a phone was more than 5 minutes late, Clan Radar stopped
+  sending it new settings, so it kept recording more than it could send. It now records less until it has caught up, then goes
+  back to normal live tracking by itself. Thanks to @FarmerJack69 for the detailed reports. (#123)
+- **Settings changed by an update now reach every phone** the next time it checks in. Before, a phone only got them when it
+  switched between live and battery-saving. Nothing to do on the phones.
+- **No more "Object type is not allowed" in the OwnTracks log on iPhone.** It was harmless: OwnTracks writes it when there's
+  nothing new to tell the phone.
+
 ## 0.9.6
 > [!CAUTION]
 > **🛑 Make a Home Assistant backup before you update:** Settings → System → Backups → Back up now. Coming from 0.9.1 or older?
