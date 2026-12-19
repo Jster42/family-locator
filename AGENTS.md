@@ -92,6 +92,10 @@ of the buttons as they appear in the card.
 
 ## Handoff log
 
+- 2026-12-19: 0.9.6 on branch v0.9.6 (#123): `_auto_mode` skips late points, so an iPhone over 5 minutes behind never got new settings.
+  `_keep_settings` compares what the phone was last sent (`cfg_sent`) with what it should have, on every check-in; `CATCH_UP_CFG` while late.
+  OwnTracks iOS 27.1.2 was read for this: it decrypts ONE {"_type":"encrypted"} object, removes a point from its queue on any 2xx before
+  looking at the reply, and "Object type is not allowed" only means the reply wasn't an object (a plain []). Don't change replies to a list.
 - 2026-12-19: 0.9.5 on branch v0.9.5, card only: while Home Assistant restarts, the page comes from the device's cache but the map library
   can't be downloaded, and one miss left the basic map for good. `_waitForMap` keeps asking; `_basicMap` stands in with people only.
   The map now starts on `style.load`, because `load` never came when one map server was down. `speedGradient` is off by default.
