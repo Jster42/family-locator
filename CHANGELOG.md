@@ -7,6 +7,7 @@
   Phones set to reduce motion still jump. Thanks to @Xento (#98).
 - **Wall tablets and shared dashboards can hide update reminders:** set `hide_update_notification: true` on the card.
   Thanks to @Xento (#99).
+- **Fixed:** in other languages, some texts still said Family Locator and a few had gone back to English, like the crash alert.
 - Nothing changes until you choose it, apart from the smoother movement.
 
 ## 0.8.20

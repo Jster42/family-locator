@@ -224,7 +224,7 @@ class CrashWatch:
             svc = self.fl._companion(om)[0]
             if svc:
                 self._notify(svc, pre + tr("Possible crash: {name}", name=first), msg, data)
-                self._speak(oid, test + tr("ClanRadar alert. {name} may have been in a crash and {why}. Check your phone for the location.",
+                self._speak(oid, test + tr("Clan Radar alert. {name} may have been in a crash and {why}. Check your phone for the location.",
                                            name=first, why=why_text))
                 sent += 1
         self.hass.async_create_task(

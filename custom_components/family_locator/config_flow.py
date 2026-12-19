@@ -1,4 +1,4 @@
-"""Setup wizard for ClanRadar."""
+"""Setup wizard for Clan Radar."""
 
 from __future__ import annotations
 
