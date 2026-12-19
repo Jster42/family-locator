@@ -3,11 +3,11 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from custom_components.family_locator import driving
-from custom_components.family_locator.const import DOMAIN
+from custom_components.clan_radar import driving
+from custom_components.clan_radar.const import DOMAIN
 from tests.test_access import _call, _client, _setup
 
-CARD = Path(__file__).parent.parent / "custom_components" / "family_locator" / "frontend" / "family-locator.js"
+CARD = Path(__file__).parent.parent / "custom_components" / "clan_radar" / "frontend" / "clan-radar.js"
 
 
 async def _restart(hass):
@@ -20,14 +20,14 @@ async def _restart(hass):
 async def test_place_address_survives_a_restart(hass, hass_ws_client, hass_admin_user):
     old = await _setup(hass)
     ws = await _client(hass, hass_ws_client, hass_admin_user)
-    r = await _call(ws, type="family_locator/places/set", zone="zone.home", address="12 Maple Street")
+    r = await _call(ws, type="clan_radar/places/set", zone="zone.home", address="12 Maple Street")
     assert r["success"]
     for _ in range(2):  # the first restart also saved, which used to erase it for good
         fl = await _restart(hass)
         assert fl is not old
         assert fl.data["places"] == {"zone.home": {"address": "12 Maple Street"}}
         old = fl
-    m = await _call(ws, type="family_locator/members")
+    m = await _call(ws, type="clan_radar/members")
     assert m["result"]["places"] == {"zone.home": {"address": "12 Maple Street"}}
 
 

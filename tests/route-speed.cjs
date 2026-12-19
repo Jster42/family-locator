@@ -1,7 +1,7 @@
 // Run with node tests/route-speed.cjs. All points are synthetic.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const src = fs.readFileSync('custom_components/family_locator/frontend/family-locator.js', 'utf8');
+const src = fs.readFileSync('custom_components/clan_radar/frontend/clan-radar.js', 'utf8');
 const code = src.slice(src.indexOf('  function formatRouteSpeed'), src.indexOf('  function detectTrips'));
 const {routeScale, speedLines, nearestRoad, parseZones} = require('node:vm').runInNewContext(
   code + '\n({routeScale,speedLines,nearestRoad,parseZones})',

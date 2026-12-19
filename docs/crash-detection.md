@@ -28,7 +28,7 @@ What doesn't set it off:
 | 60 s | No answer: **the other adults are alerted** with the person's name and location, and a notice appears in Home Assistant. |
 | Any time | **I'm OK** cancels everything. **Need help** alerts the family right away. |
 
-Every crash check also fires a Home Assistant event, `family_locator_crash`, so you can add your own actions (flash lights, announce on speakers, and so on).
+Every crash check also fires a Home Assistant event, `clan_radar_crash`, so you can add your own actions (flash lights, announce on speakers, and so on).
 
 ### Requirements
 - The **Home Assistant app** signed in on the driver's phone (for the alarm) and on the adults' phones (for the alert).
@@ -40,9 +40,9 @@ Every crash check also fires a Home Assistant event, `family_locator_crash`, so 
 **Developer tools → Actions** → choose **Family Locator: Test crash alert** and pick the person under **Member**, or in YAML:
 
 ```yaml
-action: family_locator.test_crash_alert
+action: clan_radar.test_crash_alert
 data:
-  member: device_tracker.family_locator_sam   # their Family Locator tracker (their member id, sam, also works)
+  member: device_tracker.clan_radar_sam   # their Family Locator tracker (their member id, sam, also works)
 ```
 
 The test runs the whole sequence but only on **that one phone**. Nobody else is alerted, and every message starts with "TEST".

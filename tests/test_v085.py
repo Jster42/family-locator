@@ -2,7 +2,7 @@
 
 from pathlib import Path
 
-CARD = Path(__file__).parents[1] / "custom_components/family_locator/frontend/family-locator.js"
+CARD = Path(__file__).parents[1] / "custom_components/clan_radar/frontend/clan-radar.js"
 
 
 def test_all_movement_has_an_on_and_an_off_button():

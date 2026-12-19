@@ -14,8 +14,8 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry, MockUs
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
 
-from custom_components.family_locator import access, findmy, hub
-from custom_components.family_locator.const import DOMAIN
+from custom_components.clan_radar import access, findmy, hub
+from custom_components.clan_radar.const import DOMAIN
 
 
 async def _setup(hass: HomeAssistant):
@@ -384,7 +384,7 @@ async def test_sign_in_that_finishes_after_removal_keeps_nothing(hass: HomeAssis
 
 
 async def test_removed_member_does_not_inherit_hosted_sharing(hass: HomeAssistant) -> None:
-    from custom_components.family_locator.trailvyu_relay import web_members
+    from custom_components.clan_radar.trailvyu_relay import web_members
 
     fl = await _setup(hass)
     await fl.async_add_member("Sam")

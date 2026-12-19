@@ -1,4 +1,4 @@
-from custom_components.family_locator.trailvyu_relay import web_members
+from custom_components.clan_radar.trailvyu_relay import web_members
 
 def test_default_preserves_existing_privacy():
     assert web_members({}, {"a": {}, "b": {}}) == set()

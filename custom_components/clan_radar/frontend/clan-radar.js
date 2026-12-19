@@ -1,10 +1,10 @@
-// Clan Radar card v2.28.6  https://github.com/hurrell87/Clan-Radar
+// Clan Radar card v2.29.0  https://github.com/hurrell87/Clan-Radar
 // custom:people-map-card -> live family map (Map / Satellite / 3D), trips, alerts, saved places, phones
 (() => {
   const ML_VER = '4.7.1';
-  const CARD_VER = '2.28.6';
+  const CARD_VER = '2.29.0';
   const WEB_PORTAL = ['/relay/account','/account'].includes(location.pathname);
-  const ASSET_ROOT = WEB_PORTAL ? location.pathname + '/assets' : '/family_locator_static';
+  const ASSET_ROOT = WEB_PORTAL ? location.pathname + '/assets' : '/clan_radar_static';
   // Served by the integration itself (no CDN): works without internet access to unpkg and can't be swapped out.
   const ML_JS = `${ASSET_ROOT}/maplibre-gl.js?v=${ML_VER}`;
   const ML_CSS = `${ASSET_ROOT}/maplibre-gl.css?v=${ML_VER}`;
@@ -12,6 +12,7 @@
   // Choices in the color picker: the automatic colors first, then more that stand out on both map styles.
   const PICK_COLORS = [...COLORS, '#ff5470', '#2dd4bf', '#60a5fa', '#a3e635', '#f97316', '#e879f9', '#ffffff'];
   const HEX = /^#[0-9a-f]{6}$/i;
+  const OLD_ID = 'family_locator';  // the internal name up to 0.8.21, only to bring saved choices over
   const EMPTY = { type: 'FeatureCollection', features: [] };
   const STACK_BELOW = 700; // px of card width: narrower than this, the map goes on top and the lists underneath
   // Where a person's location comes from. Choosing a source per person is an idea from
@@ -23,7 +24,7 @@
   const GUIDE_URL = 'https://github.com/hurrell87/Clan-Radar/blob/main/docs/troubleshooting.md';
   const ISSUES_URL = 'https://github.com/hurrell87/Clan-Radar/issues';
   const RELEASES_URL = 'https://github.com/hurrell87/Clan-Radar/releases';
-  const NEW_VERSION = '0.8.21';
+  const NEW_VERSION = '0.8.22';
   const NEW_IN = [
     'Admins can pick each person\u2019s color: tap the person, then Color. Everyone in the family sees it.',
     'People glide to their new spot on the map instead of jumping.',
@@ -238,7 +239,7 @@
       const dts = st.attributes.device_trackers || [];
       const own = flOwners[id];
       const list = own && states[own] && !dts.includes(own) ? [own, ...dts] : dts;
-      const fl = list.find((t) => t.startsWith('device_tracker.') && states[t] && (t.startsWith('device_tracker.family_locator_') || states[t].attributes.member_id) && states[t].attributes.latitude != null);
+      const fl = list.find((t) => t.startsWith('device_tracker.') && states[t] && (t.startsWith('device_tracker.clan_radar_') || states[t].attributes.member_id) && states[t].attributes.latitude != null);
       if (list === dts && (!fl || st.attributes.source === fl)) continue;
       out = out || Object.assign({}, states);
       if (!fl) { out[id] = Object.assign({}, st, { attributes: Object.assign({}, st.attributes, { device_trackers: list }) }); continue; }
@@ -691,13 +692,13 @@
     snapQ = p.catch(() => {});
     return p;
   }
-  const snapKey = (t) => 'fl.snap.v2.' + Math.round(t.t0) + '.' + t.pts.length + '.' + Math.round(t.to.lat * 1e4) + '.' + Math.round(t.to.lon * 1e4);
+  const snapKey = (t) => 'cr.snap.v2.' + Math.round(t.t0) + '.' + t.pts.length + '.' + Math.round(t.to.lat * 1e4) + '.' + Math.round(t.to.lon * 1e4);
   function snapSave(key, val) {
     try {
       localStorage.setItem(key, JSON.stringify(val));
     } catch (e) {
       try {
-        Object.keys(localStorage).filter((k) => k.startsWith('fl.snap.')).slice(0, 40).forEach((k) => localStorage.removeItem(k));
+        Object.keys(localStorage).filter((k) => k.startsWith('cr.snap.')).slice(0, 40).forEach((k) => localStorage.removeItem(k));
         localStorage.setItem(key, JSON.stringify(val));
       } catch (e2) { /* storage full or unavailable */ }
     }
@@ -724,7 +725,7 @@
     if (pts.length < 2) return null;
     if (ownRoads) {
       try {
-        const got = await geoWS({ type: 'family_locator/roads/match', points: pts.map(p => [p.lat, p.lon]), foot: !!(t.maxMph && t.maxMph < 12) });
+        const got = await geoWS({ type: 'clan_radar/roads/match', points: pts.map(p => [p.lat, p.lon]), foot: !!(t.maxMph && t.maxMph < 12) });
         if (!ownRoads) return null;
         noteUp("roads");
         if (!got || !got.coordinates) return null;
@@ -789,7 +790,7 @@
     if (WEB_PORTAL) throw new Error('browser road lookup disabled');
     await geoReady;
     if (ownRoads) {
-      const got = await geoWS({ type: 'family_locator/roads/home', lat, lon, ...(zone && zone !== 'zone.home' ? { zone } : {}) });
+      const got = await geoWS({ type: 'clan_radar/roads/home', lat, lon, ...(zone && zone !== 'zone.home' ? { zone } : {}) });
       if (!ownRoads) throw new Error('no route');
       noteUp('roads');
       if (!got) throw new Error('no route');
@@ -828,7 +829,7 @@
   let geoQ = Promise.resolve();
   let lastGeoReq = 0;
   const geoMem = new Map();
-  const geoKey = (lat, lon) => 'fl.geo.' + (+lat).toFixed(4) + ',' + (+lon).toFixed(4);
+  const geoKey = (lat, lon) => 'cr.geo.' + (+lat).toFixed(4) + ',' + (+lon).toFixed(4);
   function geoCached(lat, lon) {
     if (WEB_PORTAL) return null;
     const k = geoKey(lat, lon);
@@ -856,7 +857,7 @@
     const failAt = geoMem.get(k + 'f');
     if (failAt && Date.now() - failAt < 5 * 60e3) return Promise.resolve(null);
     const run = Promise.all([geoQ, geoReady]).then(async () => {
-      if (geoOwn) return ownGeo({ type: 'family_locator/geocode', lat: +lat, lon: +lon });
+      if (geoOwn) return ownGeo({ type: 'clan_radar/geocode', lat: +lat, lon: +lon });
       if (privateMode) throw new Error('private mode'); // not kept as "no address", so it works again when turned off
       const wait = lastGeoReq + 1200 - Date.now();
       if (wait > 0) await new Promise((r) => setTimeout(r, wait));
@@ -1228,7 +1229,7 @@
       this._root?.querySelector('.wrap')?.classList.toggle('compact-header', this._config.hide_header === true);
       this._hours = this._baseHours();
       let m = null;
-      try { m = localStorage.getItem('familyLocator.mode'); } catch (e) { m = null; }
+      try { m = localStorage.getItem('clanRadar.mode') || localStorage.getItem('familyLocator.mode'); } catch (e) { m = null; }
       this._mode = ['map', 'sat', '3d'].includes(m) ? m : this._config.map_mode || 'sat';
       this._panel = 'people';
       this._person = null;
@@ -1247,7 +1248,10 @@
     set hass(h) {
       if (!this._prefAsked && h.callWS) {
         this._prefAsked = true;
-        h.callWS({ type: 'frontend/get_user_data', key: 'family_locator' })
+        h.callWS({ type: 'frontend/get_user_data', key: 'clan_radar' })
+          // Saved before the internal rename: read once under the old name and kept under the new one.
+          .then((r) => (r && r.value) ? r : h.callWS({ type: 'frontend/get_user_data', key: OLD_ID })
+            .then((o) => { if (o && o.value) h.callWS({ type: 'frontend/set_user_data', key: 'clan_radar', value: o.value }).catch(() => {}); return o; }))
           .then((r) => { Object.assign(PREF, (r && r.value) || {}); this._prefsOk = true; this._prefsLoaded(); })
           .catch(() => this._prefsLoaded());
       }
@@ -1363,7 +1367,7 @@
         if (b.dataset.pa === 'rate') {
           const i = PLAY_RATES.indexOf(this._play.rate);
           this._play.rate = PLAY_RATES[(i + 1) % PLAY_RATES.length];
-          try { localStorage.setItem('fl.play.rate', String(this._play.rate)); } catch (_) {}
+          try { localStorage.setItem('cr.play.rate', String(this._play.rate)); } catch (_) {}
           this._playUi();
         }
       });
@@ -1387,7 +1391,7 @@
       const pb = this._root && this._root.querySelector('.playbar');
       if (!key) { if (pb) { pb.classList.remove('show'); pb.innerHTML = ''; } return; }
       let rate = 30;
-      try { rate = +localStorage.getItem('fl.play.rate') || 30; } catch (_) {}
+      try { rate = +localStorage.getItem('cr.play.rate') || 30; } catch (_) {}
       if (!PLAY_RATES.includes(rate)) rate = 30;
       pts.sort((a, b) => a.t - b.t);
       this._play = { key, pts, t0: pts[0].t, dur: Math.max(1, pts[pts.length - 1].t - pts[0].t), pos: 0, rate, playing: false, raf: null, last: 0, mark: null };
@@ -1648,7 +1652,7 @@
     _savePrefs() {
       const v = {};
       for (const k of Object.keys(PREF_DEFAULT)) if (PREF[k] !== PREF_DEFAULT[k]) v[k] = PREF[k];
-      if (this._raw && this._raw.callWS) this._raw.callWS({ type: 'frontend/set_user_data', key: 'family_locator', value: v }).catch(() => {});
+      if (this._raw && this._raw.callWS) this._raw.callWS({ type: 'frontend/set_user_data', key: 'clan_radar', value: v }).catch(() => {});
     }
 
     _prefsLoaded() {
@@ -1684,7 +1688,7 @@
       const u = this._update_info();
       if (!u.update || !u.latest) return '';
       let later = null;
-      try { later = localStorage.getItem('fl.update.later'); } catch (e) { /* private mode */ }
+      try { later = localStorage.getItem('cr.update.later'); } catch (e) { /* private mode */ }
       if (later === u.latest) return '';
       return `<div class="updbar"><ha-icon icon="mdi:arrow-up-circle"></ha-icon><div class="t"><b>${esc(tr('Clan Radar {v} is available', { v: String(u.latest).replace(/^v/, '') }))}</b>`
         + `<span>${esc(tr('You have {v}.', { v: String(u.installed || '').replace(/^v/, '') }))} <button class="lnk" data-act="upd-news">${esc(tr("What's new"))}</button></span></div>`
@@ -1789,7 +1793,7 @@
       if (on) privateMode = true; // stop asking right away, not when Home Assistant has answered
       this._privMsg = null;
       try {
-        privateMode = (await this._hass.callWS({ type: 'family_locator/settings/set', private_mode: on })).private_mode !== false;
+        privateMode = (await this._hass.callWS({ type: 'clan_radar/settings/set', private_mode: on })).private_mode !== false;
         if (privateMode && !ownRoads) this._drive = {};
         else { snapMem.clear(); for (const k of [...geoMem.keys()]) if (k.endsWith('f')) geoMem.delete(k); } // look up what was skipped
       } catch (e) {
@@ -1876,7 +1880,7 @@
 
     _setMode(m) {
       this._mode = m;
-      try { localStorage.setItem('familyLocator.mode', m); } catch (e) { /* storage not available */ }
+      try { localStorage.setItem('clanRadar.mode', m); } catch (e) { /* storage not available */ }
       this._root.querySelectorAll('.modes button').forEach((b) => b.classList.toggle('on', b.dataset.m === m));
       this._applyMode(true);
     }
@@ -2026,7 +2030,7 @@
       f.err = null;
       this._showForm();
       try {
-        const r = await this._hass.callWS({ type: 'family_locator/color/set', entity_id: f.pid, color });
+        const r = await this._hass.callWS({ type: 'clan_radar/color/set', entity_id: f.pid, color });
         this._colors = r.colors || {};
         this._colorPreview = null;
         this._form = null;
@@ -2376,7 +2380,7 @@
 
     _flPresent() {
       const h = this._hass;
-      return Object.keys(h.states).some((id) => id.startsWith('device_tracker.family_locator_')) || !!(h.config && (h.config.components || []).includes('family_locator'));
+      return Object.keys(h.states).some((id) => id.startsWith('device_tracker.clan_radar_')) || !!(h.config && (h.config.components || []).includes('clan_radar'));
     }
 
     _flPoll() {
@@ -2388,7 +2392,7 @@
       const revision = this._flRevision || 0;
       // Admins: tell Clan Radar which page the card is on, so tapped notifications open it.
       const page = h.user && h.user.is_admin ? (location.pathname || '').split('?')[0] : '';
-      h.callWS(page.length > 1 ? { type: 'family_locator/members', page } : { type: 'family_locator/members' }).then((r) => { if (revision !== (this._flRevision || 0)) return; setGeo(r.own_geocoder, r.own_roads, r.private_mode, (m) => this._hass.callWS(m)); if (privateMode && !ownRoads) this._drive = {}; if (!WEB_PORTAL) setDown(r.down); else setDown([]); this._personHomes = WEB_PORTAL ? {} : r.person_homes || {}; this._fl = r.members || []; setFlHeld(this._fl); this._flOk = true; this._me = r.me || null; this._hidden = r.hidden || []; this._colors = r.colors || {}; this._things = r.things || []; this._settings = r.settings || this._settings || null; this._ownPhones = r.my_phones || []; this._places = r.places || {}; this._flOwners(); })
+      h.callWS(page.length > 1 ? { type: 'clan_radar/members', page } : { type: 'clan_radar/members' }).then((r) => { if (revision !== (this._flRevision || 0)) return; setGeo(r.own_geocoder, r.own_roads, r.private_mode, (m) => this._hass.callWS(m)); if (privateMode && !ownRoads) this._drive = {}; if (!WEB_PORTAL) setDown(r.down); else setDown([]); this._personHomes = WEB_PORTAL ? {} : r.person_homes || {}; this._fl = r.members || []; setFlHeld(this._fl); this._flOk = true; this._me = r.me || null; this._hidden = r.hidden || []; this._colors = r.colors || {}; this._things = r.things || []; this._settings = r.settings || this._settings || null; this._ownPhones = r.my_phones || []; this._places = r.places || {}; this._flOwners(); })
         .catch(() => { this._flOk = false; privateMode = true; ownRoads = false; setDown([]); this._personHomes = {}; })
         .finally(() => { this._flBusy = false; this._meReady = true; this._flAt = revision === (this._flRevision || 0) ? Date.now() : 0; this._sig = ''; this._update(); });
     }
@@ -2432,7 +2436,7 @@
     _watch(pid) {
       if (!this._canLive(pid)) return;
       const mid = this._flMemberOf(pid);
-      if (mid) this._hass.callWS({ type: 'family_locator/watch', member: mid, minutes: 15 }).catch(() => {});
+      if (mid) this._hass.callWS({ type: 'clan_radar/watch', member: mid, minutes: 15 }).catch(() => {});
     }
 
     // The Clan Radar tracker of a member. Found by its member_id, since Home Assistant may have
@@ -2440,7 +2444,7 @@
     _flTrkOf(mid) {
       const st = (this._raw || this._hass).states;
       for (const id of Object.keys(st)) if (id.startsWith('device_tracker.') && st[id].attributes.member_id === mid) return id;
-      return 'device_tracker.family_locator_' + mid;
+      return 'device_tracker.clan_radar_' + mid;
     }
 
     // Which Home Assistant person each Clan Radar phone belongs to, so a person and their phone
@@ -2450,7 +2454,7 @@
       const raw = this._raw || this._hass;
       if (!raw) return;
       const st = raw.states, own = {}, taken = new Set();
-      const isFl = (t) => t.startsWith('device_tracker.family_locator_') || (st[t] && st[t].attributes.member_id);
+      const isFl = (t) => t.startsWith('device_tracker.clan_radar_') || (st[t] && st[t].attributes.member_id);
       for (const [id, s] of Object.entries(st)) if (id.startsWith('person.') && (s.attributes.device_trackers || []).some(isFl)) taken.add(id);
       const first = (n) => String(n || '').trim().split(/\s+/)[0].toLowerCase();
       for (const m of this._fl || []) {
@@ -2569,7 +2573,7 @@
 
     // A member's points from start to end (now when null), every page of them, oldest first (#68).
     async _trackAll(member, start, end) {
-      const msg = { type: 'family_locator/track', member, start };
+      const msg = { type: 'clan_radar/track', member, start };
       if (end) msg.end = end;
       let r = await this._hass.callWS(msg);
       const out = { fields: r.fields, points: r.points.slice() };
@@ -2702,7 +2706,7 @@
       // MQTT or other apps get a person in Home Assistant too, but there's nothing to track.
       const all = Object.keys(h.states).filter((id) => id.startsWith('person.') && (h.states[id].attributes.device_trackers || []).length).sort();
       const linked = new Set(all.flatMap((p) => h.states[p].attributes.device_trackers || []));
-      for (const id of Object.keys(h.states).sort()) if (id.startsWith('device_tracker.family_locator_') && !linked.has(id)) all.push(id);
+      for (const id of Object.keys(h.states).sort()) if (id.startsWith('device_tracker.clan_radar_') && !linked.has(id)) all.push(id);
       // Extra trackers from the card's trackers: option (Traccar, a car tracker, ...), shown like a person. (#8)
       for (const id of [].concat(this._config.trackers || [], (this._things || []).map((t) => t.entity_id))) {
         if (typeof id === 'string' && id.startsWith('device_tracker.') && h.states[id] && !linked.has(id) && !all.includes(id)) all.push(id);
@@ -2710,7 +2714,7 @@
       const activeFl = new Set((this._fl || []).map((m) => m.id));
       const staleFl = (id) => {
         const st = h.states[id];
-        return id.startsWith('device_tracker.family_locator_') && this._flOk &&
+        return id.startsWith('device_tracker.clan_radar_') && this._flOk &&
           !activeFl.has(st && st.attributes.member_id);
       };
       const everyone = all.filter((p) => {
@@ -2766,7 +2770,7 @@
     _thingFormHtml() {
       const f = this._form, h = this._raw;
       const used = new Set([...(this._things || []).map((t) => t.entity_id), ...Object.values(h.states).filter((s) => s.entity_id.startsWith('person.')).flatMap((s) => s.attributes.device_trackers || [])]);
-      const cands = Object.keys(h.states).filter((id) => id.startsWith('device_tracker.') && !id.startsWith('device_tracker.family_locator_') && !used.has(id)).sort();
+      const cands = Object.keys(h.states).filter((id) => id.startsWith('device_tracker.') && !id.startsWith('device_tracker.clan_radar_') && !used.has(id)).sort();
       const kinds = [['tag', tr('Tag')], ['keys', tr('Keys')], ['bag', tr('Bag')], ['car', tr('Car')], ['bike', tr('Bike')], ['pet', tr('Pet')]];
       return `<div class="form">
         <div class="fh"><ha-icon icon="mdi:tag-outline"></ha-icon> ${tr('Add a tag or tracker')}</div>
@@ -2900,7 +2904,7 @@
 
     _ruleSigNow() {
       return Object.entries(this._hass.states)
-        .filter(([e, s]) => e.startsWith('automation.') && String(s.attributes.id || '').startsWith('fl_'))
+        .filter(([e, s]) => e.startsWith('automation.') && String(s.attributes.id || '').startsWith('cr_'))
         .map(([e, s]) => e + s.state).join(',');
     }
 
@@ -2912,7 +2916,7 @@
         const h = this._hass, out = {};
         for (const [eid, s] of Object.entries(h.states)) {
           const id = String(s.attributes.id || '');
-          if (!eid.startsWith('automation.') || !id.startsWith('fl_')) continue;
+          if (!eid.startsWith('automation.') || !id.startsWith('cr_')) continue;
           const prev = this._rules && this._rules[eid];
           let cfg = prev && prev.id === id ? prev.cfg : null;
           if (!cfg) { try { cfg = await h.callApi('GET', 'config/automation/config/' + id); } catch (e) { cfg = null; } }
@@ -2929,8 +2933,8 @@
 
     _rulesHtml(which) {
       const uid = this._hass.user && this._hass.user.id;
-      const list = Object.values(this._rules || {}).filter((r) => r.cfg.variables && r.cfg.variables.fl_rule).map((r) => {
-        const m = r.cfg.variables.fl_rule;
+      const list = Object.values(this._rules || {}).filter((r) => r.cfg.variables && r.cfg.variables.cr_rule).map((r) => {
+        const m = r.cfg.variables.cr_rule;
         return { r, m, subs: subsOf(m) };
       });
       const rows = list.filter(({ m, subs }) => (which === 'others' ? m.owner !== uid && !subs[uid] : m.owner === uid || !!subs[uid]));
@@ -2969,7 +2973,7 @@
     // everything: the card says so, and leaves changing it to Settings → People.
     async _loadAdmins() {
       try {
-        const r = await this._hass.callWS({ type: 'family_locator/access/list' });
+        const r = await this._hass.callWS({ type: 'clan_radar/access/list' });
         this._adminIds = new Set((r.logins || []).filter((l) => l.admin).map((l) => l.id));
       } catch (e) { /* no notice then */ }
     }
@@ -2997,7 +3001,7 @@
       const uid = this._hass.user && this._hass.user.id;
       const OLD = /trigger\.to_state|\{% if trigger\.event ==|trigger\.event\.data\./;
       for (const [entity, r] of Object.entries(rules)) {
-        const m = r.cfg && r.cfg.variables && r.cfg.variables.fl_rule;
+        const m = r.cfg && r.cfg.variables && r.cfg.variables.cr_rule;
         if (!m || m.owner !== uid || !OLD.test(JSON.stringify(r.cfg))) continue;
         const rule = { ...m };
         delete rule.notify;
@@ -3028,7 +3032,7 @@
       let mode = 'single';
       if (r.type === 'speeding') {
         // Fired by Clan Radar once per speeding stretch (see "How speeding is checked" in ⋮ → Settings).
-        triggers = [{ trigger: 'event', event_type: 'family_locator_driving_event', event_data: { kind: 'speeding' } }];
+        triggers = [{ trigger: 'event', event_type: 'clan_radar_driving_event', event_data: { kind: 'speeding' } }];
         // Read the event's data defensively: a manual test run (Run actions) has no event (#46).
         const EVD = "(trigger.get('event').data if trigger.get('event') else {})";
         conditions.push({ condition: 'template', value_template: '{{ ' + EVD + ".get('person') in " + JSON.stringify(people) + ' }}' });
@@ -3075,7 +3079,7 @@
         alias: 'Family Alert: ' + this._ruleText(r),
         description: 'Made on the Clan Radar page. Only notifies the phones picked by the person who set it up.',
         mode,
-        variables: { fl_rule: r },
+        variables: { cr_rule: r },
         triggers,
         conditions,
         actions,
@@ -3227,7 +3231,7 @@
       if (t.dataset && t.dataset.home) {
         if (WEB_PORTAL) return;
         if (e.type !== 'change') return;
-        this._hass.callWS({ type: 'family_locator/home/set', member: t.dataset.home, zone: t.value === 'zone.home' ? null : t.value })
+        this._hass.callWS({ type: 'clan_radar/home/set', member: t.dataset.home, zone: t.value === 'zone.home' ? null : t.value })
           .then(() => { this._flash = tr('Home is saved.'); this._homeRefresh(); })
           .catch((err) => { this._flash = tr("Couldn't change that: {err}", { err: ((err && err.message) || err) }); this._sig = ''; this._update(); });
         return;
@@ -3266,7 +3270,7 @@
       this._showForm();
       try {
         await geoReady;
-        if (geoOwn) f.results = await ownGeo({ type: 'family_locator/geocode', q: f.q.trim().slice(0, 200) });
+        if (geoOwn) f.results = await ownGeo({ type: 'clan_radar/geocode', q: f.q.trim().slice(0, 200) });
         else if (privateMode) {
           f.searching = false;
           f.err = tr('Address search is off in private mode. Move the map to the spot and use the middle of the map instead.');
@@ -3328,7 +3332,7 @@
         return;
       }
       if (act === 'upd-later') {
-        try { localStorage.setItem('fl.update.later', this._update_info().latest || ''); } catch (e) { /* private mode */ }
+        try { localStorage.setItem('cr.update.later', this._update_info().latest || ''); } catch (e) { /* private mode */ }
         this._sig = ''; return this._update();
       }
       if (act === 'speed-save') {
@@ -3337,7 +3341,7 @@
         const mph = Math.round(U.metric ? raw / KM : raw);
         if (!(mph >= 30 && mph <= 120)) { this._speedMsg = tr('Pick a speed between {lo} and {hi}.', { lo: spd(30) + ' ' + spdU(), hi: spd(120) + ' ' + spdU() }); this._sig = ''; return this._update(); }
         try {
-          const r = await h.callWS({ type: 'family_locator/settings/set', speeding_mph: mph });
+          const r = await h.callWS({ type: 'clan_radar/settings/set', speeding_mph: mph });
           this._settings = { ...(this._settings || {}), speeding_mph: r.speeding_mph };
           this._speedDraft = null;
           this._speedMsg = tr('Saved. Speeding now starts at {speed} for the whole family.', { speed: this._speedingText() });
@@ -3358,7 +3362,7 @@
       if (act === 'new-alert') return this._newAlert(el.dataset.for);
       if (act === 'rule-edit') {
         const r = this._rules && this._rules[el.dataset.id];
-        const m = r && r.cfg.variables && r.cfg.variables.fl_rule;
+        const m = r && r.cfg.variables && r.cfg.variables.cr_rule;
         if (!m) return;
         const subs = subsOf(m);
         this._form = { kind: 'alert', editId: r.id, owner: m.owner, open: m.open, subs, people: peopleOf(m).slice(), type: m.type, zone: m.zone || 'zone.home',
@@ -3378,7 +3382,7 @@
         }
         this._confirm = null;
         try {
-          const r = await h.callWS({ type: 'family_locator/hidden/set', entity_id: pid, hidden: hide });
+          const r = await h.callWS({ type: 'clan_radar/hidden/set', entity_id: pid, hidden: hide });
           this._hidden = r.hidden || [];
           this._flash = hide ? tr('{name} is hidden from the map for everyone. Admins can show them again at the bottom of the People list.', { name: this._first(pid) }) : tr('{name} is back on the map.', { name: this._first(pid) });
         } catch (e) { this._flash = tr("Couldn't change that: {err}", { err: ((e && e.message) || e) }); }
@@ -3391,7 +3395,7 @@
         f.err = null;
         this._showForm();
         try {
-          await h.callWS({ type: 'family_locator/access/set', user_id: f.uid, see: f.seemode === 'all' ? 'all' : f.see, history: f.history, live: !!f.live });
+          await h.callWS({ type: 'clan_radar/access/set', user_id: f.uid, see: f.seemode === 'all' ? 'all' : f.see, history: f.history, live: !!f.live });
           if (f.back) return this._openAccList();
           this._form = null;
           this._flash = tr("Saved. {name}'s login now: {summary}.", { name: f.pid ? this._first(f.pid) : f.name, summary: this._permSummary({ see: f.seemode === 'all' ? 'all' : f.see, history: f.history, live: !!f.live }).toLocaleLowerCase(LOC()) });
@@ -3412,7 +3416,7 @@
         const m = (this._fl || []).find((x) => x.id === el.dataset.id);
         if (!m) return;
         try {
-          const r = await h.callWS({ type: 'family_locator/findmy_link', member: m.id, mode: el.dataset.mode || 'backup' });
+          const r = await h.callWS({ type: 'clan_radar/findmy_link', member: m.id, mode: el.dataset.mode || 'backup' });
           this._flAt = 0;
           this._form = { kind: 'fmlink', name: m.name, url: r.url, expires: r.expires, fmUrl: r.findmy_url };
         } catch (e) { this._flash = tr("Couldn't create the link: {err}", { err: ((e && e.message) || e) }); }
@@ -3431,7 +3435,7 @@
         }
         this._confirm = null;
         try {
-          await h.callWS({ type: 'family_locator/findmy_stop', member: m.id });
+          await h.callWS({ type: 'clan_radar/findmy_stop', member: m.id });
           this._flash = tr('Find My stopped for {name}. Their Apple sign-in was deleted.', { name: m.name.split(' ')[0] });
         } catch (e) { this._flash = tr("That didn't work: {err}", { err: ((e && e.message) || e) }); }
         this._flAt = 0;
@@ -3444,7 +3448,7 @@
         this._form = { kind: 'source', mid: m.id, name: m.name, list: null };
         this._showForm();
         try {
-          const r = await h.callWS({ type: 'family_locator/sources', member: m.id });
+          const r = await h.callWS({ type: 'clan_radar/sources', member: m.id });
           if (this._form && this._form.kind === 'source') { this._form.list = r.sources; this._form.current = r.current; this._form.backup = r.app_backup || null; this._form.backupActive = !!r.app_backup_active; }
         } catch (e) { if (this._form) this._form.err = tr("Couldn't list the trackers: {err}", { err: ((e && e.message) || e) }); }
         return this._showForm();
@@ -3454,7 +3458,7 @@
         f.bkSaving = true; f.err = null;
         this._showForm();
         try {
-          const r = await h.callWS({ type: 'family_locator/set_app_backup', member: f.mid, tracker: want });
+          const r = await h.callWS({ type: 'clan_radar/set_app_backup', member: f.mid, tracker: want });
           f.backup = r.app_backup || null; f.backupActive = !!r.app_backup_active;
           this._flAt = 0; this._flPoll();
         } catch (e) { f.err = tr("Couldn't change the backup: {err}", { err: ((e && e.message) || e) }); }
@@ -3469,7 +3473,7 @@
           return this._showForm();
         }
         try {
-          await h.callWS({ type: 'family_locator/set_source', member: f.mid, source: 'owntracks' });
+          await h.callWS({ type: 'clan_radar/set_source', member: f.mid, source: 'owntracks' });
           this._flash = c.ready ? tr('{name} is back on OwnTracks.', { name: f.name.split(' ')[0] }) : tr('{name} is set to OwnTracks. Tap their phone and choose Send link so they can connect it.', { name: f.name.split(' ')[0] });
           this._form = null;
         } catch (e) { f.err = tr("Couldn't switch: {err}", { err: ((e && e.message) || e) }); }
@@ -3482,23 +3486,23 @@
         this._showForm();
         try {
           if (f.mode === 'add' && f.src === 'findmy') {
-            const r = await h.callWS({ type: 'family_locator/add', name: f.name, kid: f.kid2, person: f.person, source: 'findmy' });
+            const r = await h.callWS({ type: 'clan_radar/add', name: f.name, kid: f.kid2, person: f.person, source: 'findmy' });
             const note = f.person ? await this._flAttach(f.person, r.member.id) : null;
             this._flAt = 0;
             this._form = { kind: 'fmlink', note, name: r.member.name, url: r.invite.url, expires: r.invite.expires, fmUrl: r.invite.findmy_url };
             return this._showForm();
           } else if (f.mode === 'set' && f.src === 'findmy' && !f.ready) {
             // Find My isn't set up for them yet: they sign in on a link, and it switches once they're done.
-            const r = await h.callWS({ type: 'family_locator/findmy_link', member: f.mid, mode: 'only' });
+            const r = await h.callWS({ type: 'clan_radar/findmy_link', member: f.mid, mode: 'only' });
             this._flAt = 0;
             this._form = { kind: 'fmlink', name: f.name, url: r.url, expires: r.expires };
             return this._showForm();
           } else if (f.mode === 'add') {
-            const r = await h.callWS({ type: 'family_locator/add', name: f.name, kid: f.kid2, person: f.person, source: f.src });
+            const r = await h.callWS({ type: 'clan_radar/add', name: f.name, kid: f.kid2, person: f.person, source: f.src });
             const note = await this._flAttach(f.person, r.member.id);
             this._flash = tr('{name} is on the map, located by {source}.', { name: f.name.split(' ')[0], source: SRC[f.kind2] || SRC.other }) + (note ? ' ' + note : '');
           } else {
-            await h.callWS({ type: 'family_locator/set_source', member: f.mid, source: f.src });
+            await h.callWS({ type: 'clan_radar/set_source', member: f.mid, source: f.src });
             this._flash = tr('{name} is now located by {source}.', { name: f.name.split(' ')[0], source: SRC[f.kind2] || SRC.other });
           }
           this._form = null;
@@ -3539,7 +3543,7 @@
         f.err = null;
         this._showForm();
         try {
-          const r = await h.callWS({ type: 'family_locator/add', name: f.name.trim(), kid: !!f.kid, person: f.person || null, findmy_backup: !!f.fmbackup });
+          const r = await h.callWS({ type: 'clan_radar/add', name: f.name.trim(), kid: !!f.kid, person: f.person || null, findmy_backup: !!f.fmbackup });
           const note = f.person ? await this._flAttach(f.person, r.member.id) : null;
           this._flAt = 0;
           this._form = { kind: 'fllink', note, name: r.member.name, url: r.invite.url, expires: r.invite.expires };
@@ -3565,7 +3569,7 @@
             const linked = Object.keys(raw.states).filter((pid) => pid.startsWith('person.') &&
               (raw.states[pid].attributes.device_trackers || []).includes(trk));
             if (m.person && !linked.includes(m.person)) linked.push(m.person);
-            const result = await h.callWS({ type: 'family_locator/remove', member: m.id });
+            const result = await h.callWS({ type: 'clan_radar/remove', member: m.id });
             this._flRevision = (this._flRevision || 0) + 1;
             this._fl = (this._fl || []).filter((member) => member.id !== m.id);
             this._hidden = result.hidden || this._hidden;
@@ -3584,7 +3588,7 @@
               try { await this._flLinkPerson(pid, trk, false); } catch (e) { /* hidden server-side even if HA cannot edit this person */ }
             }
           } else {
-            const r = await h.callWS({ type: 'family_locator/invite', member: m.id });
+            const r = await h.callWS({ type: 'clan_radar/invite', member: m.id });
             this._form = { kind: 'fllink', name: m.name, url: r.url, expires: r.expires };
             this._flAt = 0;
             return this._showForm();
@@ -3629,7 +3633,7 @@
         f.err = !ent ? tr('Pick a tracker.') : !name ? tr('Give it a name.') : null;
         if (f.err) return this._showForm();
         try {
-          const r = await h.callWS({ type: 'family_locator/things/set', things: [...(this._things || []), { entity_id: ent, name, kind }] });
+          const r = await h.callWS({ type: 'clan_radar/things/set', things: [...(this._things || []), { entity_id: ent, name, kind }] });
           this._things = r.things;
           this._form = null;
           this._flash = tr('{name} is on the map.', { name });
@@ -3643,7 +3647,7 @@
         if (this._confirm !== key) { this._confirm = key; this._sig = ''; this._update(); setTimeout(() => { if (this._confirm === key) { this._confirm = null; this._sig = ''; this._update(); } }, 4000); return; }
         this._confirm = null;
         try {
-          const r = await h.callWS({ type: 'family_locator/things/set', things: (this._things || []).filter((t) => t.entity_id !== id) });
+          const r = await h.callWS({ type: 'clan_radar/things/set', things: (this._things || []).filter((t) => t.entity_id !== id) });
           this._things = r.things;
           this.hass = this._raw;
         } catch (e) { this._flash = tr("That didn't work: {err}", { err: (e && e.message) || e }); }
@@ -3687,7 +3691,7 @@
         this._showForm();
         // Editing keeps the alert's id (so pausing and other parents' "Get these too" carry on), its owner,
         // and everyone else who gets it (#71).
-        const id = f.editId || 'fl_' + Date.now();
+        const id = f.editId || 'cr_' + Date.now();
         const ppl = this._persons.filter((p) => f.people.includes(p)).concat(f.people.filter((p) => !this._persons.includes(p)));
         const subs = f.editId ? { ...(f.subs || {}), [h.user.id]: f.notify } : { [h.user.id]: f.notify };
         const rule = { owner: f.editId ? f.owner : h.user.id, person: ppl[0], people: ppl, open: f.editId && f.open ? f.open : (location.pathname || '/').split('?')[0], type: f.type, zone: f.type === 'speeding' ? null : f.zone, time: timed ? f.time : null, days: DAYS.filter((d) => f.days.includes(d)), subs };
@@ -3717,14 +3721,14 @@
               if (!item) throw new Error(tr("this place was set up in Home Assistant's files, so only its address can be changed here"));
               await h.callWS({ type: 'zone/update', zone_id: item.id, name: f.name.trim(), latitude: f.lat, longitude: f.lon, radius: +f.radius, icon: item.icon || 'mdi:map-marker', passive: !!item.passive });
             }
-            if (addr !== (this._placeAddress(f.edit) || '')) this._places = (await h.callWS({ type: 'family_locator/places/set', zone: f.edit, address: addr })).places;
+            if (addr !== (this._placeAddress(f.edit) || '')) this._places = (await h.callWS({ type: 'clan_radar/places/set', zone: f.edit, address: addr })).places;
             this._form = null;
             this._flash = tr('{name} is saved.', { name: f.edit === 'zone.home' ? tr('Home') : f.name.trim() });
             this._showForm();
             return;
           }
           const z = await h.callWS({ type: 'zone/create', name: f.name.trim(), latitude: f.lat, longitude: f.lon, radius: +f.radius, icon: 'mdi:map-marker', passive: false });
-          if (addr) this._places = (await h.callWS({ type: 'family_locator/places/set', zone: 'zone.' + z.id, address: addr })).places;
+          if (addr) this._places = (await h.callWS({ type: 'clan_radar/places/set', zone: 'zone.' + z.id, address: addr })).places;
           const back = f.back;
           if (back) { back.zone = 'zone.' + z.id; back.zoneLabel = f.name.trim(); }
           this._form = back || null;
@@ -3739,7 +3743,7 @@
       if (act === 'rule-join' || act === 'rule-leave') {
         const r = this._rules && this._rules[el.dataset.id];
         if (!r) return;
-        const m = r.cfg.variables.fl_rule;
+        const m = r.cfg.variables.cr_rule;
         const subs = { ...subsOf(m) };
         if (act === 'rule-join') {
           const phones = this._myPhones();
@@ -3777,7 +3781,7 @@
       }
       if (act === 'travel-save' && f && f.kind === 'travel' && !f.saving) {
         if (WEB_PORTAL) return;
-        const msg = { type: 'family_locator/travel/set', member: f.mid, zone: f.zone };
+        const msg = { type: 'clan_radar/travel/set', member: f.mid, zone: f.zone };
         if (f.until) {
           const until = new Date(f.until).getTime();
           if (!(until > Date.now())) { f.err = tr('Pick a time that hasn\u2019t passed yet.'); return this._showForm(); }
@@ -3795,7 +3799,7 @@
       if (act === 'travel-end') {
         if (WEB_PORTAL) return;
         try {
-          await h.callWS({ type: 'family_locator/travel/end', member: el.dataset.id });
+          await h.callWS({ type: 'clan_radar/travel/end', member: el.dataset.id });
           this._flash = tr('Travel mode is off.');
           this._homeRefresh();
         } catch (e) { this._flash = tr("Couldn't change that: {err}", { err: ((e && e.message) || e) }); }
@@ -3920,7 +3924,7 @@
       return `<button class="dd ${open ? 'open' : ''}" data-act="fold" data-id="${key}" aria-expanded="${open}"><span class="ddt">${title}</span><span class="dds">${esc(sum)}</span><ha-icon icon="mdi:chevron-down"></ha-icon></button>${open ? `<div class="ddb">${body()}</div>` : ''}`;
     }
     _alertsSum() {
-      const n = Object.values(this._rules || {}).filter((r) => r.cfg.variables && r.cfg.variables.fl_rule).length;
+      const n = Object.values(this._rules || {}).filter((r) => r.cfg.variables && r.cfg.variables.cr_rule).length;
       return n ? tn(n, '{n} alert', '{n} alerts') : tr('None yet');
     }
     _placesSum() {
@@ -4123,7 +4127,7 @@
     }
 
     async _loadLogins() {
-      const r = await this._hass.callWS({ type: 'family_locator/access/list' });
+      const r = await this._hass.callWS({ type: 'clan_radar/access/list' });
       this._logins = r.logins || [];
       return this._logins;
     }
@@ -4215,7 +4219,7 @@
     _personTrackers(pid) {
       const h = this._hass, st = h.states[pid];
       if (!st) return [];
-      return (st.attributes.device_trackers || []).filter((t) => !t.startsWith('device_tracker.family_locator_') && h.states[t]
+      return (st.attributes.device_trackers || []).filter((t) => !t.startsWith('device_tracker.clan_radar_') && h.states[t]
         && h.states[t].attributes.latitude != null && (h.states[t].attributes.source_type || 'gps') === 'gps')
         .map((t) => ({ id: t, kind: this._trackerKind(t), name: h.states[t].attributes.friendly_name || t }));
     }
@@ -4480,14 +4484,14 @@
       return html;
     }
 
-    /* ---------- driving report (family_locator/driving_report, scored by driving.py) ---------- */
+    /* ---------- driving report (clan_radar/driving_report, scored by driving.py) ---------- */
     _openDriving(mid, backPid) {
       this._panel = 'driving';
       this._drv = { mid, back: backPid, w: 3, k: 'drives', r: null, err: null };
       this._drvSel = null;
       this._trip = null;
       this._follow = false;
-      this._hass.callWS({ type: 'family_locator/driving_report', member: mid, weeks: 4 })
+      this._hass.callWS({ type: 'clan_radar/driving_report', member: mid, weeks: 4 })
         .then((r) => { if (this._drv && this._drv.mid === mid) { this._drv.r = r; this._drv.w = r.weeks.length - 1; } })
         .catch((e) => { if (this._drv) this._drv.err = (e && e.message) || 'error'; })
         .finally(() => { this._sig = ''; this._update(); });

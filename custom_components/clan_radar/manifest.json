@@ -1,5 +1,5 @@
 {
-  "domain": "family_locator",
+  "domain": "clan_radar",
   "name": "Clan Radar",
   "after_dependencies": [
     "cloud",
@@ -25,5 +25,5 @@
     "pyicloud>=2.3.0"
   ],
   "single_config_entry": true,
-  "version": "0.8.21"
+  "version": "0.8.22"
 }

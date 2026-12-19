@@ -27,12 +27,12 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 
 from . import findmy as fm
-from .const import DOMAIN, SIGNAL_MEMBER_UPDATED, SOURCE_FINDMY, SOURCE_OWNTRACKS
+from .const import DOMAIN, FINDMY_DIR, SIGNAL_MEMBER_UPDATED, SOURCE_FINDMY, SOURCE_OWNTRACKS
 from .i18n import from_accept_language, tr
 from .page import render_findmy_page
 
 if TYPE_CHECKING:
-    from .hub import FamilyLocator
+    from .hub import ClanRadar
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -58,14 +58,14 @@ def _hook(token: str) -> str:
 
 
 class FindMyService:
-    # Kept per person and cleared when someone is removed (FamilyLocator._forget). Links and sign-ins in
+    # Kept per person and cleared when someone is removed (ClanRadar._forget). Links and sign-ins in
     # progress are kept per link and go with async_drop_links.
     PER_MEMBER = ("_api", "_next", "_busy", "_ot_last", "_fm_pts", "_nudged", "_ot_pt")
 
-    def __init__(self, fl: FamilyLocator) -> None:
+    def __init__(self, fl: ClanRadar) -> None:
         self.fl = fl
         self.hass: HomeAssistant = fl.hass
-        self.base = self.hass.config.path(".storage", "family_locator_findmy")
+        self.base = self.hass.config.path(".storage", FINDMY_DIR)
         self._api: dict[str, Any] = {}          # member -> signed-in session (in memory only)
         self._pending: dict[str, dict] = {}      # link token -> sign-in in progress
         self._next: dict[str, float] = {}        # member -> when to check Find My next
@@ -445,7 +445,7 @@ class FindMyService:
         if own:
             self._notify(own, tr("Clan Radar isn't running"),
                          tr("OwnTracks stopped at {time}, so your family sees a less exact location. Tap to open OwnTracks.", time=since),
-                         {"url": "owntracks:///", "clickAction": "owntracks:///", "tag": f"fl_ot_{mid}", "channel": NOTICE_CHANNEL})
+                         {"url": "owntracks:///", "clickAction": "owntracks:///", "tag": f"cr_ot_{mid}", "channel": NOTICE_CHANNEL})
             return
         for oid, o in self.fl.members.items():
             if oid == mid or o.get("kid"):
@@ -454,7 +454,7 @@ class FindMyService:
             if svc:
                 self._notify(svc, tr("{name}'s OwnTracks stopped", name=first),
                              tr("{name}'s OwnTracks stopped at {time}. They're still on the map through Find My. Ask them to open OwnTracks.", name=first, time=since),
-                             {"tag": f"fl_ot_{mid}", "channel": NOTICE_CHANNEL, **self.fl.open_card()})
+                             {"tag": f"cr_ot_{mid}", "channel": NOTICE_CHANNEL, **self.fl.open_card()})
 
     def _tell_admins_reauth(self, mid: str) -> None:
         m = self.fl.members[mid]
@@ -466,7 +466,7 @@ class FindMyService:
             if svc:
                 self._notify(svc, tr("Find My needs {name} to sign in again", name=first),
                              tr("Apple ended the Find My session for {name}. In Clan Radar, open Phones, tap {name} and choose Reconnect Find My to send them a new link.", name=first),
-                             {"tag": f"fl_fm_{mid}", "channel": NOTICE_CHANNEL, **self.fl.open_card()})
+                             {"tag": f"cr_fm_{mid}", "channel": NOTICE_CHANNEL, **self.fl.open_card()})
 
     def _notify(self, svc: str, title: str, message: str, data: dict[str, Any]) -> None:
         self.hass.async_create_task(self.hass.services.async_call(

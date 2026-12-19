@@ -10,8 +10,8 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-COMPONENT = ROOT / "custom_components/family_locator"
-CARD = (COMPONENT / "frontend/family-locator.js").read_text(encoding="utf-8")
+COMPONENT = ROOT / "custom_components/clan_radar"
+CARD = (COMPONENT / "frontend/clan-radar.js").read_text(encoding="utf-8")
 CANONICAL = "https://github.com/hurrell87/Clan-Radar"
 
 
@@ -24,7 +24,7 @@ def test_release_metadata_is_consistent():
     init = (COMPONENT / "__init__.py").read_text()
     version = manifest["version"]
     card_version = re.search(r'CARD_VERSION = "([^"]+)"', init)[1]
-    assert manifest["domain"] == "family_locator"
+    assert manifest["domain"] == "clan_radar"
     assert manifest["codeowners"] == ["@hurrell87"]
     assert manifest["documentation"] == CANONICAL
     assert manifest["issue_tracker"] == CANONICAL + "/issues"
@@ -48,7 +48,7 @@ const entity = (entity_id, title, friendly_name, state='on') => ({
   entity_id, state, attributes: {title, friendly_name, installed_version:'0.8.17', latest_version:'0.8.18'}
 });
 const samples = [
-  entity('update.family_locator_update', '', ''),
+  entity('update.clan_radar_update', '', ''),
   entity('update.clan_radar_update', '', ''),
   entity('update.other', 'Clan Radar', ''),
   entity('update.other', '', 'ClanRadar update'),
@@ -63,7 +63,7 @@ console.log(JSON.stringify({titles,updates}));"""
     result = json.loads(subprocess.check_output(["node", "-e", js], text=True, timeout=30))
     assert result["titles"] == ["Clan Radar", "Clan Radar", "Clan Radar", "ClanRadar", "Our family"]
     assert result["updates"] == [
-        "update.family_locator_update", "update.clan_radar_update", "update.other",
+        "update.clan_radar_update", "update.clan_radar_update", "update.other",
         "update.other", None, None,
     ]
 
@@ -74,7 +74,7 @@ async def test_existing_entry_title_migrates_without_changing_data(hass, before,
     from pytest_homeassistant_custom_component.common import MockConfigEntry
 
     assert await async_setup_component(hass, "http", {})
-    entry = MockConfigEntry(domain="family_locator", title=before, data={"public_url": "https://example.com"})
+    entry = MockConfigEntry(domain="clan_radar", title=before, data={"public_url": "https://example.com"})
     entry.add_to_hass(hass)
     assert await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()

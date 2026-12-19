@@ -9,8 +9,8 @@ from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.setup import async_setup_component
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
-from custom_components.family_locator import stay
-from custom_components.family_locator.const import (
+from custom_components.clan_radar import stay
+from custom_components.clan_radar.const import (
     DOMAIN, SIGNAL_MEMBER_UPDATED, STATUS_LOCATION_OFF, STATUS_NO_SIGNAL, STATUS_STATIONARY,
 )
 

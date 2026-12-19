@@ -8,7 +8,7 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.setup import async_setup_component
 
-from custom_components.family_locator.const import DOMAIN
+from custom_components.clan_radar.const import DOMAIN
 
 
 async def _setup(hass: HomeAssistant):

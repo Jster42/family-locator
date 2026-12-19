@@ -6,7 +6,7 @@
 </p>
 <p align="center"><sub>Clan Radar is free. If it helps your family, a small tip keeps it going. Thank you! 🙏</sub></p>
 
-<p align="center"><b>Clan Radar used to be called Family Locator.</b> Same project, new name. If you already use it, just update: nothing to set up again.</p>
+<p align="center"><b>Clan Radar used to be called Family Locator.</b> Same project, new name. If you already use it, see the <a href="CHANGELOG.md">changelog</a> for the one step after updating to 0.8.22.</p>
 
 **A private family locator that runs on your own Home Assistant.** See where everyone is, follow a drive live, look back at trips, get alerts when someone arrives or leaves, and get an "Are you OK?" check after a sudden stop. Your family's locations are end-to-end encrypted and stored only in your home. There's no Clan Radar company, account or subscription.
 
@@ -130,7 +130,7 @@ type **Integration**, then search again.
 
 ### By hand
 
-1. Download this repository, then copy the `custom_components/family_locator` folder into your Home Assistant `config/custom_components/` folder.
+1. Download this repository, then copy the `custom_components/clan_radar` folder into your Home Assistant `config/custom_components/` folder.
 2. Restart Home Assistant.
 3. Go to **Settings → Devices & services → Add integration → Clan Radar**.
 
@@ -223,7 +223,7 @@ Home Assistant's phone apps can't show a live map as a home-screen widget, but y
 - **One tap to the map.** Make a dashboard page with just `type: custom:people-map-card` and `map_only: true`, using the **Panel** layout.
   - **Android:** Home Assistant app → Settings → Companion app → **Manage shortcuts** → Dashboard, enter that page's path (for example `/family-map/0`), then **pin** it to your home screen.
   - **iPhone:** add the Home Assistant **Open Page** widget and pick that page.
-- **Everyone's status on your home screen.** Each person has a `sensor.family_locator_<name>_status` with plain words like "At School since 3:15 PM", "Driving" or "No signal". Add it to the Home Assistant **Entities** or **Sensors** widget (iPhone) or the **Entity State** widget (Android).
+- **Everyone's status on your home screen.** Each person has a `sensor.clan_radar_<name>_status` with plain words like "At School since 3:15 PM", "Driving" or "No signal". Add it to the Home Assistant **Entities** or **Sensors** widget (iPhone) or the **Entity State** widget (Android).
 
 ## Who can see what
 
@@ -256,9 +256,9 @@ If nobody taps **I'm OK** within 60 seconds, the other adults get an alert with 
 To test it on one phone (nobody else is alerted), go to **Developer tools → Actions**, choose **Clan Radar: Test crash alert** and pick the person under **Member**. Or switch to **YAML mode** and run:
 
 ```yaml
-action: family_locator.test_crash_alert
+action: clan_radar.test_crash_alert
 data:
-  member: device_tracker.family_locator_sam   # their Clan Radar tracker (their member id, sam, also works)
+  member: device_tracker.clan_radar_sam   # their Clan Radar tracker (their member id, sam, also works)
 ```
 
 `member:` goes on its own line under `data:`, indented two spaces. Replace the `data: {}` that Home Assistant fills in, or the test is sent without a member and fails.
@@ -285,7 +285,7 @@ Tap someone on the map, then **Driving report** (or the steering-wheel button ne
 - **Speeding alerts:** Alerts → New alert → **Is speeding**, for one person or several. You get one notification per stretch, with how fast they were going.
 - Changing the speed applies to alerts straight away, and to driving reports (older weeks included) the next time they're opened.
 
-How it decides (all from the speed the phone reports, see [driving.py](custom_components/family_locator/driving.py)):
+How it decides (all from the speed the phone reports, see [driving.py](custom_components/clan_radar/driving.py)):
 - **Drive:** movement between stops of 8+ minutes. It must cover 0.25 mi and reach 15 mph, so walks don't count.
 - **Speeding:** at or over the family's speeding speed (default **80 mph**, see [How speeding works](#how-speeding-works)) for 10+ seconds. One event per stretch.
 - **Hard braking:** losing about 10 mph in a second (0.45 g) from 15 mph or more. Crash-level stops are left to the crash check.
@@ -293,12 +293,12 @@ How it decides (all from the speed the phone reports, see [driving.py](custom_co
 
 Events are most complete on drives tracked live, which is what phones switch to when driving. There's no "distracted driving": OwnTracks has no phone-use data.
 
-**Alerts:** each event fires `family_locator_driving_event` with `member`, `name`, `person`, `kind` (`speeding`, `hard_brake` or `rapid_accel`), `mph`, `peak_mph`, `g`, `lat` and `lon`. For example:
+**Alerts:** each event fires `clan_radar_driving_event` with `member`, `name`, `person`, `kind` (`speeding`, `hard_brake` or `rapid_accel`), `mph`, `peak_mph`, `g`, `lat` and `lon`. For example:
 
 ```yaml
 triggers:
   - trigger: event
-    event_type: family_locator_driving_event
+    event_type: clan_radar_driving_event
     event_data: { kind: speeding }
 actions:
   - action: notify.mobile_app_parent_phone
@@ -308,11 +308,11 @@ actions:
 ```
 
 **Sensors:** each person gets these, so automations can stop using Life360's `driving` and `speed`:
-- `binary_sensor.family_locator_<name>_driving`
-- `sensor.family_locator_<name>_speed`
-- `sensor.family_locator_<name>_drives_this_week`
-- `sensor.family_locator_<name>_miles_this_week` (in km when Home Assistant uses kilometres)
-- `sensor.family_locator_<name>_speeding_this_week`
+- `binary_sensor.clan_radar_<name>_driving`
+- `sensor.clan_radar_<name>_speed`
+- `sensor.clan_radar_<name>_drives_this_week`
+- `sensor.clan_radar_<name>_miles_this_week` (in km when Home Assistant uses kilometres)
+- `sensor.clan_radar_<name>_speeding_this_week`
 
 ## Settings
 
@@ -322,12 +322,12 @@ actions:
 - **Count it as speeding at or above this speed (mph):** default 80. Admins can also change it in the card: ⋮ → Settings.
 
 **Actions** you can use in your own automations:
-- `family_locator.watch`: put someone's phone in live mode for a number of minutes.
-- `family_locator.test_crash_alert`: send a test crash check to one phone only.
+- `clan_radar.watch`: put someone's phone in live mode for a number of minutes.
+- `clan_radar.test_crash_alert`: send a test crash check to one phone only.
 
 Both are admin-only when a person runs them from the dashboard; automations and scripts can always use them.
 
-Each person also gets a `device_tracker.family_locator_<name>` entity (with status, speed, battery, drive time home and more), a phone battery sensor and a status sensor (`sensor.family_locator_<name>_status`). You can use them anywhere in Home Assistant.
+Each person also gets a `device_tracker.clan_radar_<name>` entity (with status, speed, battery, drive time home and more), a phone battery sensor and a status sensor (`sensor.clan_radar_<name>_status`). You can use them anywhere in Home Assistant.
 
 Speeds and distances follow your Home Assistant unit system (**Settings → System → General**), so metric homes see km/h and km. Anyone can change that just for themselves in the card: **⋮ → Settings → Units**.
 

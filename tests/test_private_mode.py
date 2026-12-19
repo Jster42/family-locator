@@ -13,10 +13,10 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from homeassistant.setup import async_setup_component
 
-from custom_components.family_locator import hub
-from custom_components.family_locator.const import CONF_PRIVATE_MODE, DOMAIN
+from custom_components.clan_radar import hub
+from custom_components.clan_radar.const import CONF_PRIVATE_MODE, DOMAIN
 
-CARD = (Path(__file__).parent.parent / "custom_components/family_locator/frontend/family-locator.js").read_text(encoding="utf-8")
+CARD = (Path(__file__).parent.parent / "custom_components/clan_radar/frontend/clan-radar.js").read_text(encoding="utf-8")
 needs_node = pytest.mark.skipif(not shutil.which("node"), reason="needs node")
 
 
@@ -54,7 +54,7 @@ async def test_drive_home_lookup(hass, monkeypatch, options, asked):
 async def test_the_card_is_told(hass, hass_ws_client, on):
     await _setup(hass, {CONF_PRIVATE_MODE: on})
     ws = await hass_ws_client(hass)
-    await ws.send_json_auto_id({"type": "family_locator/members"})
+    await ws.send_json_auto_id({"type": "clan_radar/members"})
     assert (await ws.receive_json())["result"]["private_mode"] is on
 
 
@@ -64,14 +64,14 @@ async def test_turning_it_on_and_off(hass, hass_ws_client, hass_read_only_access
     m = await fl.async_add_member("Sam")
     fl.drive[m["id"]] = {"lat": 41.5, "lon": -82.5, "at": time.time(), "miles": 9, "minutes": 12}
     kid = await hass_ws_client(hass, hass_read_only_access_token)
-    await kid.send_json_auto_id({"type": "family_locator/settings/set", "private_mode": True})
+    await kid.send_json_auto_id({"type": "clan_radar/settings/set", "private_mode": True})
     assert (await kid.receive_json())["success"] is False and fl.private_mode is False
     ws = await hass_ws_client(hass)
     for on in (True, False, True):
-        await ws.send_json_auto_id({"type": "family_locator/settings/set", "private_mode": on})
+        await ws.send_json_auto_id({"type": "clan_radar/settings/set", "private_mode": on})
         assert (await ws.receive_json())["result"] == {"speeding_mph": 80, "private_mode": on}
         assert hass.data[DOMAIN] is fl and fl.private_mode is on and not fl.drive  # no restart needed
-    await ws.send_json_auto_id({"type": "family_locator/settings/set", "speeding_mph": 70})
+    await ws.send_json_auto_id({"type": "clan_radar/settings/set", "speeding_mph": 70})
     assert (await ws.receive_json())["result"] == {"speeding_mph": 70, "private_mode": True}
     assert fl.entry.options["retention_days"] == 30
 

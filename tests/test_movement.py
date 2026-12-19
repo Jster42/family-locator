@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import math
 
-from custom_components.family_locator import movement as mv
+from custom_components.clan_radar import movement as mv
 
 LAT0, LON0, T0 = 41.43, -82.20, 1_800_000_000
 
@@ -103,7 +103,7 @@ async def test_hub_keeps_live_tracking_and_driving_in_a_jam(hass, hass_admin_use
     import time
     from collections import deque
 
-    from custom_components.family_locator.const import MODE_MOVE, STATUS_NO_SIGNAL
+    from custom_components.clan_radar.const import MODE_MOVE, STATUS_NO_SIGNAL
     from tests.test_access import _person, _setup
 
     fl = await _setup(hass)
@@ -140,7 +140,7 @@ def test_card_rules_match_the_server():
 
     if not shutil.which("node"):
         pytest.skip("node isn't installed")
-    js = (pathlib.Path(__file__).parents[1] / "custom_components/family_locator/frontend/family-locator.js").read_text()
+    js = (pathlib.Path(__file__).parents[1] / "custom_components/clan_radar/frontend/clan-radar.js").read_text()
     start = js.index("  const MV = {")
     end = js.index("\n  }\n", js.index("  function motionNow(")) + 4
     code = ("const miles=(a1,o1,a2,o2)=>{const r=x=>x*Math.PI/180,R=3958.8;const d1=r(a2-a1),d2=r(o2-o1);"

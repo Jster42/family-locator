@@ -10,9 +10,9 @@ from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.setup import async_setup_component
 from homeassistant.util.unit_system import METRIC_SYSTEM, US_CUSTOMARY_SYSTEM
 
-from custom_components.family_locator.const import DOMAIN, SIGNAL_MEMBER_UPDATED
+from custom_components.clan_radar.const import DOMAIN, SIGNAL_MEMBER_UPDATED
 
-SENSOR = "sensor.family_locator_sam_miles_this_week"
+SENSOR = "sensor.clan_radar_sam_miles_this_week"
 
 
 @pytest.mark.parametrize(("units", "before", "picked", "unit", "value"), [
@@ -30,7 +30,7 @@ async def test_week_distance(hass, units, before, picked, unit, value):
     reg = er.async_get(hass)
     if before:
         reg.async_get_or_create(
-            "sensor", DOMAIN, f"{DOMAIN}_sam_miles_this_week", suggested_object_id="family_locator_sam_miles_this_week",
+            "sensor", DOMAIN, f"{DOMAIN}_sam_miles_this_week", suggested_object_id="clan_radar_sam_miles_this_week",
             config_entry=entry, original_name="Miles driven this week", unit_of_measurement=before,
         )
     if picked:
@@ -47,7 +47,7 @@ async def test_week_distance(hass, units, before, picked, unit, value):
     st = hass.states.get(SENSOR)
     assert (round(float(st.state), 1), st.attributes["unit_of_measurement"]) == (value, unit)
     assert st.attributes["friendly_name"].endswith("Distance driven this week")
-    drives = hass.states.get("sensor.family_locator_sam_drives_this_week")
+    drives = hass.states.get("sensor.clan_radar_sam_drives_this_week")
     assert drives.state == "4" and "unit_of_measurement" not in drives.attributes
     if not picked:  # still right after a restart
         assert await hass.config_entries.async_reload(entry.entry_id)

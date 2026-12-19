@@ -1,7 +1,7 @@
 """Locating an iPhone through Apple's Find My, signed in by its owner.
 
 Each person signs in to their own Apple account on their setup page. Family Locator keeps the session
-Apple hands back (in .storage/family_locator_findmy/<person>), which lets it ask Find My where the
+Apple hands back (in .storage/clan_radar_findmy/<person>), which lets it ask Find My where the
 chosen iPhone is. Apple now ends a password-less session within hours, so the person can tick "Keep
 me signed in": then their password is kept encrypted next to the session (keep.bin, key in .key) and
 used only to sign back in by itself, the way Home Assistant's own iCloud integration does. Without

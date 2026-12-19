@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.8.22
+**Clan Radar now uses its own name inside Home Assistant too.** Entities, actions and files still had the old name.
+Everything now starts with `clan_radar`.
+
+**After updating, bring your family over once (it takes a minute):**
+1. Make a Home Assistant backup.
+2. Update Clan Radar in HACS and restart Home Assistant.
+3. Go to **Settings → Devices & services → Add integration**, search for **Clan Radar** and pick it.
+4. On **Bring your family over**, tap **Submit**.
+
+Everything comes along: people and their phone links, location history, Find My sign-ins, the clanradar.net connection,
+places, settings, permissions, and the alerts made on the map. Nobody has to set up their phone again. **Until you do
+this, the map shows nobody and phones aren't tracked.**
+- **Entity names now start with `clan_radar_`**, for example `device_tracker.clan_radar_sam`, and keep their history. Alerts
+  made on the map are updated for you. Automations, scripts or dashboards you built yourself need the new names.
+- **Actions now start with `clan_radar.`**, for example `clan_radar.watch`.
+- Your old family file stays in `.storage` as a safety copy.
+- If the old `family_locator` folder is still in `custom_components` afterwards, delete it and restart.
+
 ## 0.8.21
 - **Pick each person's color.** As an admin, tap someone and choose **Color**. Their pin, trail and trips change on every
   screen in the family. Thanks to @lewisfab (#80).

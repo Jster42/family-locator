@@ -7,8 +7,8 @@ import time
 
 import pytest
 
-from custom_components.family_locator.const import STATUS_LOCATION_OFF
-from custom_components.family_locator.crypto import encrypt_payload, new_key
+from custom_components.clan_radar.const import STATUS_LOCATION_OFF
+from custom_components.clan_radar.crypto import encrypt_payload, new_key
 from tests.test_encrypted_reply import _Req, _setup
 
 

@@ -9,8 +9,8 @@ from homeassistant import config_entries, data_entry_flow
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import device_registry as dr, entity_registry as er
 
-from custom_components.family_locator.config_flow import clean_public_url
-from custom_components.family_locator.const import CONF_PUBLIC_URL, DOMAIN
+from custom_components.clan_radar.config_flow import clean_public_url
+from custom_components.clan_radar.const import CONF_PUBLIC_URL, DOMAIN
 
 
 @pytest.mark.parametrize(("raw", "want"), [
@@ -60,7 +60,7 @@ async def test_phones_from_app_sign_in(hass: HomeAssistant):
     hass.services.async_register("notify", "mobile_app_pat_s_iphone", lambda call: None)
     assert fl.notify_services_for(user.id) == [{"svc": "mobile_app_pat_s_iphone", "name": "Pat's iPhone"}]
     assert fl.notify_services_for("someone-else") == []
-    hass.states.async_set("person.pat", "home", {"user_id": user.id, "device_trackers": ["device_tracker.family_locator_pat"]})
+    hass.states.async_set("person.pat", "home", {"user_id": user.id, "device_trackers": ["device_tracker.clan_radar_pat"]})
     sel = fl._companion_tracker({"person": "person.pat"})
     assert sel and sel[0] == "device_tracker.pats_iphone"
     assert fl._companion_recheck_command({"person": "person.pat"}) == "request_location_update"

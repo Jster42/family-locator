@@ -15,13 +15,13 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 from homeassistant.helpers import entity_registry as er, label_registry as lr
 from homeassistant.setup import async_setup_component
 
-from custom_components.family_locator import valhalla
-from custom_components.family_locator.const import DOMAIN
+from custom_components.clan_radar import valhalla
+from custom_components.clan_radar.const import DOMAIN
 
-CARD = (Path(__file__).parent.parent / "custom_components/family_locator/frontend/family-locator.js").read_text(encoding="utf-8")
+CARD = (Path(__file__).parent.parent / "custom_components/clan_radar/frontend/clan-radar.js").read_text(encoding="utf-8")
 needs_node = pytest.mark.skipif(not shutil.which("node"), reason="needs node")
 CLIENT_ID = "https://example.com/app"
-TRK = "device_tracker.family_locator_{}"
+TRK = "device_tracker.clan_radar_{}"
 
 
 def _zone(hass, slug, name, lat, lon, radius=100):
@@ -131,24 +131,24 @@ async def test_who_may_change_it(hass, hass_ws_client, hass_admin_user):
     assert fl.is_kid(kid["id"]) and not fl.is_kid(sam["id"])
 
     ws = await _client(hass, hass_ws_client, sam_user)
-    r = await _call(ws, type="family_locator/home/set", member=sam["id"], zone="zone.gma")
+    r = await _call(ws, type="clan_radar/home/set", member=sam["id"], zone="zone.gma")
     assert r["success"] and r["result"]["home_zone"] == "zone.gma"
-    r = await _call(ws, type="family_locator/travel/set", member=sam["id"], zone="zone.cabin", hours=48)
+    r = await _call(ws, type="clan_radar/travel/set", member=sam["id"], zone="zone.cabin", hours=48)
     assert r["success"] and r["result"]["travel"]["zone"] == "zone.cabin"
     assert abs(r["result"]["travel"]["until"] - (time.time() + 48 * 3600)) < 60
-    assert (await _call(ws, type="family_locator/travel/set", member=sam["id"], zone="zone.cabin", hours=400))["success"] is False
-    assert (await _call(ws, type="family_locator/home/set", member=sam["id"], zone="zone.nowhere"))["error"]["code"] == "invalid"
-    assert (await _call(ws, type="family_locator/travel/end", member=sam["id"]))["result"]["travel"] is None
-    assert (await _call(ws, type="family_locator/home/set", member=other["id"], zone="zone.gma"))["error"]["code"] == "unauthorized"
+    assert (await _call(ws, type="clan_radar/travel/set", member=sam["id"], zone="zone.cabin", hours=400))["success"] is False
+    assert (await _call(ws, type="clan_radar/home/set", member=sam["id"], zone="zone.nowhere"))["error"]["code"] == "invalid"
+    assert (await _call(ws, type="clan_radar/travel/end", member=sam["id"]))["result"]["travel"] is None
+    assert (await _call(ws, type="clan_radar/home/set", member=other["id"], zone="zone.gma"))["error"]["code"] == "unauthorized"
 
     kws = await _client(hass, hass_ws_client, kid_user)
-    assert (await _call(kws, type="family_locator/home/set", member=kid["id"], zone="zone.gma"))["error"]["code"] == "unauthorized"
-    assert (await _call(kws, type="family_locator/travel/set", member=kid["id"], zone="zone.cabin"))["error"]["code"] == "unauthorized"
+    assert (await _call(kws, type="clan_radar/home/set", member=kid["id"], zone="zone.gma"))["error"]["code"] == "unauthorized"
+    assert (await _call(kws, type="clan_radar/travel/set", member=kid["id"], zone="zone.cabin"))["error"]["code"] == "unauthorized"
 
     admin = await _client(hass, hass_ws_client, hass_admin_user)
-    r = await _call(admin, type="family_locator/home/set", member=kid["id"], zone="zone.gma")
+    r = await _call(admin, type="clan_radar/home/set", member=kid["id"], zone="zone.gma")
     assert r["success"] and fl.home_of(kid["id"]) == "zone.gma"
-    r = await _call(admin, type="family_locator/travel/set", member=kid["id"], zone="zone.cabin", until=int(time.time()) + 7200)
+    r = await _call(admin, type="clan_radar/travel/set", member=kid["id"], zone="zone.cabin", until=int(time.time()) + 7200)
     assert r["success"] and fl.home_of(kid["id"]) == "zone.cabin"
 
 
@@ -166,7 +166,7 @@ const miles = (a, b, c, d) => Math.hypot(a - c, (b - d) * Math.cos(a * Math.PI /
 class T {
 """ + CARD[start:end] + zone_at + """
   _zoneName(z) { return z === 'zone.home' ? 'Home' : this._hass.states[z].attributes.friendly_name; }
-  _trk(id) { return 'device_tracker.family_locator_' + id.split('.')[1]; }
+  _trk(id) { return 'device_tracker.clan_radar_' + id.split('.')[1]; }
   _placeHere() { return null; }
   _moveNow() { return null; }
 }
@@ -188,7 +188,7 @@ def _person(state, lat, lon, **trk):
     return {
         **ZONES,
         "person.gma": {"state": state, "attributes": {"latitude": lat, "longitude": lon}},
-        "device_tracker.family_locator_gma": {"state": state, "attributes": {"member_id": "gma", **trk}},
+        "device_tracker.clan_radar_gma": {"state": state, "attributes": {"member_id": "gma", **trk}},
     }
 
 
@@ -211,7 +211,7 @@ def test_the_card_has_the_controls():
     assert "this._homeBoxHtml(pid)" in CARD and "k === 'travel' ? this._travelFormHtml()" in CARD
     box = CARD[CARD.index("    _homeBoxHtml(pid) {") : CARD.index("    _travelFormHtml() {")]
     assert "this._realAdmin() || (this._isOwn(pid) && !this._isKidPerson(pid) && !m.kid)" in box  # kids can't
-    assert "family_locator/home/set" in CARD and "family_locator/travel/set" in CARD and "family_locator/travel/end" in CARD
+    assert "clan_radar/home/set" in CARD and "clan_radar/travel/set" in CARD and "clan_radar/travel/end" in CARD
     assert "has && home && !atHome" in CARD  # no "from home" chip at their own Home
 
 
@@ -258,21 +258,21 @@ async def test_people_clan_radar_doesnt_track_get_a_home_too(hass, hass_ws_clien
     hass.states.async_set("person.sheila", "home", {"user_id": sheila.id, "device_trackers": ["device_tracker.pixel"]})
     hass.states.async_set("person.alan", "home", {"device_trackers": ["device_tracker.alan_iphone"]})
     admin = await _client(hass, hass_ws_client, hass_admin_user)
-    r = await _call(admin, type="family_locator/home/set", member="person.alan", zone="zone.gma")
+    r = await _call(admin, type="clan_radar/home/set", member="person.alan", zone="zone.gma")
     assert r["success"] and r["result"] == {"home": "zone.gma", "home_zone": "zone.gma", "travel": None}
-    assert (await _call(admin, type="family_locator/home/set", member="person.nobody", zone="zone.gma"))["error"]["code"] == "not_found"
+    assert (await _call(admin, type="clan_radar/home/set", member="person.nobody", zone="zone.gma"))["error"]["code"] == "not_found"
 
     ws = await _client(hass, hass_ws_client, sheila)
-    assert (await _call(ws, type="family_locator/home/set", member="person.alan", zone="zone.cabin"))["error"]["code"] == "unauthorized"
-    r = await _call(ws, type="family_locator/travel/set", member="person.sheila", zone="zone.cabin", hours=2)
+    assert (await _call(ws, type="clan_radar/home/set", member="person.alan", zone="zone.cabin"))["error"]["code"] == "unauthorized"
+    r = await _call(ws, type="clan_radar/travel/set", member="person.sheila", zone="zone.cabin", hours=2)
     assert r["success"] and fl.home_of("person.sheila") == "zone.cabin"
-    homes = (await _call(admin, type="family_locator/members"))["result"]["person_homes"]
+    homes = (await _call(admin, type="clan_radar/members"))["result"]["person_homes"]
     assert homes["person.alan"]["home_zone"] == "zone.gma" and homes["person.sheila"]["travel"]["zone"] == "zone.cabin"
 
     fl.data["person_homes"]["person.sheila"]["travel"]["until"] = time.time() - 1
     await fl.async_housekeeping()
     assert "person.sheila" not in fl.data["person_homes"]  # nothing left to keep
-    await _call(admin, type="family_locator/home/set", member="person.alan", zone=None)
+    await _call(admin, type="clan_radar/home/set", member="person.alan", zone=None)
     assert fl.data["person_homes"] == {}
 
 
@@ -287,8 +287,8 @@ async def test_the_drive_home_can_go_to_their_own_home(hass, hass_ws_client, has
     monkeypatch.setattr(valhalla, "drive", drive)
     monkeypatch.setattr(type(fl), "valhalla_urls", property(lambda _self: ("http://192.168.1.2:8002",)))
     admin = await _client(hass, hass_ws_client, hass_admin_user)
-    assert (await _call(admin, type="family_locator/roads/home", lat=43.0, lon=-84.0))["success"]
-    assert (await _call(admin, type="family_locator/roads/home", lat=43.0, lon=-84.0, zone="zone.gma"))["success"]
+    assert (await _call(admin, type="clan_radar/roads/home", lat=43.0, lon=-84.0))["success"]
+    assert (await _call(admin, type="clan_radar/roads/home", lat=43.0, lon=-84.0, zone="zone.gma"))["success"]
     assert asked == [(41.0, -82.0), (42.0, -83.0)]
 
 
@@ -302,11 +302,11 @@ async def test_unshared_person_home_and_outage_are_not_sent_to_limited_login(has
     fl.data["access"][viewer.id] = {"see": [], "history": "none", "live": False}
     fl._down["roads"] = time.time()
     ws = await _client(hass, hass_ws_client, viewer)
-    info = (await _call(ws, type="family_locator/members"))["result"]
+    info = (await _call(ws, type="clan_radar/members"))["result"]
     assert set(info["person_homes"]) == {"person.viewer"}
     assert info["down"] == []
     admin = await _client(hass, hass_ws_client, hass_admin_user)
-    info = (await _call(admin, type="family_locator/members"))["result"]
+    info = (await _call(admin, type="clan_radar/members"))["result"]
     assert set(info["person_homes"]) == {"person.viewer", "person.other"}
     assert info["down"] == ["roads"]
 

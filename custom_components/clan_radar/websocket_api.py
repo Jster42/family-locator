@@ -54,7 +54,7 @@ def _colors_for(fl, user, see) -> dict[str, str]:
     return {e: c for e, c in fl.data.get("colors", {}).items() if shown(e)}
 
 
-@websocket_api.websocket_command({vol.Required("type"): "family_locator/members", vol.Optional("page"): str})
+@websocket_api.websocket_command({vol.Required("type"): "clan_radar/members", vol.Optional("page"): str})
 @callback
 def ws_members(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
     fl = _fl(hass)
@@ -86,7 +86,7 @@ def ws_members(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
 
 
 @websocket_api.websocket_command({
-    vol.Required("type"): "family_locator/track",
+    vol.Required("type"): "clan_radar/track",
     vol.Required("member"): str,
     vol.Required("start"): vol.Coerce(int),
     vol.Optional("end"): vol.Coerce(int),
@@ -112,7 +112,7 @@ async def ws_track(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None
 
 
 @websocket_api.websocket_command({
-    vol.Required("type"): "family_locator/geocode",
+    vol.Required("type"): "clan_radar/geocode",
     vol.Optional("lat"): vol.All(vol.Coerce(float), vol.Range(-90, 90)),
     vol.Optional("lon"): vol.All(vol.Coerce(float), vol.Range(-180, 180)),
     vol.Optional("q"): vol.All(str, vol.Length(min=1, max=200)),
@@ -146,7 +146,7 @@ _LAT, _LON = vol.All(vol.Coerce(float), vol.Range(-90, 90)), vol.All(vol.Coerce(
 
 
 @websocket_api.websocket_command({
-    vol.Required("type"): "family_locator/roads/match",
+    vol.Required("type"): "clan_radar/roads/match",
     vol.Required("points"): vol.All([vol.ExactSequence([_LAT, _LON])], vol.Length(min=2, max=20000)),
     vol.Optional("foot", default=False): bool,
 })
@@ -168,7 +168,7 @@ async def ws_roads_match(hass: HomeAssistant, connection, msg: dict[str, Any]) -
 
 
 @websocket_api.websocket_command({
-    vol.Required("type"): "family_locator/roads/home", vol.Required("lat"): _LAT, vol.Required("lon"): _LON,
+    vol.Required("type"): "clan_radar/roads/home", vol.Required("lat"): _LAT, vol.Required("lon"): _LON,
     vol.Optional("zone"): str,  # their own Home (#116), else zone.home
 })
 @websocket_api.async_response
@@ -191,11 +191,11 @@ async def ws_roads_home(hass: HomeAssistant, connection, msg: dict[str, Any]) ->
     connection.send_result(msg["id"], got)
 
 
-TRACK_PAGE = 20000  # points per page of family_locator/track
+TRACK_PAGE = 20000  # points per page of clan_radar/track
 
 
 @websocket_api.websocket_command({
-    vol.Required("type"): "family_locator/driving_report",
+    vol.Required("type"): "clan_radar/driving_report",
     vol.Required("member"): str,
     vol.Optional("weeks", default=4): vol.All(vol.Coerce(int), vol.Range(1, 12)),
 })
@@ -214,7 +214,7 @@ async def ws_driving(hass: HomeAssistant, connection, msg: dict[str, Any]) -> No
 
 
 @websocket_api.websocket_command({
-    vol.Required("type"): "family_locator/add",
+    vol.Required("type"): "clan_radar/add",
     vol.Required("name"): vol.All(str, vol.Length(min=1, max=60)),
     vol.Optional("kid", default=False): bool,
     vol.Optional("person"): vol.Any(str, None),
@@ -251,7 +251,7 @@ async def ws_add(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
 
 
 @websocket_api.websocket_command({
-    vol.Required("type"): "family_locator/update",
+    vol.Required("type"): "clan_radar/update",
     vol.Required("member"): str,
     vol.Optional("name"): str,
     vol.Optional("kid"): bool,
@@ -268,7 +268,7 @@ async def ws_update(hass: HomeAssistant, connection, msg: dict[str, Any]) -> Non
 
 
 @websocket_api.websocket_command({
-    vol.Required("type"): "family_locator/remove",
+    vol.Required("type"): "clan_radar/remove",
     vol.Required("member"): str,
     vol.Optional("delete_history", default=True): bool,
 })
@@ -283,7 +283,7 @@ async def ws_remove(hass: HomeAssistant, connection, msg: dict[str, Any]) -> Non
 
 
 @websocket_api.websocket_command({
-    vol.Required("type"): "family_locator/invite",
+    vol.Required("type"): "clan_radar/invite",
     vol.Required("member"): str,
     vol.Optional("hours", default=INVITE_HOURS): vol.All(vol.Coerce(int), vol.Range(1, 168)),
 })
@@ -296,7 +296,7 @@ async def ws_invite(hass: HomeAssistant, connection, msg: dict[str, Any]) -> Non
     connection.send_result(msg["id"], await fl.async_create_invite(msg["member"], msg["hours"]))
 
 
-@websocket_api.websocket_command({vol.Required("type"): "family_locator/revoke", vol.Required("member"): str})
+@websocket_api.websocket_command({vol.Required("type"): "clan_radar/revoke", vol.Required("member"): str})
 @websocket_api.require_admin
 @websocket_api.async_response
 async def ws_revoke(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
@@ -308,7 +308,7 @@ async def ws_revoke(hass: HomeAssistant, connection, msg: dict[str, Any]) -> Non
 
 
 @websocket_api.websocket_command({
-    vol.Required("type"): "family_locator/watch",
+    vol.Required("type"): "clan_radar/watch",
     vol.Required("member"): str,
     vol.Optional("minutes", default=WATCH_DEFAULT_MINUTES): vol.All(vol.Coerce(int), vol.Range(1, 240)),
 })
@@ -323,7 +323,7 @@ def ws_watch(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
     connection.send_result(msg["id"], fl.member_info(msg["member"]))
 
 
-@websocket_api.websocket_command({vol.Required("type"): "family_locator/access/list"})
+@websocket_api.websocket_command({vol.Required("type"): "clan_radar/access/list"})
 @websocket_api.require_admin
 @websocket_api.async_response
 async def ws_access_list(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
@@ -334,7 +334,7 @@ async def ws_access_list(hass: HomeAssistant, connection, msg: dict[str, Any]) -
 
 
 @websocket_api.websocket_command({
-    vol.Required("type"): "family_locator/access/set",
+    vol.Required("type"): "clan_radar/access/set",
     vol.Required("user_id"): str,
     vol.Required("see"): vol.Any("all", [str]),
     vol.Required("history"): vol.In(access.HISTORY_CHOICES),
@@ -356,7 +356,7 @@ async def ws_access_set(hass: HomeAssistant, connection, msg: dict[str, Any]) ->
 
 
 @websocket_api.websocket_command({
-    vol.Required("type"): "family_locator/hidden/set",
+    vol.Required("type"): "clan_radar/hidden/set",
     vol.Required("entity_id"): vol.Match(r"^(person|device_tracker)\.[a-z0-9_]+$"),
     vol.Required("hidden"): bool,
 })
@@ -378,7 +378,7 @@ async def ws_hidden_set(hass: HomeAssistant, connection, msg: dict[str, Any]) ->
 
 
 @websocket_api.websocket_command({
-    vol.Required("type"): "family_locator/color/set",
+    vol.Required("type"): "clan_radar/color/set",
     vol.Required("entity_id"): vol.Match(r"^(person|device_tracker)\.[a-z0-9_]+$"),
     vol.Required("color"): vol.Any(None, vol.Match(r"^#[0-9a-fA-F]{6}$")),
 })
@@ -403,7 +403,7 @@ THING_KINDS = ("car", "keys", "bag", "pet", "bike", "tag")
 
 
 @websocket_api.websocket_command({
-    vol.Required("type"): "family_locator/things/set",
+    vol.Required("type"): "clan_radar/things/set",
     vol.Required("things"): [vol.Schema({
         vol.Required("entity_id"): vol.Match(r"^device_tracker\.[a-z0-9_]+$"),
         vol.Required("name"): vol.All(str, vol.Length(min=1, max=40)),
@@ -429,7 +429,7 @@ async def ws_things_set(hass: HomeAssistant, connection, msg: dict[str, Any]) ->
 
 
 # Per-person location source. Idea from Family Map by woody4165 (github.com/VicB3C/family-map).
-@websocket_api.websocket_command({vol.Required("type"): "family_locator/sources", vol.Required("member"): str})
+@websocket_api.websocket_command({vol.Required("type"): "clan_radar/sources", vol.Required("member"): str})
 @websocket_api.require_admin
 @callback
 def ws_sources(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
@@ -447,7 +447,7 @@ def ws_sources(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
 
 # The Home Assistant app on their phone as OwnTracks' backup: fills in, and switches its GPS on, when OwnTracks goes quiet.
 @websocket_api.websocket_command({
-    vol.Required("type"): "family_locator/set_app_backup",
+    vol.Required("type"): "clan_radar/set_app_backup",
     vol.Required("member"): str,
     vol.Optional("tracker"): vol.Any(None, str),
 })
@@ -470,7 +470,7 @@ async def ws_set_app_backup(hass: HomeAssistant, connection, msg: dict[str, Any]
 
 
 @websocket_api.websocket_command({
-    vol.Required("type"): "family_locator/set_source",
+    vol.Required("type"): "clan_radar/set_source",
     vol.Required("member"): str,
     vol.Required("source"): str,
 })
@@ -498,7 +498,7 @@ async def ws_set_source(hass: HomeAssistant, connection, msg: dict[str, Any]) ->
 
 # Find My for iPhones: the person signs in to Apple themselves, on their own setup link.
 @websocket_api.websocket_command({
-    vol.Required("type"): "family_locator/findmy_link",
+    vol.Required("type"): "clan_radar/findmy_link",
     vol.Required("member"): str,
     vol.Optional("mode", default="backup"): vol.In(["backup", "only"]),
     vol.Optional("hours", default=INVITE_HOURS): vol.All(vol.Coerce(int), vol.Range(1, 168)),
@@ -514,7 +514,7 @@ async def ws_findmy_link(hass: HomeAssistant, connection, msg: dict[str, Any]) -
     connection.send_result(msg["id"], await fl.findmy.async_create_link(msg["member"], msg["mode"], msg["hours"]))
 
 
-@websocket_api.websocket_command({vol.Required("type"): "family_locator/findmy_stop", vol.Required("member"): str})
+@websocket_api.websocket_command({vol.Required("type"): "clan_radar/findmy_stop", vol.Required("member"): str})
 @websocket_api.require_admin
 @websocket_api.async_response
 async def ws_findmy_stop(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
@@ -528,7 +528,7 @@ async def ws_findmy_stop(hass: HomeAssistant, connection, msg: dict[str, Any]) -
 
 
 @websocket_api.websocket_command({
-    vol.Required("type"): "family_locator/settings/set",
+    vol.Required("type"): "clan_radar/settings/set",
     vol.Optional("speeding_mph"): vol.All(vol.Coerce(int), vol.Range(min=30, max=120)),
     vol.Optional("private_mode"): bool,
 })
@@ -554,7 +554,7 @@ async def ws_settings_set(hass: HomeAssistant, connection, msg: dict[str, Any]) 
 
 
 @websocket_api.websocket_command({
-    vol.Required("type"): "family_locator/places/set",
+    vol.Required("type"): "clan_radar/places/set",
     vol.Required("zone"): vol.Match(r"^zone\.[a-z0-9_]+$"),
     vol.Optional("address", default=""): vol.All(str, vol.Length(max=200)),
 })
@@ -608,7 +608,7 @@ async def _home_change(hass: HomeAssistant, connection, msg: dict[str, Any], cha
 
 
 @websocket_api.websocket_command({
-    vol.Required("type"): "family_locator/home/set",
+    vol.Required("type"): "clan_radar/home/set",
     vol.Required("member"): str,  # a member, or the person entity of someone Clan Radar doesn't track
     vol.Required("zone"): vol.Any(None, str),  # None: back to the family's Home (zone.home)
 })
@@ -618,7 +618,7 @@ async def ws_home_set(hass: HomeAssistant, connection, msg: dict[str, Any]) -> N
 
 
 @websocket_api.websocket_command({
-    vol.Required("type"): "family_locator/travel/set",
+    vol.Required("type"): "clan_radar/travel/set",
     vol.Required("member"): str,
     vol.Required("zone"): str,
     vol.Exclusive("hours", "end"): vol.All(vol.Coerce(int), vol.Range(1, TRAVEL_MAX_HOURS)),
@@ -630,7 +630,7 @@ async def ws_travel_set(hass: HomeAssistant, connection, msg: dict[str, Any]) ->
     await _home_change(hass, connection, msg, lambda fl: fl.async_set_travel(msg["member"], msg["zone"], until))
 
 
-@websocket_api.websocket_command({vol.Required("type"): "family_locator/travel/end", vol.Required("member"): str})
+@websocket_api.websocket_command({vol.Required("type"): "clan_radar/travel/end", vol.Required("member"): str})
 @websocket_api.async_response
 async def ws_travel_end(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
     await _home_change(hass, connection, msg, lambda fl: fl.async_end_travel(msg["member"]))

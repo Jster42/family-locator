@@ -8,7 +8,7 @@ from pytest_homeassistant_custom_component.common import get_test_config_dir
 
 @pytest.fixture(autouse=True)
 def auto_enable_custom_integrations(enable_custom_integrations):
-    """Let Home Assistant load custom_components/family_locator in every test."""
+    """Let Home Assistant load custom_components/clan_radar in every test."""
     yield
 
 
@@ -18,7 +18,7 @@ def empty_points_db():
     one test stored would otherwise still be there for the next (and keep their member ids taken)."""
     for suffix in ("", "-wal", "-shm"):
         try:
-            os.remove(get_test_config_dir("family_locator", "points.db" + suffix))
+            os.remove(get_test_config_dir("clan_radar", "points.db" + suffix))
         except FileNotFoundError:
             pass
     yield
