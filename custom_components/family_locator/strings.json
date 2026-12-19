@@ -2,7 +2,7 @@
   "config": {
     "step": {
       "user": {
-        "title": "Welcome to ClanRadar",
+        "title": "Welcome to Clan Radar",
         "description": "Create a household to automatically connect your family phones, or use your existing Home Assistant remote access. Automatic setup uses an optional hosted connection service; no inbound port forwarding is needed.",
         "menu_options": {
           "relay_new": "Create a household (recommended)",
@@ -18,12 +18,12 @@
         }
       },
       "direct": {
-        "title": "ClanRadar",
-        "description": "Family phones will send their location to this Home Assistant through: {via}.\n\nAfter setup, add people from the ClanRadar map and send each one their setup link."
+        "title": "Clan Radar",
+        "description": "Family phones will send their location to this Home Assistant through: {via}.\n\nAfter setup, add people from the Clan Radar map and send each one their setup link."
       },
       "relay_new": {
         "title": "Create your household",
-        "description": "Enter your household details. ClanRadar will automatically configure your connection. Your account password is not saved in Home Assistant. Web access shares current locations through the hosted service with anyone signed in to your household account. Only enable with your members' permission; trip history is a separate option.",
+        "description": "Enter your household details. Clan Radar will automatically configure your connection. Your account password is not saved in Home Assistant. Web access shares current locations through the hosted service with anyone signed in to your household account. Only enable with your members' permission; trip history is a separate option.",
         "data": {
           "household_name": "Household name",
           "household_email": "Email address",
@@ -41,8 +41,8 @@
       }
     },
     "abort": {
-      "already_configured": "ClanRadar is already set up.",
-      "no_remote_access": "ClanRadar needs your Home Assistant to be reachable from outside your home so phones on cellular data can send their location.\n\nEasiest: turn on Home Assistant Cloud (Nabu Casa) remote access. Free alternatives: a Cloudflare Tunnel with your own domain, or Tailscale. See the setup guide: {guide_url}\n\nThen add ClanRadar again."
+      "already_configured": "Clan Radar is already set up.",
+      "no_remote_access": "Clan Radar needs your Home Assistant to be reachable from outside your home so phones on cellular data can send their location.\n\nEasiest: turn on Home Assistant Cloud (Nabu Casa) remote access. Free alternatives: a Cloudflare Tunnel with your own domain, or Tailscale. See the setup guide: {guide_url}\n\nThen add Clan Radar again."
     },
     "error": {
       "bad_url": "Use the full https address phones reach from outside your home, like {example} (not an IP address or a .local name).",
@@ -53,7 +53,7 @@
   "options": {
     "step": {
       "init": {
-        "title": "ClanRadar settings",
+        "title": "Clan Radar settings",
         "description": "Manage your household, connection preferences and tracking settings.",
         "menu_options": {
           "relay_setup": "Set up a household",
@@ -63,7 +63,7 @@
         }
       },
       "settings": {
-        "title": "ClanRadar options",
+        "title": "Clan Radar options",
         "data": {
           "retention_days": "Keep location history for (days)",
           "move_speed_mph": "Switch phones to live tracking above this speed (mph; 15 mph is about 24 km/h)",
@@ -82,7 +82,7 @@
       },
       "relay_setup": {
         "title": "Create your household",
-        "description": "Enter your household details. ClanRadar will automatically configure your connection. Your account password is not saved in Home Assistant. Web access shares current locations through the hosted service with anyone signed in to your household account. Only enable with your members' permission; trip history is a separate option.",
+        "description": "Enter your household details. Clan Radar will automatically configure your connection. Your account password is not saved in Home Assistant. Web access shares current locations through the hosted service with anyone signed in to your household account. Only enable with your members' permission; trip history is a separate option.",
         "data": {
           "household_name": "Household name",
           "household_email": "Email address",
@@ -123,7 +123,7 @@
       "fields": {
         "member": {
           "name": "Member",
-          "description": "The person's ClanRadar tracker (device_tracker.family_locator_…). Their member id on its own also works."
+          "description": "The person's Clan Radar tracker (device_tracker.family_locator_…). Their member id on its own also works."
         },
         "minutes": {
           "name": "Minutes",
@@ -137,7 +137,7 @@
       "fields": {
         "member": {
           "name": "Member",
-          "description": "The person's ClanRadar tracker (device_tracker.family_locator_…). Their member id on its own also works."
+          "description": "The person's Clan Radar tracker (device_tracker.family_locator_…). Their member id on its own also works."
         }
       }
     },
@@ -147,7 +147,7 @@
       "fields": {
         "member": {
           "name": "Member",
-          "description": "ClanRadar tracker or member ID."
+          "description": "Clan Radar tracker or member ID."
         },
         "user": {
           "name": "Recorder user",

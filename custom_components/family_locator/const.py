@@ -1,4 +1,4 @@
-"""Constants for Family Locator."""
+"""Constants for Clan Radar."""
 
 DOMAIN = "family_locator"
 # Display names only. Never change DOMAIN: existing entities, links and history use it.

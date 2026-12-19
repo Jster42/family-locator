@@ -1,4 +1,4 @@
-"""Websocket commands used by the Family Locator map card."""
+"""Websocket commands used by the Clan Radar map card."""
 
 from __future__ import annotations
 
@@ -26,7 +26,7 @@ def _fl(hass: HomeAssistant):
 def async_register_websocket(hass: HomeAssistant) -> None:
     for cmd in (
         ws_members, ws_track, ws_driving, ws_add, ws_update, ws_remove, ws_invite, ws_revoke, ws_watch,
-        ws_access_list, ws_access_set, ws_hidden_set, ws_things_set, ws_sources, ws_set_source, ws_set_app_backup, ws_findmy_link, ws_findmy_stop,
+        ws_access_list, ws_access_set, ws_hidden_set, ws_color_set, ws_things_set, ws_sources, ws_set_source, ws_set_app_backup, ws_findmy_link, ws_findmy_stop,
         ws_settings_set, ws_places_set, ws_geocode, ws_roads_match, ws_roads_home,
         ws_home_set, ws_travel_set, ws_travel_end,
     ):
@@ -34,11 +34,24 @@ def async_register_websocket(hass: HomeAssistant) -> None:
 
 
 def _not_ready(connection, msg) -> None:
-    connection.send_error(msg["id"], "not_ready", "Family Locator is not set up")
+    connection.send_error(msg["id"], "not_ready", "Clan Radar is not set up")
 
 
 def _not_allowed(connection, msg) -> None:
     connection.send_error(msg["id"], websocket_api.ERR_UNAUTHORIZED, "Your login isn't allowed to do that")
+
+
+def _colors_for(fl, user, see) -> dict[str, str]:
+    """Picked colors, only for the people and things this login can see: an entity id gives away a name."""
+    things = {t.get("entity_id") for t in fl.data.get("things", [])}
+
+    def shown(eid: str) -> bool:
+        if (user and user.is_admin) or see == "all" or eid in see or eid in things:
+            return True
+        st = fl.hass.states.get(eid)
+        return bool(user and st and st.attributes.get("user_id") == user.id)
+
+    return {e: c for e, c in fl.data.get("colors", {}).items() if shown(e)}
 
 
 @websocket_api.websocket_command({vol.Required("type"): "family_locator/members", vol.Optional("page"): str})
@@ -60,6 +73,7 @@ def ws_members(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
         "me": perms,
         "hidden": sorted(fl.data.get("hidden", [])),
         "things": fl.data.get("things", []),
+        "colors": _colors_for(fl, user, see),
         "places": fl.data.get("places", {}),
         "settings": {"speeding_mph": round(fl.speeding_mph)},
         "private_mode": fl.private_mode,
@@ -361,6 +375,28 @@ async def ws_hidden_set(hass: HomeAssistant, connection, msg: dict[str, Any]) ->
     fl.data["hidden"] = sorted(hidden)
     await fl.async_save()
     connection.send_result(msg["id"], {"hidden": fl.data["hidden"]})
+
+
+@websocket_api.websocket_command({
+    vol.Required("type"): "family_locator/color/set",
+    vol.Required("entity_id"): vol.Match(r"^(person|device_tracker)\.[a-z0-9_]+$"),
+    vol.Required("color"): vol.Any(None, vol.Match(r"^#[0-9a-fA-F]{6}$")),
+})
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_color_set(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
+    """Pick a person's color on the map for everyone, or None to go back to the automatic one."""
+    fl = _fl(hass)
+    if fl is None:
+        return _not_ready(connection, msg)
+    colors = dict(fl.data.get("colors", {}))
+    if msg["color"]:
+        colors[msg["entity_id"]] = msg["color"].lower()
+    else:
+        colors.pop(msg["entity_id"], None)
+    fl.data["colors"] = colors
+    await fl.async_save()
+    connection.send_result(msg["id"], {"colors": colors})
 
 
 THING_KINDS = ("car", "keys", "bag", "pet", "bike", "tag")

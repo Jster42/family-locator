@@ -1,4 +1,4 @@
-"""Native optional hosted connection client for ClanRadar."""
+"""Native optional hosted connection client for Clan Radar."""
 import asyncio
 import base64
 import json
@@ -26,7 +26,7 @@ class RelayClient:
             if self.connected and hook in self.acknowledged:
                 return
             await asyncio.sleep(0.1)
-        raise HomeAssistantError("ClanRadar could not prepare your setup link. Check your internet connection and try again.")
+        raise HomeAssistantError("Clan Radar could not prepare your setup link. Check your internet connection and try again.")
 
     def hooks(self):
         now = time.time()
@@ -74,7 +74,7 @@ class RelayClient:
                                 synchronized = synchronized or self.connected
                                 self.acknowledged = last if self.connected else set()
                                 if not self.connected:
-                                    _LOGGER.warning("ClanRadar connection rejected webhook synchronization")
+                                    _LOGGER.warning("Clan Radar connection rejected webhook synchronization")
                                     break
                                 continue
                             if req.get("type") == "web_snapshot":
@@ -84,7 +84,7 @@ class RelayClient:
                             else:
                                 await self.forward(session, ws, req)
                 except (aiohttp.ClientError, OSError, ValueError, KeyError, asyncio.TimeoutError) as exc:
-                    _LOGGER.warning("ClanRadar connection to %s failed (%s, HTTP status %s); reconnecting", "clanradar.net" if endpoint_index == 0 else "trailvyu.com", type(exc).__name__, getattr(exc, "status", None))
+                    _LOGGER.warning("Clan Radar connection to %s failed (%s, HTTP status %s); reconnecting", "clanradar.net" if endpoint_index == 0 else "trailvyu.com", type(exc).__name__, getattr(exc, "status", None))
                 finally:
                     self.connected = False
                     self.acknowledged = set()
@@ -192,7 +192,7 @@ class RelayClient:
             if len(data) > MAX:
                 status, data = 413, b'{"error":"Response too large; choose a shorter range"}'
         except Exception:
-            status, data = 503, b'{"error":"ClanRadar could not load this view"}'
+            status, data = 503, b'{"error":"Clan Radar could not load this view"}'
         await ws.send_json({"id": rid, "status": status, "body": base64.b64encode(data).decode(), "content_type": "application/json"})
 
     async def forward(self, session, ws, req):
@@ -215,7 +215,7 @@ class RelayClient:
                 elif not encrypted_phone_body(await request.json()):
                     # Reject plaintext before it can reach the location handler or storage.
                     status, ct, body = 403, "application/json", b"[]"
-                    _LOGGER.warning("ClanRadar rejected an unencrypted hosted phone report; reconnect the phone with a new setup link")
+                    _LOGGER.warning("Clan Radar rejected an unencrypted hosted phone report; reconnect the phone with a new setup link")
                     response = None
                 else:
                     response = await self.fl._handle_location_hook(self.fl.hass, hook, request)
@@ -230,7 +230,7 @@ class RelayClient:
                 status, body = 400, b""
             except Exception:  # Do not log request data or credentials.
                 status, body = 502, b""
-                _LOGGER.warning("ClanRadar could not answer a hosted phone")
+                _LOGGER.warning("Clan Radar could not answer a hosted phone")
         await ws.send_json({"id": req["id"], "status": status, "body": base64.b64encode(body).decode(), "content_type": ct})
 
 
