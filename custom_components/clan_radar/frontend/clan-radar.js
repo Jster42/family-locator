@@ -1,8 +1,8 @@
-// Clan Radar card v2.29.5  https://github.com/hurrell87/Clan-Radar
+// Clan Radar card v2.29.6  https://github.com/hurrell87/Clan-Radar
 // custom:people-map-card -> live family map (Map / Satellite / 3D), trips, alerts, saved places, phones
 (() => {
   const ML_VER = '4.7.1';
-  const CARD_VER = '2.29.5';
+  const CARD_VER = '2.29.6';
   const WEB_PORTAL = ['/relay/account','/account'].includes(location.pathname);
   const ASSET_ROOT = WEB_PORTAL ? location.pathname + '/assets' : '/clan_radar_static';
   // Served by the integration itself (no CDN): works without internet access to unpkg and can't be swapped out.
@@ -24,7 +24,7 @@
   const GUIDE_URL = 'https://github.com/hurrell87/Clan-Radar/blob/main/docs/troubleshooting.md';
   const ISSUES_URL = 'https://github.com/hurrell87/Clan-Radar/issues';
   const RELEASES_URL = 'https://github.com/hurrell87/Clan-Radar/releases';
-  const NEW_VERSION = '0.9.5';
+  const NEW_VERSION = '0.9.6';
   const NEW_IN = [
     'Better house numbers, anywhere in the world, found by your own Home Assistant.',
     'House number wrong? Tap the person, then Wrong address? and type the right one. It stays, for everyone.',
@@ -84,6 +84,7 @@
     ['Still "not allowed" after turning it on', 'Newer OwnTracks for iPhone (26.2.3 and later) turns Allow external configuration off again after an update. Check it is still on, also turn on Remote configuration if you see it, then open the setup link again.'],
   ];
   const FIXED = [
+    ['0.9.6', ['iPhones that fell minutes behind while driving stayed behind. They now get settings that let them catch up.']],
     ['0.9.5', ['Right after an update, the map could stay basic: no satellite or 3D, no holiday lights, and trips drawn for everyone. The full map now loads by itself.']],
     ['0.9.4', ['Uninstalled the old version first? Clan Radar finds your family and can bring it back.']],
     ['0.9.3', ['Bring your family over stopped partway on Home Assistant 2026.12 and left the family offline.']],

@@ -130,6 +130,10 @@ MOVE_CFG = {
     # or the extra points bring the queue back. Android doesn't use it in move mode.
     "locatorDisplacement": 100,
 }
+# iPhone, live, and more than BACKFILL_SECONDS behind: record a lot less until it has caught up. It still sends one
+# point a second, so the pile shrinks quickly; MOVE_CFG comes back by itself when it's nearly live again.
+CATCH_UP_CFG = {**MOVE_CFG, "locatorInterval": 15, "locatorDisplacement": 500}
+CFG_AGAIN_SECONDS = 600  # a phone that clearly didn't take its settings gets them again, at most this often
 
 
 MAP_PIECE_MAX = 24 * 1024 * 1024
@@ -141,7 +145,8 @@ class ClanRadar:
 
     # Every member-keyed cache must be cleared before an id can be reused.
     PER_MEMBER = (
-        "last", "_recent", "_pending", "watch_until", "_rechecked", "_unreachable", "drive", "_driving_q",
+        "last", "_recent", "_pending", "_behind", "_cfg_at", "watch_until", "_rechecked",
+        "_unreachable", "drive", "_driving_q",
         "_ot_seen", "held", "_app_active", "_app_pinged", "_ev_last", "week_stats", "_stats_at", "_stats_dirty",
         "_stays", "_stays_dirty", "_zone_sync",
     )
@@ -156,6 +161,8 @@ class ClanRadar:
         self.last: dict[str, dict[str, Any]] = {}
         self._recent: dict[str, deque] = {}
         self._pending: dict[str, list[dict[str, Any]]] = {}
+        self._behind: dict[str, tuple[bool, bool, int]] = {}  # sending late points? recorded in live mode? newest point
+        self._cfg_at: dict[str, float] = {}
         self.watch_until: dict[str, float] = {}
         self._zone_sync: dict[str, ZoneSync] = {}  # HA zones -> OwnTracks regions
         self._rechecked: dict[str, float] = {}   # when we last woke the phone's Home Assistant app
@@ -1303,6 +1310,7 @@ class ClanRadar:
         # A fresh end-to-end key with every link. It travels only in the link's #fragment, which
         # browsers never send to a server, so no relay (Nabu Casa, Cloudflare) ever sees it.
         m["enc_key"] = new_key()
+        m.pop("cfg_sent", None)  # the next phone hasn't been sent anything yet
         m["cfg_ver"] = 2  # 0.7.0 setup links (iPhone +follow region); the card suggests a new link for older ones
         m["enc_on"] = False
         # Hosted setup omits saved places; deliver them only after authenticated encryption.
@@ -1556,7 +1564,16 @@ class ClanRadar:
             async_dispatcher_send(self.hass, SIGNAL_MEMBER_UPDATED.format(mid))
         if not active():
             return web.json_response([])
+        self._note_behind(mid, msgs)
+        self._keep_settings(mid)
         out = self._reply(mid)
+        sent = next((c["configuration"] for c in out if c.get("action") == "setConfiguration"), None)
+        if sent:
+            m["cfg_sent"] = self._cfg_sig(sent)
+            self._cfg_at[mid] = time.time()
+            await self._save()
+            if not active():
+                return web.json_response([])
         if key and m.get("enc_on") and m.get("places_due", 0) > 0:
             m["places_due"] -= 1
             out.append({"_type": "cmd", "action": "setWaypoints",
@@ -1573,7 +1590,8 @@ class ClanRadar:
                 if command:
                     zone_commands.append(command)
             out.extend(zone_commands)
-        if out and key and m.get("enc_on"):
+        # An iPhone looks for that object even when there's nothing to say, and logs an error for a plain [] (#123).
+        if key and m.get("enc_on") and (out or m.get("platform") == "ios"):
             # OwnTracks (iOS and the Recorder) expect ONE {"_type":"encrypted"} object here, not a list holding it.
             return web.json_response({"_type": "encrypted", "data": encrypt_payload(key, json.dumps(out, separators=(",", ":")))})
         return web.json_response([] if hosted else out)
@@ -1764,11 +1782,43 @@ class ClanRadar:
         if not self.is_owntracks(m) and mode == MODE_MOVE:
             return  # live mode is an OwnTracks setting; other trackers report at their own pace
         m["mode"] = mode
-        cfg = {"_type": "configuration", **(MOVE_CFG if mode == MODE_MOVE else SIGNIFICANT_CFG)}
-        q = [c for c in self._pending.get(mid, []) if c.get("action") != "setConfiguration"]
-        q.append({"_type": "cmd", "action": "setConfiguration", "configuration": cfg})
-        self._pending[mid] = q
+        self._queue_settings(mid, MOVE_CFG if mode == MODE_MOVE else SIGNIFICANT_CFG)
         self.hass.async_create_task(self._save())
+
+    def _queue_settings(self, mid: str, cfg: dict[str, Any]) -> None:
+        q = [c for c in self._pending.get(mid, []) if c.get("action") != "setConfiguration"]
+        q.append({"_type": "cmd", "action": "setConfiguration", "configuration": {"_type": "configuration", **cfg}})
+        self._pending[mid] = q
+
+    @staticmethod
+    def _cfg_sig(cfg: dict[str, Any]) -> str:
+        return ",".join(f"{k}={v}" for k, v in sorted(cfg.items()) if k != "_type")
+
+    def _note_behind(self, mid: str, msgs: list[Any]) -> None:
+        """Is this phone sending points from a while ago, and were they recorded in live mode (seconds apart)?"""
+        stamps = sorted(int(x["tst"]) for x in msgs if isinstance(x, dict) and x.get("_type") == "location"
+                        and isinstance(x.get("tst"), (int, float)))
+        if not stamps:
+            return
+        before = self._behind.get(mid, (False, False, 0))[2]
+        self._behind[mid] = (time.time() - stamps[-1] > BACKFILL_SECONDS, 0 <= stamps[-1] - before <= 10, stamps[-1])
+
+    def _keep_settings(self, mid: str) -> None:
+        """Make sure the phone has the settings it should have now, not only when its mode changes.
+
+        _auto_mode doesn't look at late points, so an iPhone far enough behind never got new settings, kept recording
+        too much and stayed behind (#123). This also brings settings changed by an update to every phone.
+        """
+        m = self.members[mid]
+        if not self.is_owntracks(m):
+            return
+        late, live_points, _tst = self._behind.get(mid, (False, False, 0))
+        late = late and m.get("platform") == "ios"
+        live = m.get("mode") == MODE_MOVE
+        cfg = (CATCH_UP_CFG if late else MOVE_CFG) if live else SIGNIFICANT_CFG
+        ignored = late and live_points and time.time() - self._cfg_at.get(mid, 0) > CFG_AGAIN_SECONDS
+        if m.get("cfg_sent") != self._cfg_sig(cfg) or ignored:
+            self._queue_settings(mid, cfg)
 
     def watch(self, mid: str, minutes: int = WATCH_DEFAULT_MINUTES) -> None:
         """Someone is watching this person live: high accuracy for a while."""

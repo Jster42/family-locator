@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.9.6
+> [!CAUTION]
+> **🛑 Make a Home Assistant backup before you update:** Settings → System → Backups → Back up now. Coming from 0.9.1 or older?
+> Follow the [update steps](https://github.com/hurrell87/Clan-Radar/blob/main/docs/updating.md) and don't uninstall first.
+
+- **Fixed: iPhones that fell minutes behind stayed behind.** Once a phone was more than 5 minutes late, Clan Radar stopped
+  sending it new settings, so it kept recording more than it could send. It now records less until it has caught up, then goes
+  back to normal live tracking by itself. Thanks to @FarmerJack69 for the detailed reports. (#123)
+- **Settings changed by an update now reach every phone** the next time it checks in. Before, a phone only got them when it
+  switched between live and battery-saving. Nothing to do on the phones.
+- **No more "Object type is not allowed" in the OwnTracks log on iPhone.** It was harmless: OwnTracks writes it when there's
+  nothing new to tell the phone.
+
 ## 0.9.5
 > [!CAUTION]
 > **🛑 Make a Home Assistant backup before you update:** Settings → System → Backups → Back up now. Coming from 0.9.1 or older?
