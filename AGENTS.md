@@ -147,6 +147,18 @@ of the buttons as they appear in the card.
 
 ## Handoff log
 
+- 2026-12-20: 0.9.9b1 on local branch `clans` (not pushed, not on GitHub: Jonathan is trying it on his own home first). Clans:
+  `clans.py` (who can do what, links between homes, sending every 5 s from a timer) and `clan_wire.py` (ids, invite links, sealed
+  messages, cleaning everything that comes in). People from another home live in `data["clan_people"]` and the points table under
+  `clan_<12 hex>` ids, are sent to the card as `clan_states` shaped like a tracker (never real entities: every login can read those),
+  and the card adds them with `clanView`. Found while testing on two real Home Assistants, all fixed and tested: Home Assistant
+  answers a webhook it doesn't have yet (still starting) with an empty 200, so only our own reply (`ACK`) counts as delivered; a
+  background loop that never ends hangs anything waiting for background tasks, so it's `async_track_time_interval`; Nabu Casa
+  invite links are `hooks.nabu.casa/...`, so links are judged by the key after `#k=`, not by their path; the newest reading is set
+  before the points are written, or the map can ask in between. Not tried yet: two homes on real phones over Nabu Casa, and the
+  clanradar.net relay (`trailvyu_relay.forward` passes clan hooks to `clans.handle`, but Albert's server may only pass phone hooks).
+  Before a release: README and docs, Jonathan's version number, and the pull request.
+
 - 2026-12-20: 0.9.8.5 on branch steady-pin-restart: `_held_spots` (sure readings of the current stay, from `_refresh_stays`, plus
   late ones) feed `spot`, because `_recent` only holds the last 15 minutes after a restart and never late points.
 - 2026-12-20: 0.9.8.4 on branch steady-pin: merges #152 (neilbrencode's own commit) and adds the steady parked pin:

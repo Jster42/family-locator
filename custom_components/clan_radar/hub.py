@@ -94,6 +94,7 @@ from .const import (
 )
 from .crypto import decrypt_payload, encrypt_payload, new_key
 from .db import PointDB
+from .clans import Clans
 from .findmy_service import FindMyService
 from .geocoder import clean_geocoder_backend, status_url
 from .i18n import from_accept_language, tr
@@ -181,6 +182,7 @@ class ClanRadar:
         self._started = time.time()  # app readings restored at startup aren't real check-ins
         self.safety = None
         self.findmy: FindMyService | None = None
+        self.clans: Clans | None = None  # clans.py
         self._src_unsub = None
         self._sources: dict[str, str] = {}  # tracker entity -> member, for people not located by OwnTracks
         self._backups: dict[str, str] = {}  # Home Assistant app tracker -> member it backs up OwnTracks for
@@ -371,9 +373,13 @@ class ClanRadar:
         self.findmy = FindMyService(self)
         self.findmy.load()
         self._listen_sources()
+        self.clans = Clans(self)
+        await self.clans.async_load()
         await self._save()
 
     async def async_unload(self) -> None:
+        if self.clans:
+            await self.clans.async_unload()
         if self.findmy:
             self.findmy.unload()
         if self._src_unsub:
@@ -1294,6 +1300,8 @@ class ClanRadar:
                 await self._drop_invite(token)
         if delete_history:
             await self.hass.async_add_executor_job(self.db.delete_member, mid)
+        if self.clans:
+            await self.clans.async_member_removed(mid)
         self._forget(mid)
         await self._save()
         self._listen_sources()

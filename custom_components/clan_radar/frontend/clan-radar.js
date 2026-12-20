@@ -1,8 +1,8 @@
-// Clan Radar card v2.29.13  https://github.com/hurrell87/Clan-Radar
+// Clan Radar card v2.30.0  https://github.com/hurrell87/Clan-Radar
 // custom:people-map-card -> live family map (Map / Satellite / 3D), trips, alerts, saved places, phones
 (() => {
   const ML_VER = '4.7.1';
-  const CARD_VER = '2.29.13';
+  const CARD_VER = '2.30.0';
   const WEB_PORTAL = ['/relay/account','/account'].includes(location.pathname);
   const ASSET_ROOT = WEB_PORTAL ? location.pathname + '/assets' : '/clan_radar_static';
   // Served by the integration itself (no CDN): works without internet access to unpkg and can't be swapped out.
@@ -24,8 +24,9 @@
   const GUIDE_URL = 'https://github.com/hurrell87/Clan-Radar/blob/main/docs/troubleshooting.md';
   const ISSUES_URL = 'https://github.com/hurrell87/Clan-Radar/issues';
   const RELEASES_URL = 'https://github.com/hurrell87/Clan-Radar/releases';
-  const NEW_VERSION = '0.9.8.5';
+  const NEW_VERSION = '0.9.9b1';
   const NEW_IN = [
+    'Clans: groups that see each other on the map, also with someone from another home with their own Home Assistant. Open ⋮ → Clans to start one and send an invite link.',
     "New Year's headbands with the year on December 31 and January 1, and hearts with Cupid's arrow on Valentine's Day. Turn holidays off in Settings.",
     'Check in: tell the family where you are. Turn on Get check-ins in Settings to hear about theirs.',
     'Admins can send an alert to other people in the family too: tick their phone under Send to.',
@@ -272,6 +273,31 @@
     }
     flCache = { src: states, key: flOwnersKey + flHeldKey, out: out || states };
     return out ? Object.assign(Object.create(Object.getPrototypeOf(h)), h, { states: out }) : h;
+  };
+  // People from another home in a clan (clans.py). Home Assistant has no entity for them, on purpose: every login
+  // can read entities. Clan Radar sends them only to the logins in that clan, shaped like one of its trackers.
+  let clanCache = { src: null, key: '', out: null };
+  const clanView = (h, list) => {
+    if (!h || !h.states || !list || !list.length) return h;
+    const key = JSON.stringify(list);
+    if (clanCache.src !== h.states || clanCache.key !== key) {
+      const states = Object.assign({}, h.states);
+      for (const st of list) if (st && st.entity_id && !states[st.entity_id]) states[st.entity_id] = st;
+      clanCache = { src: h.states, key, out: states };
+    }
+    return Object.assign(Object.create(Object.getPrototypeOf(h)), h, { states: clanCache.out });
+  };
+  const CLAN_ERR = {
+    not_a_clan_link: "That isn't a clan invite link. Paste the whole link you were sent.",
+    link_used: 'That invite was already used or has run out. Ask for a new one.',
+    unreachable: "Couldn't reach the other Home Assistant. Check that both homes are online and try again.",
+    own_link: 'That invite is from this home. Add people here with Add instead.',
+    no_phone: "Your login has no phone in Clan Radar, so there's nobody to share. Ask an admin to add you.",
+    not_allowed: "Your login isn't allowed to do that.",
+    name: 'Give the clan a name.',
+    too_many: "That's the most this home can have.",
+    not_found: "That clan or person isn't there any more.",
+    missing: 'Fill that in first.',
   };
   const placeName = (st) => (st === 'home' ? tr('Home') : st === 'not_home' ? tr('Away') : (st === 'unknown' || st === 'unavailable') ? tr('No location yet') : st);
   const initials = (n) => String(n).split(/\s+/).map((x) => x[0] || '').slice(0, 2).join('').toUpperCase();
@@ -1229,6 +1255,18 @@
   .homebox{margin:8px 0;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.04)}.homebox ha-icon{--mdc-icon-size:16px;margin-right:6px;vertical-align:-2px}
   .empty{padding:14px;border-radius:14px;background:rgba(255,255,255,.04);color:#c5d6e6;font-size:14px}
   .sech{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:6px}
+  .clanbar{display:flex;flex:0 0 auto;gap:6px;overflow-x:auto;margin:6px 0 2px;padding-bottom:2px;scrollbar-width:none}
+  .clanbar button{flex:0 0 auto;min-height:32px;border:1px solid rgba(34,211,238,.35);background:transparent;color:inherit;border-radius:999px;padding:6px 12px;font:inherit;font-size:13px;cursor:pointer;touch-action:manipulation}
+  .clanbar button.on{background:#22d3ee;color:#07101d;border-color:#22d3ee;font-weight:600}
+  .clanbox{border:1px solid rgba(255,255,255,.12);border-radius:10px;padding:10px 12px;margin-top:10px}
+  .clanh{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:4px}
+  .clanrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:4px 0}
+  .clanrow .cn{flex:1 1 auto;min-width:0;overflow-wrap:anywhere}
+  .clanform{flex-wrap:wrap;gap:8px}
+  .clanform input,.clanform select{flex:1 1 150px;min-width:0;box-sizing:border-box;font:inherit;font-size:14px;padding:7px;border-radius:6px}
+  .clanform .btn{flex:0 0 auto}
+  .clanrow .lnk{background:none;border:0;padding:4px 2px;font:inherit;font-size:13px;color:#4fd1ff;text-decoration:underline;cursor:pointer;touch-action:manipulation}
+  .claninv input,.side textarea[name=clanlink]{width:100%;box-sizing:border-box;font:inherit;font-size:13px;padding:7px;border-radius:6px;margin:4px 0}
   .form{display:flex;flex-direction:column;gap:9px;padding:14px;border-radius:16px;background:rgba(255,255,255,.04);border:1px solid rgba(79,209,255,.25)}
   .fh{font-size:18px;font-weight:700}
   label.f{font-size:12px;color:#7fa3c2;text-transform:uppercase;letter-spacing:.1em;margin-top:4px}
@@ -1410,7 +1448,7 @@
       const u = PREF.units !== 'auto' ? PREF.units : this._config.units;
       U.metric = u === 'metric' || (u !== 'imperial' && !!(h.config && h.config.unit_system && h.config.unit_system.length === 'km'));
       this._raw = h;
-      this._hass = thingView(flView(h), this._things);
+      this._hass = this._view(h);
       // Language: the card's `language:` option, else the user's Home Assistant language.
       const cl = PREF.lang !== 'auto' ? PREF.lang : this._config.language;
       loadLang(cl && cl !== 'auto' ? cl : (h.locale && h.locale.language) || h.language, () => this._langReady());
@@ -1418,6 +1456,14 @@
       else if (this._lang !== I18N.lang) this._langReady();
       if (this._fbMap) this._fbMap.hass = h;
       this._queue();
+    }
+    _view(h) { return thingView(clanView(flView(h), WEB_PORTAL ? [] : this._clanStates), this._things); }
+    _setClans(r) {
+      if (WEB_PORTAL) return;
+      this._clans = r.clans || [];
+      this._clanPick = r.clan_pick || [];
+      const cs = r.clan_states || [];
+      if (JSON.stringify(cs) !== JSON.stringify(this._clanStates || [])) { this._clanStates = cs; if (this._raw) this._hass = this._view(this._raw); }
     }
     // perf: only refresh the map while its page is on screen, and at most once a second
     _queue() {
@@ -1673,7 +1719,7 @@
       if (this._trip != null || this._followTrail) return this._backToPerson();
       if (this._panel === 'driving' && this._drvSel) { this._drvSel = null; this._sig = ''; this._update(); this._draw(true); return; }
       if (this._panel === 'driving') { this._drvSel = null; this._panel = this._drv && this._drv.back ? 'trips' : 'people'; this._drv = null; return this._refresh(true); }
-      if (['settings', 'help', 'news'].includes(this._panel)) return this._toEveryone();
+      if (['settings', 'help', 'news', 'clans'].includes(this._panel)) return this._toEveryone();
       if (this._panel === 'trips') return this._toEveryone();
       let n = this, sw = null;
       for (let i = 0; i < 25 && n; i++) { n = n.parentNode || n.host; if (n && typeof n.go === 'function' && /SWIPE/.test(n.tagName || '')) { sw = n; break; } }
@@ -1751,6 +1797,7 @@
       if (this._menuOpen) {
         const u = this._update_info();
         m.innerHTML = `<button data-panel="settings"><ha-icon icon="mdi:cog-outline"></ha-icon>${tr('Settings')}</button>`
+          + (WEB_PORTAL ? '' : `<button data-panel="clans"><ha-icon icon="mdi:account-group-outline"></ha-icon>${tr('Clans')}</button>`)
           + `<button data-panel="help"><ha-icon icon="mdi:lifebuoy"></ha-icon>${tr('Troubleshooting')}${this._issues().length ? `<span class="ver up">${this._issues().length}</span>` : ''}</button>`
           + (u.hidden ? '' : `<button data-panel="news"><ha-icon icon="mdi:creation-outline"></ha-icon>${tr("What's new")}${u.latest ? `<span class="ver ${u.update ? 'up' : ''}">${esc(u.update ? tr('Update') : u.installed)}</span>` : ''}</button>`);
       }
@@ -1882,7 +1929,7 @@
     _settingsHtml() {
       const sel = (k, opts) => `<select data-pref="${k}">${opts.map(([v, l]) => `<option value="${esc(v)}" ${String(PREF[k]) === String(v) ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>`;
       const row = (label, desc, ctl) => `<div class="pref"><label>${label}${desc ? `<span class="d">${desc}</span>` : ''}</label>${ctl}</div>`;
-      const people = this._persons.map((p) => [p, (this._hass.states[p].attributes.friendly_name || p)]);
+      const people = this._persons.filter((p) => !this._isRemote(p)).map((p) => [p, (this._hass.states[p].attributes.friendly_name || p)]);
       const langs = [['auto', tr('Automatic')], ['en', 'English'], ['de', 'Deutsch'], ['es', 'Español'], ['fr', 'Français'], ['it', 'Italiano'], ['nl', 'Nederlands'], ['pt', 'Português'], ['pl', 'Polski'], ['sv', 'Svenska'], ['da', 'Dansk'], ['nb', 'Norsk'], ['fi', 'Suomi'], ['cs', 'Čeština'], ['tr', 'Türkçe']];
       return `<div class="sech"><div class="sec">${tr('Settings')}</div></div>
         <div class="hint">${tr('Just for you: they follow your Home Assistant login to every phone and computer. Nobody else’s view changes.')}</div>
@@ -2609,7 +2656,7 @@
       const revision = this._flRevision || 0;
       // Admins: tell Clan Radar which page the card is on, so tapped notifications open it.
       const page = h.user && h.user.is_admin ? (location.pathname || '').split('?')[0] : '';
-      h.callWS(page.length > 1 ? { type: 'clan_radar/members', page } : { type: 'clan_radar/members' }).then((r) => { if (revision !== (this._flRevision || 0)) return; setGeo(r.own_geocoder, r.own_roads, r.private_mode, (m) => this._hass.callWS(m)); if (privateMode && !ownRoads) this._drive = {}; if (!WEB_PORTAL) setDown(r.down); else setDown([]); this._personHomes = WEB_PORTAL ? {} : r.person_homes || {}; this._fl = r.members || []; setFlHeld(this._fl); this._flOk = true; this._me = r.me || null; this._hidden = r.hidden || []; this._colors = r.colors || {}; this._things = r.things || []; this._settings = r.settings || this._settings || null; this._ownPhones = r.my_phones || []; this._famPhones = WEB_PORTAL ? [] : r.family_phones || []; this._places = r.places || {}; setGeoFixes(r.address_fixes); this._keepAddresses(); this._flOwners(); this._ciGot(r); this._freshCard(r.card); })
+      h.callWS(page.length > 1 ? { type: 'clan_radar/members', page } : { type: 'clan_radar/members' }).then((r) => { if (revision !== (this._flRevision || 0)) return; setGeo(r.own_geocoder, r.own_roads, r.private_mode, (m) => this._hass.callWS(m)); if (privateMode && !ownRoads) this._drive = {}; if (!WEB_PORTAL) setDown(r.down); else setDown([]); this._personHomes = WEB_PORTAL ? {} : r.person_homes || {}; this._fl = r.members || []; setFlHeld(this._fl); this._flOk = true; this._me = r.me || null; this._hidden = r.hidden || []; this._colors = r.colors || {}; this._things = r.things || []; this._settings = r.settings || this._settings || null; this._ownPhones = r.my_phones || []; this._famPhones = WEB_PORTAL ? [] : r.family_phones || []; this._places = r.places || {}; this._setClans(r); setGeoFixes(r.address_fixes); this._keepAddresses(); this._flOwners(); this._ciGot(r); this._freshCard(r.card); })
         .catch(() => { this._flOk = false; failed = true; privateMode = true; ownRoads = false; setDown([]); this._personHomes = {}; })
         .finally(() => { this._flBusy = false; this._meReady = true; this._flAt = revision === (this._flRevision || 0) ? Date.now() : 0;
           // Home Assistant is still starting: ask again in a few seconds, not in half a minute.
@@ -2624,8 +2671,9 @@
       const s = this._hass.states[pid];
       return !!(s && s.attributes.user_id && s.attributes.user_id === this._uid());
     }
+    _isRemote(pid) { const s = this._hass && this._hass.states[pid]; return !!(s && s.attributes.fl_remote); }
     _canSee(pid) {
-      if (this._realAdmin() || this._isOwn(pid)) return true;
+      if (this._realAdmin() || this._isOwn(pid) || this._isRemote(pid)) return true;  // Clan Radar only sends a clan's own
       if (!this._me) return !(this._flPresent() && !this._meReady); // hide everyone until we know
       if (this._me.see === 'all') return true;
       const ids = new Set(this._me.see || []);
@@ -2635,10 +2683,12 @@
     }
     _canHist(pid) {
       if (this._realAdmin() || !this._me) return true;
+      if (this._isRemote(pid)) return this._me.history === 'all';  // as for anyone else in the home (clans.py)
       if (this._isOwn(pid)) return this._me.history !== 'none';
       return this._me.history === 'all' && this._canSee(pid);
     }
     _canLive(pid) {
+      if (this._isRemote(pid)) return false;  // live tracking asks the phone: only its own home can
       if (this._realAdmin() || !this._me) return true;
       return !!this._me.live && this._canSee(pid);
     }
@@ -2697,7 +2747,7 @@
         if (pid && !own[pid]) { own[pid] = trk; taken.add(pid); }
       }
       setFlOwners(own);
-      this._hass = thingView(flView(raw), this._things);
+      this._hass = this._view(raw);
     }
 
     // Puts a phone's tracker on a Home Assistant person, or takes it off. Only called when an admin adds someone
@@ -3264,7 +3314,7 @@
       for (const id of [].concat(this._config.trackers || [], (this._things || []).map((t) => t.entity_id))) {
         if (typeof id === 'string' && id.startsWith('device_tracker.') && h.states[id] && !linked.has(id) && !all.includes(id)) all.push(id);
       }
-      const activeFl = new Set((this._fl || []).map((m) => m.id));
+      const activeFl = new Set([...(this._fl || []).map((m) => m.id), ...(this._clanStates || []).map((x) => x.attributes.member_id)]);
       const staleFl = (id) => {
         const st = h.states[id];
         return id.startsWith('device_tracker.clan_radar_') && this._flOk &&
@@ -3284,7 +3334,10 @@
       this._everyone = everyone;
       this._hiddenNow = all.filter((p) => this._isHidden(p));
       this._flPoll();
-      const persons = everyone.filter((p) => this._canSee(p));
+      // A clan picked above the list: only its people. Otherwise the home, without anyone from another home.
+      const clanNow = this._clanNow();
+      if (this._clan && !clanNow && this._flOk) this._clan = null;
+      const persons = everyone.filter((p) => this._canSee(p) && (clanNow ? this._inClan(p, clanNow) : !this._isRemote(p)));
       this._persons = persons;
       if (this._person && !persons.includes(this._person)) { this._person = null; this._panel = 'people'; this._trip = null; }
       this._ciResolveMember(persons);
@@ -3303,7 +3356,7 @@
       }
       this._drawLive();
       const sig = persons.map((id) => { const s = h.states[id]; return id + s.state + s.last_updated + (this._isKid(id) ? 'k' : ''); }).join('|') + (this._flash || '')
-        + '#' + JSON.stringify(PREF) + this._panel + this._person + this._trip + this._hours + this._follow + this._followTrail + JSON.stringify(this._me) + this._hidden.join(',') + I18N.lang
+        + '#' + JSON.stringify(PREF) + this._panel + this._person + this._trip + this._hours + this._follow + this._followTrail + JSON.stringify(this._me) + this._hidden.join(',') + I18N.lang + '#' + (this._clan || '') + JSON.stringify(this._clans || []) + (this._clanMsg || '') + JSON.stringify(this._clanForm || {}) + (this._confirm || '')
         + (this._follow && this._person ? '#' + ((h.states[this._trk(this._person)] || {}).last_updated || '') : '')
         + '#' + Object.values(this._hist).map((r) => r.fetched + (r.loading ? 'l' : '')).join(',') + '#' + this._ciSig()
         + '#' + (this._isAdmin() ? this._ruleSigNow() + Object.keys(h.states).filter((z) => z.startsWith('zone.')).join(',') + this._confirm : '');
@@ -3801,7 +3854,7 @@
       const other = zones.find((z) => z.id !== 'zone.home') || zones[0];
       this._form = {
         kind: 'alert',
-        people: [person || this._persons.find((p) => p.startsWith('person.') && this._hass.states[p].attributes.user_id !== (this._hass.user && this._hass.user.id)) || this._persons[0]].filter(Boolean),
+        people: [person || this._persons.find((p) => p.startsWith('person.') && this._hass.states[p].attributes.user_id !== (this._hass.user && this._hass.user.id)) || this._persons.find((p) => !this._isRemote(p))].filter(Boolean),
         type: 'not_left',
         zone: other ? other.id : 'zone.home',
         time: '07:30',
@@ -3827,7 +3880,7 @@
       return `<div class="form">
         <div class="fh">${f.editId ? tr('Edit alert') : tr('New alert')}</div>
         <label class="f">${tr('Who')}</label>
-        <div class="days who">${this._persons.filter((p) => !(this._things || []).some((t) => t.entity_id === p)).map((p) => `<button class="day ${f.people.includes(p) ? 'on' : ''}" data-act="who" data-p="${esc(p)}">${esc(this._first(p))}</button>`).join('')}</div>
+        <div class="days who">${this._persons.filter((p) => !this._isRemote(p) && !(this._things || []).some((t) => t.entity_id === p)).map((p) => `<button class="day ${f.people.includes(p) ? 'on' : ''}" data-act="who" data-p="${esc(p)}">${esc(this._first(p))}</button>`).join('')}</div>
         <div class="hint">${tr('Pick one person or several. Everyone you pick shares this one alert.')}</div>
         <label class="f">${tr('Alert me when they…')}</label>
         <select class="in" name="type">${types.map(([v, l]) => `<option value="${v}" ${f.type === v ? 'selected' : ''}>${l}</option>`).join('')}</select>
@@ -4011,6 +4064,7 @@
     async _act(act, el) {
       const h = this._hass, f = this._form;
       if (act.startsWith('ci-')) return this._ciAct(act, el);
+      if (act.startsWith('clan-')) return this._clanAct(act, el);
       if (act === 'hours') {
         this._hours = +el.dataset.h;
         this._range = null;
@@ -4629,6 +4683,145 @@
       }
     }
 
+    /* ---------- clans (clans.py): groups that see each other, also with people from another home ---------- */
+    // The Clan Radar people this login is (its person's trackers), for picking themselves first.
+    _ownMids() {
+      const h = this._hass, uid = this._uid();
+      return Object.keys(h.states).filter((id) => id.startsWith('person.') && h.states[id].attributes.user_id === uid).map((p) => this._flMemberOf(p)).filter(Boolean);
+    }
+    _myClans() { return WEB_PORTAL ? [] : (this._clans || []).filter((c) => c.mine || this._realAdmin()); }
+    _clanNow() { return (this._clan && this._myClans().find((c) => c.id === this._clan)) || null; }
+    _inClan(pid, c) {
+      if (this._isRemote(pid)) return this._hass.states[pid].attributes.fl_clan === c.id;
+      const mid = this._flMemberOf(pid);
+      return !!mid && c.people.some((x) => x.id === mid);
+    }
+    // The switcher above the list. Nothing about clans shows until there's one to pick.
+    _clanBarHtml() {
+      const list = this._myClans();
+      if (!list.length) return '';
+      const cur = this._clanNow();
+      const b = (id, label, on) => `<button class="${on ? 'on' : ''}" data-act="clan-pick" data-id="${esc(id)}">${esc(label)}</button>`;
+      return `<div class="clanbar" role="group" aria-label="${esc(tr('Clans'))}">${b('', tr('My home'), !cur)}${list.map((c) => b(c.id, c.name, cur && cur.id === c.id)).join('')}</div>`;
+    }
+    _clanNote() {
+      const c = this._clanNow();
+      if (!c) return '';
+      if (!c.seen && c.remote.length) return `<div class="hint">${tr("You're not in this clan, so its people from other homes aren't shown to you.")}</div>`;
+      if (c.links.some((l) => !l.ok && Date.now() / 1000 - l.since > 600)) return `<div class="hint">${tr("Another home in this clan can't be reached right now. Its people show where they last were.")}</div>`;
+      return '';
+    }
+    _clansHtml() {
+      const admin = this._realAdmin(), pick = this._clanPick || [], f = this._clanForm || {};
+      const busy = this._clanBusy ? 'disabled' : '';
+      // Their own person first, so it's picked unless they choose someone else. "Nobody yet" is last, never the default.
+      const mine = this._ownMids();
+      const ordered = [...pick.filter((m) => mine.includes(m.id)), ...pick.filter((m) => !mine.includes(m.id))];
+      const sel = (name, list, none) => (list.length > 1 || none) ? `<select name="${name}">${list.map((m) => `<option value="${esc(m.id)}">${esc(m.name)}</option>`).join('')}${none ? `<option value="">${esc(none)}</option>` : ''}</select>` : '';
+      const conf = (key, label, again) => this._confirm === key ? again : label;
+      let html = `<div class="sech"><div class="sec">${tr('Clans')}</div></div>
+        <div class="hint">${tr('A clan is a group of people who see each other on the map. It can include someone from another home with their own Home Assistant: send them an invite link. Your home stays as it is, and the map shows a clan only when you pick it above the list.')}</div>`
+        + (this._clanMsg ? `<div class="msg">${esc(this._clanMsg)}</div>` : '');
+      for (const c of this._myClans()) {
+        const inIt = new Set(c.people.map((x) => x.id));
+        const addable = pick.filter((m) => !inIt.has(m.id));
+        const n = c.people.length + c.remote.length;
+        html += `<div class="clanbox"><div class="clanh"><b>${esc(c.name)}</b><span class="dds">${tn(n, '{n} person', '{n} people')}</span></div>`;
+        for (const m of c.people) {
+          html += `<div class="clanrow"><span class="cn">${esc(m.name)}</span>`
+            + (m.ok ? '' : `<span class="chip low">${tr("Waiting for a parent's OK")}</span>`)
+            + (!m.ok && admin ? `<button class="lnk" data-act="clan-approve" data-id="${esc(c.id)}" data-m="${esc(m.id)}" ${busy}>${tr('Allow')}</button>` : '')
+            + (admin || m.own ? `<button class="lnk" data-act="clan-remove" data-id="${esc(c.id)}" data-m="${esc(m.id)}" ${busy}>${conf('clanrm:' + c.id + m.id, m.own ? tr('Leave') : tr('Remove'), tr('Tap again'))}</button>` : '')
+            + '</div>';
+        }
+        // People from another home, together with the one button that removes their home.
+        for (const lid of [...new Set(c.remote.map((r) => r.link))]) {
+          const names = c.remote.filter((r) => r.link === lid).map((r) => r.name);
+          const lk = c.links.find((l) => l.id === lid);
+          html += `<div class="clanrow"><span class="cn">${esc(names.join(', '))}</span><span class="chip dim">${tr('Another home')}</span>`
+            + (!lk || !lk.can_remove ? '</div>' : `<button class="lnk" data-act="clan-unlink" data-id="${esc(c.id)}" data-l="${esc(lid)}" ${busy}>${conf('clanul:' + lid, tr('Remove their home'), tr('Tap again: everyone from that home leaves'))}</button></div>`);
+        }
+        if (!c.people.length) html += `<div class="hint">${tr('Nobody from this home is in it yet.')}</div>`;
+        if (c.people.some((m) => !m.ok)) html += `<div class="hint">${tr("A kid is shared with other homes only once an admin taps Allow. Until then they don't see the clan's people from other homes either.")}</div>`;
+        for (const inv of c.invites) {
+          html += `<div class="claninv"><div class="hint">${tr('Send this link to the person you invite. It works once, until {time}. They paste it in their own Clan Radar: ⋮ → Clans → Join with a link.', { time: new Date(inv.expires * 1000).toLocaleString(LOC(), { weekday: 'short', hour: 'numeric', minute: '2-digit', hour12: H12() }) })}</div>
+            <input readonly value="${esc(inv.link)}" aria-label="${esc(tr('Invite link'))}"><div class="row"><button class="btn small" data-act="clan-copy" data-link="${esc(inv.link)}">${tr('Copy')}</button>${navigator.share ? `<button class="btn small ghost" data-act="clan-share" data-link="${esc(inv.link)}">${tr('Share')}</button>` : ''}<button class="btn small ghost" data-act="clan-cancel" data-id="${esc(c.id)}" ${busy}>${tr('Cancel invite')}</button></div></div>`;
+        }
+        if (f.rename === c.id) {
+          html += `<div class="row clanform"><input name="clanrename" maxlength="60" value="${esc(c.name)}" aria-label="${esc(tr('Clan name'))}"><button class="btn small" data-act="clan-rename" data-id="${esc(c.id)}" ${busy}>${tr('Save')}</button><button class="btn small ghost" data-act="clan-rename-cancel">${tr('Cancel')}</button></div>`;
+        }
+        html += `<div class="row acts">`
+          + (addable.length && (admin || c.mine || !c.people.length) ? `${sel('clanadd-' + c.id, addable, null) || ''}<button class="btn small ghost" data-act="clan-add" data-id="${esc(c.id)}" data-m="${addable.length === 1 ? esc(addable[0].id) : ''}" ${busy}>${addable.length === 1 ? tr('+ Add {name}', { name: esc(addable[0].name) }) : tr('+ Add')}</button>` : '')
+          + (c.can_invite ? `<button class="btn small ghost" data-act="clan-invite" data-id="${esc(c.id)}" ${busy}><ha-icon icon="mdi:link-variant"></ha-icon>${tr('Invite someone from another home')}</button>` : '')
+          + `<button class="btn small ghost" data-act="clan-rename-open" data-id="${esc(c.id)}">${tr('Rename')}</button>`
+          + (c.can_delete ? `<button class="btn small ghost" data-act="clan-delete" data-id="${esc(c.id)}" ${busy}>${conf('clandel:' + c.id, tr('Delete clan'), tr('Tap again to delete'))}</button>` : '')
+          + `</div></div>`;
+      }
+      html += `<div class="sec" style="margin-top:16px">${tr('New clan')}</div>
+        <div class="row clanform"><input name="clanname" maxlength="60" placeholder="${esc(tr('Name, like Cousins or Best friends'))}" aria-label="${esc(tr('Clan name'))}">${admin ? sel('clanwho', ordered, tr('Start with nobody')) : ''}<button class="btn small" data-act="clan-new" ${busy}>${tr('Create')}</button></div>
+        <div class="sec" style="margin-top:16px">${tr('Join with a link')}</div>
+        <div class="hint">${tr('Got an invite from someone in another home? Paste the whole link here.')}</div>
+        <textarea name="clanlink" rows="3" aria-label="${esc(tr('Invite link'))}"></textarea>
+        <div class="row clanform">${sel('joinwho', ordered, null)}<button class="btn small" data-act="clan-join" ${busy}>${tr('Join')}</button></div>`
+        + (pick.length ? '' : `<div class="hint">${tr("Your login has no phone in Clan Radar, so you can make a clan but can't join one. Ask an admin to add you.")}</div>`);
+      return html;
+    }
+    async _clanAct(act, el) {
+      const side = this._root.querySelector('.side'), d = el.dataset;
+      const val = (n) => { const x = side.querySelector(`[name="${n}"]`); return x ? x.value.trim() : ''; };
+      const redraw = () => { this._sig = ''; this._userRender = true; this._update(); };
+      if (act === 'clan-pick') {
+        this._clan = d.id || null;
+        this._person = null; this._trip = null; this._follow = false;
+        this._resetFrame();
+        this._sig = ''; this._update(); this._draw(true);
+        return;
+      }
+      if (act === 'clan-rename-open') { this._clanForm = { rename: d.id }; return redraw(); }
+      if (act === 'clan-rename-cancel') { this._clanForm = null; return redraw(); }
+      if (act === 'clan-copy' || act === 'clan-share') {
+        try {
+          if (act === 'clan-share') await navigator.share({ text: tr('Join my clan on Clan Radar: {link}', { link: d.link }) });
+          else { await navigator.clipboard.writeText(d.link); this._clanMsg = tr('Copied. Send it to the person you invite.'); }
+        } catch (e) { if (act === 'clan-copy') this._clanMsg = tr("Couldn't copy here. Hold on the link to copy it yourself."); }
+        return redraw();
+      }
+      // Removing, leaving and deleting ask for a second tap.
+      const twice = { 'clan-remove': 'clanrm:' + d.id + d.m, 'clan-unlink': 'clanul:' + d.l, 'clan-delete': 'clandel:' + d.id }[act];
+      if (twice && this._confirm !== twice) { this._confirm = twice; return redraw(); }
+      const msg = {
+        'clan-new': () => ({ action: 'create', name: val('clanname'), ...(this._realAdmin() && side.querySelector('[name="clanwho"]') ? { member: val('clanwho') || null } : {}) }),
+        'clan-join': () => ({ action: 'join', link: val('clanlink'), ...(val('joinwho') ? { member: val('joinwho') } : {}) }),
+        'clan-add': () => ({ action: 'add', clan: d.id, member: d.m || val('clanadd-' + d.id) }),
+        'clan-approve': () => ({ action: 'approve', clan: d.id, member: d.m }),
+        'clan-remove': () => ({ action: 'remove', clan: d.id, member: d.m }),
+        'clan-unlink': () => ({ action: 'end_link', clan: d.id, link: d.l }),
+        'clan-delete': () => ({ action: 'delete', clan: d.id }),
+        'clan-invite': () => ({ action: 'invite', clan: d.id }),
+        'clan-cancel': () => ({ action: 'cancel_invites', clan: d.id }),
+        'clan-rename': () => ({ action: 'rename', clan: d.id, name: val('clanrename') }),
+      }[act];
+      if (!msg) return;
+      const m = msg();
+      for (const k of ['name', 'link']) if (k in m && !m[k]) { this._clanMsg = tr(k === 'name' ? CLAN_ERR.name : CLAN_ERR.missing); return redraw(); }
+      this._clanMsg = act === 'clan-join' ? tr('Joining…') : null;
+      this._clanBusy = true; this._confirm = null; redraw();
+      try {
+        const r = await this._hass.callWS({ type: 'clan_radar/clans', ...m });
+        this._setClans(r);
+        this._clanMsg = act === 'clan-join' ? tr('You joined {name}. Pick it above the list to see everyone.', { name: ((r.clans || []).find((c) => c.id === r.clan) || {}).name || '' })
+          : act === 'clan-new' ? tr('Clan made. Invite people, then pick it above the list.') : null;
+        if (act === 'clan-rename') this._clanForm = null;
+        if (act === 'clan-delete' && this._clan === d.id) this._clan = null;
+      } catch (e) {
+        this._clanMsg = tr(CLAN_ERR[e && e.code] || "Couldn't do that: {err}", { err: (e && (e.message || e.code)) || '' });
+      }
+      this._clanBusy = false;
+      this._flAt = 0;
+      redraw();
+      this._flPoll();
+    }
+
     _renderSide() {
       const side = this._root.querySelector('.side');
       // Someone is using a dropdown, text box or colour picker in the panel: redrawing now would close it under
@@ -4667,6 +4860,7 @@
       if (this._panel === 'settings') side.innerHTML = this._settingsHtml();
       else if (this._panel === 'help') side.innerHTML = this._helpHtml();
       else if (this._panel === 'news') side.innerHTML = this._newsHtml();
+      else if (this._panel === 'clans') side.innerHTML = this._clansHtml();
       else if (this._panel === 'driving' && this._drv) side.innerHTML = this._drivingHtml();
       else if (this._panel === 'trips' && this._person) side.innerHTML = this._tripsHtml();
       else {
@@ -4674,7 +4868,7 @@
         if (this._flash && !this._flashT) this._flashT = setTimeout(() => { this._flash = null; this._flashT = null; this._sig = ''; this._update(); }, 10000);
         const hol = this._holiday();
         const greet = hol ? `<div class="xmasline hol-${hol}">${hol === 'newyear' ? '🎉' : hol === 'valentine' ? '💘' : '🎄'} <span>${hol === 'newyear' ? tr('Happy New Year from Clan Radar!') : hol === 'valentine' ? tr("Happy Valentine's Day from Clan Radar!") : tr('Happy Holidays from Clan Radar!')}</span><button class="lnk" data-act="holiday-off">${tr('Turn off')}</button></div>` : '';
-        side.innerHTML = this._downBanner() + this._updateBanner() + greet + this._ciButtonHtml() + `<div class="sec people-heading">${tr('People')}</div>${this._peopleHtml()}${admin ? this._hiddenHtml() : ''}`
+        side.innerHTML = this._downBanner() + this._updateBanner() + greet + this._ciButtonHtml() + this._clanBarHtml() + `<div class="sec people-heading">${this._clanNow() ? esc(this._clanNow().name) : tr('People')}</div>${this._clanNote()}${this._peopleHtml()}${admin ? this._hiddenHtml() : ''}`
           + (this._flash ? `<div class="msg flashmsg">${esc(this._flash)}</div>` : '')
           + (admin ? this._foldHtml('openAlerts', tr('Alerts'), this._alertsSum(), () => {
             const others = this._rulesHtml('others');
@@ -4721,7 +4915,10 @@
           const mph = +ms * 2.23694;
           chips.push(`<span class="chip ${mph >= 5 ? 'moving' : ''}"><ha-icon icon="${mph >= 5 ? 'mdi:speedometer' : 'mdi:map-marker'}"></ha-icon>${mph >= 1 ? spd(mph) + ' ' + spdU() : tr('Stopped')}</span>`);
         }
-        if (!WEB_PORTAL && !(privateMode && !ownRoads) && has && home && !atHome && home.attributes.latitude != null) {
+        const remote = this._isRemote(id);
+        if (remote) chips.unshift(`<span class="chip dim"><ha-icon icon="mdi:home-export-outline"></ha-icon>${tr('Another home')}</span>`);
+        if (!WEB_PORTAL && !(privateMode && !ownRoads) && has && home && !atHome && home.attributes.latitude != null
+          && (!remote || (tState && tState.attributes.drive_home_miles != null))) {  // their home's drive, never to this one
           // Distance home by road: from Clan Radar when it has it, else worked out here. Never a straight line.
           const fa = tState && tState.attributes;
           const dr = fa && fa.drive_home_miles != null ? { mi: +fa.drive_home_miles, min: +fa.drive_home_minutes } : this._drive && this._drive[id];
@@ -4756,7 +4953,8 @@
         }
         const addr = addrTxt ? `<div class="addr"><ha-icon icon="mdi:map-marker-outline"></ha-icon><span>${esc(addrTxt)}</span></div>` : '';
         const flm = tState && tState.attributes.member_id;
-        const help = flm ? (tState.attributes.status === 'waiting_for_phone' ? `<div class="help">${tr('Waiting for their phone to connect. Send them a setup link from the Phones section below.')}</div>` : '')
+        const help = remote ? (tState.attributes.status === 'waiting_for_phone' ? `<div class="help">${tr('Waiting for their home to share where they are.')}</div>` : '')
+          : flm ? (tState.attributes.status === 'waiting_for_phone' ? `<div class="help">${tr('Waiting for their phone to connect. Send them a setup link from the Phones section below.')}</div>` : '')
           : has ? '' : '<div class="help">' + tr("Location isn't on for this phone yet. Send them a Clan Radar setup link from the Phones section below.")
             + (this._isAdmin() && this._flOk ? ' ' + tr('Not someone you track? Tap them and choose Hide from map.') : '') + '</div>';
         return `<button class="person ${cls}" data-person="${esc(id)}">${this._avatar(id)}<div class="info"><div class="row1"><span class="nm">${esc(name)}</span><span class="st">${esc(status)}</span></div>${addr}<div class="chips">${chips.join('')}</div>${help}</div></button>`;
@@ -5236,7 +5434,7 @@
         + this._ciButtonHtml(pid)
         + (this._flMemberOf(pid) && this._canHist(pid) ? `<div class="row"><button class="btn small" data-act="drv-open" data-id="${esc(this._flMemberOf(pid))}" data-back="${esc(pid)}"><ha-icon icon="mdi:steering"></ha-icon>${tr('Driving report')}</button></div>` : '')
         + this._homeBoxHtml(pid)
-        + (this._isAdmin() ? `<div class="row acts"><button class="btn small ghost" data-act="new-alert" data-for="${esc(pid)}">${tr('+ New alert for {name}', { name: esc(first) })}</button>${WEB_PORTAL || a.latitude == null ? '' : `<button class="btn small ghost" data-act="addr-fix" data-id="${esc(pid)}"><ha-icon icon="mdi:map-marker-question-outline"></ha-icon>${tr('Wrong address?')}</button>`}${WEB_PORTAL ? '' : `<button class="btn small ghost" data-act="color-open" data-id="${esc(pid)}"><span class="swdot" style="background:${this._color(pid)}"></span>${tr('Color')}</button>`}${!this._isOwn(pid) && (pid.startsWith('person.') || this._flMemberOf(pid)) ? `<button class="btn small ghost" data-act="kid-toggle" data-id="${esc(pid)}">${this._isKid(pid) ? tr('Kid ✓ (tap to undo)') : tr('Mark as kid')}</button>` : ''}${a.user_id && a.user_id !== this._hass.user.id ? `<button class="btn small ghost" data-act="acc-open" data-uid="${esc(a.user_id)}" data-pid="${esc(pid)}"><ha-icon icon="mdi:account-lock-outline"></ha-icon>${tr('Permissions')}</button>` : ''}${!this._isOwn(pid) && this._flOk ? `<button class="btn small ghost" data-act="hide-person" data-id="${esc(pid)}"><ha-icon icon="mdi:eye-off-outline"></ha-icon>${this._confirm === 'hide:' + pid ? tr('Tap again to hide') : tr('Hide from map')}</button>` : ''}</div>` : '');
+        + (this._isAdmin() && !this._isRemote(pid) ? `<div class="row acts"><button class="btn small ghost" data-act="new-alert" data-for="${esc(pid)}">${tr('+ New alert for {name}', { name: esc(first) })}</button>${WEB_PORTAL || a.latitude == null ? '' : `<button class="btn small ghost" data-act="addr-fix" data-id="${esc(pid)}"><ha-icon icon="mdi:map-marker-question-outline"></ha-icon>${tr('Wrong address?')}</button>`}${WEB_PORTAL ? '' : `<button class="btn small ghost" data-act="color-open" data-id="${esc(pid)}"><span class="swdot" style="background:${this._color(pid)}"></span>${tr('Color')}</button>`}${!this._isOwn(pid) && (pid.startsWith('person.') || this._flMemberOf(pid)) ? `<button class="btn small ghost" data-act="kid-toggle" data-id="${esc(pid)}">${this._isKid(pid) ? tr('Kid ✓ (tap to undo)') : tr('Mark as kid')}</button>` : ''}${a.user_id && a.user_id !== this._hass.user.id ? `<button class="btn small ghost" data-act="acc-open" data-uid="${esc(a.user_id)}" data-pid="${esc(pid)}"><ha-icon icon="mdi:account-lock-outline"></ha-icon>${tr('Permissions')}</button>` : ''}${!this._isOwn(pid) && this._flOk ? `<button class="btn small ghost" data-act="hide-person" data-id="${esc(pid)}"><ha-icon icon="mdi:eye-off-outline"></ha-icon>${this._confirm === 'hide:' + pid ? tr('Tap again to hide') : tr('Hide from map')}</button>` : ''}</div>` : '');
       if (this._isAdmin() && this._isKidPerson(pid) && this._kidIsAdmin(pid)) html += `<div class="warn"><div class="wi"><ha-icon icon="mdi:information-outline" style="color:#ffb020"></ha-icon><span>${esc(this._kidAdminText(pid))}</span></div></div>`;
       if (a.fl_thing) html += `<div class="hint">${tr('Tags only update when a phone with their app passes nearby, so they can be minutes or hours behind. Great for “where did I leave it”, not for following live.')}</div>`;
       if (!this._canHist(pid)) return html + `<div class="empty">${tr('Trip history for {name} is turned off for your login. An admin can change this under Permissions.', { name: esc(first) })}</div>`;
@@ -5260,6 +5458,7 @@
       const cis = this._ciFor(pid);
       const ciRec = this._ciData && this._ciData[pid];
       if (ciRec && ciRec.err) html += `<div class="hint">${tr("Couldn't load check-ins: {err}", { err: esc(ciRec.err) })}</div>`;
+      if (this._isRemote(pid)) html += `<div class="hint">${tr('{name} is in your clan from another home. Their trips here start from when they joined.', { name: esc(first) })}</div>`;
       if (!this._trk(pid)) return html + `<div class="empty">${tr("No phone is sharing {name}'s location, so there are no trips yet.", { name: esc(first) })}${this._isAdmin() ? ' ' + tr("Send them a setup link from the Phones section, or if this isn't someone you track, tap Hide from map.") : ''}</div>` + this._ciListHtml(cis);
       if (!rec || (!rec.ok && !rec.err)) return html + `<div class="empty">${tr('Loading trips…')}</div>` + this._ciListHtml(cis);
       if (!rec.ok && rec.err) return html + `<div class="empty">${tr("Couldn't load the location history: {err}", { err: esc(rec.err) })}</div>` + this._ciListHtml(cis);

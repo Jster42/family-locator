@@ -33,7 +33,7 @@ class RelayClient:
         return {m["webhook_id"] for m in self.fl.members.values() if re.fullmatch(r"[a-f0-9]{48}", m.get("webhook_id", ""))} | {
             "fljoin_" + token for token, inv in self.fl.data["invites"].items()
             if re.fullmatch(r"[A-Za-z0-9_-]{24}", token) and inv["expires"] > now and not inv.get("used") and inv["member"] in self.fl.members
-        }
+        } | (self.fl.clans.hooks() if self.fl.clans else set())
 
     async def stop(self):
         if self.task:
@@ -200,7 +200,11 @@ class RelayClient:
         status, body, ct = 403, b"", "text/plain"
         hook = req.get("hook", "")
         method = req.get("method")
-        if isinstance(hook, str) and hook in self.hooks() and method in (("GET", "HEAD") if hook.startswith("fljoin_") else ("POST", "PUT")):
+        clans = self.fl.clans
+        clan_kind = clans.hook_kind(hook) if clans and isinstance(hook, str) else None
+        allowed = {"invite": ("GET", "HEAD", "POST"), "link": ("POST",)}.get(clan_kind) or (
+            ("GET", "HEAD") if isinstance(hook, str) and hook.startswith("fljoin_") else ("POST", "PUT"))
+        if isinstance(hook, str) and hook in self.hooks() and method in allowed:
             try:
                 payload = base64.b64decode(req.get("body", ""), validate=True)
                 if len(payload) > MAX:
@@ -209,8 +213,11 @@ class RelayClient:
                     "Content-Type": req.get("content_type") or "",
                     "User-Agent": req.get("user_agent") or "",
                     "Accept-Language": req.get("accept_language") or "",
-                })
-                if hook.startswith("fljoin_"):
+                }, method)
+                if clan_kind:
+                    # A clan's own message to or from another home: sealed with that link's key, not a phone's.
+                    response = await clans.handle(hook, request)
+                elif hook.startswith("fljoin_"):
                     response = await self.fl._handle_invite_hook(self.fl.hass, hook, request)
                 elif not encrypted_phone_body(await request.json()):
                     # Reject plaintext before it can reach the location handler or storage.
@@ -237,9 +244,10 @@ class RelayClient:
 class RelayPhoneRequest:
     """Internal-only request marker, not a header supplied by a phone."""
 
-    def __init__(self, body, headers):
+    def __init__(self, body, headers, method="POST"):
         self._body = body
         self.headers = headers
+        self.method = method
 
     async def json(self):
         return json.loads(self._body)

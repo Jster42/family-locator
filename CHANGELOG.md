@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.9.9b1
+> [!NOTE]
+> **Test build, not released.** For trying clans on one home before they go out to everyone.
+
+- **New: clans.** A clan is a group of people who see each other on the map. Open ⋮ → **Clans** to start one. Nothing
+  about clans shows on the map until you have one: then the buttons above the list switch between **My home** and your
+  clans. Your home stays as it is, and the permissions you set for each login still count.
+- **Someone from another home** with their own Home Assistant joins with an invite link: tap **Invite someone from another
+  home**, send the link, and they paste it in their own Clan Radar under **Join with a link**. Each home picks who of
+  theirs is in the clan. The two Home Assistants then talk to each other directly, through Nabu Casa or your own web
+  address, encrypted with a key only those two have. Nothing goes through anyone else's server.
+- People from another home show on the map with their trips and driving report from when they joined. They're shown only
+  to the logins in that clan, and never as Home Assistant entities.
+- A kid is shared with another home only after an admin taps **Allow**, and kids can't invite another home.
+- Leaving, removing someone or removing a home deletes what the other side had of them.
+
 ## 0.9.8.5
 > [!CAUTION]
 > **🛑 Make a Home Assistant backup before you update:** Settings → System → Backups → Back up now. Coming from 0.9.1 or older?

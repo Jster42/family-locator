@@ -29,7 +29,7 @@ def async_register_websocket(hass: HomeAssistant) -> None:
         ws_members, ws_track, ws_driving, ws_add, ws_update, ws_remove, ws_invite, ws_revoke, ws_watch,
         ws_access_list, ws_access_set, ws_hidden_set, ws_color_set, ws_things_set, ws_sources, ws_set_source, ws_set_app_backup, ws_findmy_link, ws_findmy_stop,
         ws_settings_set, ws_places_set, ws_address_set, ws_geocode, ws_roads_match, ws_roads_home,
-        ws_home_set, ws_travel_set, ws_travel_end, ws_checkin, ws_checkins, ws_checkin_subs,
+        ws_home_set, ws_travel_set, ws_travel_end, ws_checkin, ws_checkins, ws_checkin_subs, ws_clans,
     ):
         websocket_api.async_register_command(hass, cmd)
 
@@ -100,6 +100,7 @@ def ws_members(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
         # Whose phones an admin can send an alert to, besides their own (#140).
         "family_phones": checkin.family_phones(fl, user.id) if user and user.is_admin else [],
         **_checkin_info(fl, user),
+        **(fl.clans.card_info(user) if fl.clans else {"clans": [], "clan_pick": [], "clan_states": []}),
     })
 
 
@@ -202,10 +203,8 @@ async def ws_checkin_subs(hass: HomeAssistant, connection, msg: dict[str, Any]) 
 @websocket_api.async_response
 async def ws_track(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
     fl = _fl(hass)
-    if fl is None or msg["member"] not in fl.members:
-        return connection.send_error(msg["id"], "not_found", "Unknown member")
-    if not access.can_history(fl, connection.user, msg["member"]):
-        return _not_allowed(connection, msg)
+    if not _history_ok(fl, connection, msg):
+        return
     end = msg.get("end") or int(time.time()) + 60
     rows = await hass.async_add_executor_job(fl.db.track, msg["member"], msg["start"], end, TRACK_PAGE + 1)
     more = len(rows) > TRACK_PAGE
@@ -309,6 +308,80 @@ async def ws_roads_home(hass: HomeAssistant, connection, msg: dict[str, Any]) ->
 TRACK_PAGE = 20000  # points per page of clan_radar/track
 
 
+def _history_ok(fl, connection, msg) -> bool:
+    """Someone of this home the login may see the trips of, or someone from another home in a clan with them."""
+    mid = msg["member"]
+    if fl is not None and fl.clans and fl.clans.is_remote(mid):
+        if fl.clans.can_history(connection.user, mid):
+            return True
+        _not_allowed(connection, msg)
+        return False
+    if fl is None or mid not in fl.members:
+        connection.send_error(msg["id"], "not_found", "Unknown member")
+        return False
+    if not access.can_history(fl, connection.user, mid):
+        _not_allowed(connection, msg)
+        return False
+    return True
+
+
+CLAN_ACTIONS = ("create", "rename", "add", "approve", "remove", "remove_remote", "end_link", "delete", "invite",
+                "cancel_invites", "join")
+_ID = vol.All(str, vol.Length(min=1, max=80))
+
+
+@websocket_api.websocket_command({
+    vol.Required("type"): "clan_radar/clans",
+    vol.Required("action"): vol.In(CLAN_ACTIONS),
+    vol.Optional("clan"): _ID,
+    vol.Optional("member"): vol.Any(_ID, None),
+    vol.Optional("person"): _ID,
+    vol.Optional("link"): vol.All(str, vol.Length(min=1, max=1000)),
+    vol.Optional("name"): vol.All(str, vol.Length(min=1, max=200)),
+})
+@websocket_api.async_response
+async def ws_clans(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
+    """Everything the card changes about clans (clans.py checks who may do what)."""
+    from .clans import Refused  # noqa: PLC0415
+
+    fl = _fl(hass)
+    if fl is None or not fl.clans:
+        return _not_ready(connection, msg)
+    if not _active(connection):
+        return _not_allowed(connection, msg)
+    c, user, act = fl.clans, connection.user, msg["action"]
+
+    def need(key: str) -> Any:
+        if not msg.get(key):
+            raise Refused("missing")
+        return msg[key]
+
+    try:
+        result: Any = None
+        if act == "create":
+            # No member: whoever makes it. member None: an admin starting it with nobody yet.
+            result = {"clan": await c.async_create(user, need("name"), msg.get("member"), nobody="member" in msg and msg["member"] is None)}
+        elif act == "rename":
+            await c.async_rename(user, need("clan"), need("name"))
+        elif act in ("add", "approve", "remove"):
+            await getattr(c, f"async_{act}")(user, need("clan"), need("member"))
+        elif act == "remove_remote":
+            await c.async_remove_remote(user, need("person"))
+        elif act == "end_link":
+            await c.async_end_link(user, need("clan"), need("link"))
+        elif act == "delete":
+            await c.async_delete(user, need("clan"))
+        elif act == "invite":
+            result = await c.async_invite(user, need("clan"))
+        elif act == "cancel_invites":
+            await c.async_cancel_invites(user, need("clan"))
+        elif act == "join":
+            result = {"clan": await c.async_join(user, need("link"), msg.get("member"))}
+    except Refused as err:
+        return connection.send_error(msg["id"], err.code, err.code)
+    connection.send_result(msg["id"], {"ok": True, **(result or {}), **c.card_info(user)})
+
+
 @websocket_api.websocket_command({
     vol.Required("type"): "clan_radar/driving_report",
     vol.Required("member"): str,
@@ -321,10 +394,8 @@ async def ws_driving(hass: HomeAssistant, connection, msg: dict[str, Any]) -> No
     Built from location history, so it follows the same permission as the trip history.
     """
     fl = _fl(hass)
-    if fl is None or msg["member"] not in fl.members:
-        return connection.send_error(msg["id"], "not_found", "Unknown member")
-    if not access.can_history(fl, connection.user, msg["member"]):
-        return _not_allowed(connection, msg)
+    if not _history_ok(fl, connection, msg):
+        return
     connection.send_result(msg["id"], await fl.async_driving_report(msg["member"], msg["weeks"]))
 
 
