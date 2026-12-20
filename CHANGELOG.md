@@ -5,8 +5,10 @@
 > **🛑 Make a Home Assistant backup before you update:** Settings → System → Backups → Back up now. Coming from 0.9.1 or older?
 > Follow the [update steps](https://github.com/hurrell87/Clan-Radar/blob/main/docs/updating.md) and don't uninstall first.
 
-A small update for anyone using Home Assistant in a language other than English. Nothing changes for your phones or your map.
-
+- **New: New Year's on the map.** On December 31 and January 1, everyone wears a headband with the new year bouncing on
+  springs. The year changes by itself.
+- **New: Valentine's Day.** On February 14 there's a heart above everyone, and whoever is driving turns into Cupid's arrow.
+- Both come back every year. Don't want them? Turn off **Holiday decorations** in **⋮ → Settings**, the same switch as Christmas.
 - **Fixed: an error in the log at every start.** The first setup screen had the wrong text in every language except English.
   Thanks to @GAFrank for finding the exact cause. (#145)
 - **The setup and Configure screens are now translated** into all 14 languages. Most of them were still in English. If something

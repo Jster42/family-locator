@@ -563,5 +563,11 @@
  "this person was set up in Home Assistant's files, so it can't be changed here": "bu kişi Home Assistant dosyalarında ayarlanmış, bu yüzden burada değiştirilemez",
  "they already have a login": "bu kişinin zaten bir hesabı var",
  "Other people's phones. They get the alert too, and only an admin can change that.": "Diğer kişilerin telefonları. Uyarı onlara da gider ve bunu yalnızca bir yönetici değiştirebilir.",
- "Someone's phone not listed? They need the Home Assistant app, signed in with the login connected to them under Settings → People.": "Birinin telefonu listede yok mu? Telefonda Home Assistant uygulaması olmalı ve Ayarlar → Kişiler bölümünde o kişiye bağlı hesapla oturum açılmış olmalı."
+ "Someone's phone not listed? They need the Home Assistant app, signed in with the login connected to them under Settings → People.": "Birinin telefonu listede yok mu? Telefonda Home Assistant uygulaması olmalı ve Ayarlar → Kişiler bölümünde o kişiye bağlı hesapla oturum açılmış olmalı.",
+ "Holiday decorations": "Özel gün süslemeleri",
+ "Christmas from December 1 to 26, New Year's on December 31 and January 1, and Valentine's Day.": "1-26 Aralık'ta Noel, 31 Aralık ve 1 Ocak'ta yeni yıl ve Sevgililer Günü.",
+ "Happy Holidays from Clan Radar!": "Clan Radar'dan mutlu bayramlar!",
+ "Happy New Year from Clan Radar!": "Clan Radar'dan mutlu yıllar!",
+ "Happy Valentine's Day from Clan Radar!": "Clan Radar'dan Sevgililer Gününüz kutlu olsun!",
+ "Turn off": "Kapat"
 }

@@ -563,5 +563,11 @@
  "this person was set up in Home Assistant's files, so it can't be changed here": "ta osoba została skonfigurowana w plikach Home Assistant, więc nie można jej tu zmienić",
  "they already have a login": "ta osoba ma już konto",
  "Other people's phones. They get the alert too, and only an admin can change that.": "Telefony innych osób. One też dostaną alert i tylko administrator może to zmienić.",
- "Someone's phone not listed? They need the Home Assistant app, signed in with the login connected to them under Settings → People.": "Brakuje czyjegoś telefonu? Potrzebna jest na nim aplikacja Home Assistant z kontem połączonym z tą osobą w Ustawienia → Osoby."
+ "Someone's phone not listed? They need the Home Assistant app, signed in with the login connected to them under Settings → People.": "Brakuje czyjegoś telefonu? Potrzebna jest na nim aplikacja Home Assistant z kontem połączonym z tą osobą w Ustawienia → Osoby.",
+ "Holiday decorations": "Dekoracje świąteczne",
+ "Christmas from December 1 to 26, New Year's on December 31 and January 1, and Valentine's Day.": "Boże Narodzenie od 1 do 26 grudnia, Nowy Rok 31 grudnia i 1 stycznia oraz walentynki.",
+ "Happy Holidays from Clan Radar!": "Wesołych świąt życzy Clan Radar!",
+ "Happy New Year from Clan Radar!": "Szczęśliwego Nowego Roku życzy Clan Radar!",
+ "Happy Valentine's Day from Clan Radar!": "Szczęśliwych walentynek życzy Clan Radar!",
+ "Turn off": "Wyłącz"
 }

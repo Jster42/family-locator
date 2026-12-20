@@ -563,5 +563,11 @@
  "this person was set up in Home Assistant's files, so it can't be changed here": "tato osoba je nastavená v souborech Home Assistantu, takže ji tu nejde změnit",
  "they already have a login": "tato osoba už účet má",
  "Other people's phones. They get the alert too, and only an admin can change that.": "Telefony ostatních. Upozornění dostanou také a změnit to může jen správce.",
- "Someone's phone not listed? They need the Home Assistant app, signed in with the login connected to them under Settings → People.": "Chybí něčí telefon? Potřebuje aplikaci Home Assistant přihlášenou účtem, který je s tou osobou propojený v Nastavení → Osoby."
+ "Someone's phone not listed? They need the Home Assistant app, signed in with the login connected to them under Settings → People.": "Chybí něčí telefon? Potřebuje aplikaci Home Assistant přihlášenou účtem, který je s tou osobou propojený v Nastavení → Osoby.",
+ "Holiday decorations": "Sváteční výzdoba",
+ "Christmas from December 1 to 26, New Year's on December 31 and January 1, and Valentine's Day.": "Vánoce od 1. do 26. prosince, Nový rok 31. prosince a 1. ledna a svátek svatého Valentýna.",
+ "Happy Holidays from Clan Radar!": "Veselé svátky přeje Clan Radar!",
+ "Happy New Year from Clan Radar!": "Šťastný nový rok přeje Clan Radar!",
+ "Happy Valentine's Day from Clan Radar!": "Krásného Valentýna přeje Clan Radar!",
+ "Turn off": "Vypnout"
 }

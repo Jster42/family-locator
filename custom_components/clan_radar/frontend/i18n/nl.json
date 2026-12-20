@@ -563,5 +563,11 @@
  "this person was set up in Home Assistant's files, so it can't be changed here": "deze persoon is ingesteld in de bestanden van Home Assistant en kan hier niet worden gewijzigd",
  "they already have a login": "die heeft al een login",
  "Other people's phones. They get the alert too, and only an admin can change that.": "Telefoons van anderen. Zij krijgen de melding ook, en alleen een beheerder kan dat wijzigen.",
- "Someone's phone not listed? They need the Home Assistant app, signed in with the login connected to them under Settings → People.": "Staat iemands telefoon er niet bij? Die heeft de Home Assistant-app nodig, aangemeld met de login die onder Instellingen → Personen aan die persoon is gekoppeld."
+ "Someone's phone not listed? They need the Home Assistant app, signed in with the login connected to them under Settings → People.": "Staat iemands telefoon er niet bij? Die heeft de Home Assistant-app nodig, aangemeld met de login die onder Instellingen → Personen aan die persoon is gekoppeld.",
+ "Holiday decorations": "Feestversiering",
+ "Christmas from December 1 to 26, New Year's on December 31 and January 1, and Valentine's Day.": "Kerst van 1 tot en met 26 december, oud en nieuw op 31 december en 1 januari, en Valentijnsdag.",
+ "Happy Holidays from Clan Radar!": "Fijne feestdagen van Clan Radar!",
+ "Happy New Year from Clan Radar!": "Gelukkig nieuwjaar van Clan Radar!",
+ "Happy Valentine's Day from Clan Radar!": "Fijne Valentijnsdag van Clan Radar!",
+ "Turn off": "Uitzetten"
 }

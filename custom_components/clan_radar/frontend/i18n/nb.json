@@ -563,5 +563,11 @@
  "this person was set up in Home Assistant's files, so it can't be changed here": "denne personen er satt opp i filene til Home Assistant og kan ikke endres her",
  "they already have a login": "personen har allerede en innlogging",
  "Other people's phones. They get the alert too, and only an admin can change that.": "Andres telefoner. De får også varselet, og bare en administrator kan endre det.",
- "Someone's phone not listed? They need the Home Assistant app, signed in with the login connected to them under Settings → People.": "Mangler en telefon? Den trenger Home Assistant-appen, logget inn med innloggingen som er koblet til personen under Innstillinger → Personer."
+ "Someone's phone not listed? They need the Home Assistant app, signed in with the login connected to them under Settings → People.": "Mangler en telefon? Den trenger Home Assistant-appen, logget inn med innloggingen som er koblet til personen under Innstillinger → Personer.",
+ "Holiday decorations": "Høytidspynt",
+ "Christmas from December 1 to 26, New Year's on December 31 and January 1, and Valentine's Day.": "Jul fra 1. til 26. desember, nyttår 31. desember og 1. januar, og valentinsdagen.",
+ "Happy Holidays from Clan Radar!": "God jul fra Clan Radar!",
+ "Happy New Year from Clan Radar!": "Godt nytt år fra Clan Radar!",
+ "Happy Valentine's Day from Clan Radar!": "God valentinsdag fra Clan Radar!",
+ "Turn off": "Slå av"
 }

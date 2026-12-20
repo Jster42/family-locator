@@ -563,5 +563,11 @@
  "this person was set up in Home Assistant's files, so it can't be changed here": "tämä henkilö on määritetty Home Assistantin tiedostoissa, joten sitä ei voi muuttaa täällä",
  "they already have a login": "hänellä on jo tunnus",
  "Other people's phones. They get the alert too, and only an admin can change that.": "Muiden puhelimet. Hekin saavat hälytyksen, ja vain ylläpitäjä voi muuttaa tätä.",
- "Someone's phone not listed? They need the Home Assistant app, signed in with the login connected to them under Settings → People.": "Puuttuuko jonkun puhelin? Siinä on oltava Home Assistant -sovellus ja kirjautuminen tunnuksella, joka on yhdistetty häneen kohdassa Asetukset → Henkilöt."
+ "Someone's phone not listed? They need the Home Assistant app, signed in with the login connected to them under Settings → People.": "Puuttuuko jonkun puhelin? Siinä on oltava Home Assistant -sovellus ja kirjautuminen tunnuksella, joka on yhdistetty häneen kohdassa Asetukset → Henkilöt.",
+ "Holiday decorations": "Juhlakoristeet",
+ "Christmas from December 1 to 26, New Year's on December 31 and January 1, and Valentine's Day.": "Joulu 1.–26. joulukuuta, uusivuosi 31. joulukuuta ja 1. tammikuuta sekä ystävänpäivä.",
+ "Happy Holidays from Clan Radar!": "Hyvää joulunaikaa toivottaa Clan Radar!",
+ "Happy New Year from Clan Radar!": "Hyvää uutta vuotta toivottaa Clan Radar!",
+ "Happy Valentine's Day from Clan Radar!": "Hyvää ystävänpäivää toivottaa Clan Radar!",
+ "Turn off": "Poista käytöstä"
 }
