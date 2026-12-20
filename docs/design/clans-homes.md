@@ -225,16 +225,20 @@ Live tests, with three test HAs (`bin/clans-test --three` in the private harness
 
 ## Build in phases
 
-| Phase | What | Effort |
-|---|---|---|
-| 0.9.9b4 (test build, optional) | For testers until v2: join when the clan here has no links left (`if cid in self.clans and self.clans[cid]["links"]`); `pop(pid, None)` in `_drop_people`; the per-clan lock | about 1 day |
-| v2 core | Home key, home lists with versions and liveness, merge rules, storage ids by (home, person), `left`, joining any way, the per-clan lock | 5–7 days |
-| v2 trust | Signed lists and point batches, checks on arrival, diagnostics | 2–3 days |
-| v2 start | `"v": 2`, `update_needed`, deleting 0.9.9b clans on first start | about 1 day |
-| Card | Home labels, "can't be reached", translations | 1–2 days |
-| Tests | Unit and live, as above | 2–3 days |
+Clans went from nothing to 0.9.9b1 in a day, and b2 and b3 followed the same day. At that pace v2 is a few days of
+building. The rest is test rounds: each full live run on three test homes takes 10–15 minutes, and findings come back
+the same day.
 
-The total is about 1.5–2.5 weeks before clans go into a release.
+| Phase | What | Size |
+|---|---|---|
+| 0.9.9b4 (test build, optional) | For testers until v2: join when the clan here has no links left (`if cid in self.clans and self.clans[cid]["links"]`); `pop(pid, None)` in `_drop_people`; the per-clan lock | an hour or two |
+| v2 core | Home key, home lists with versions and liveness, merge rules, storage ids by (home, person), `left`, joining any way, the per-clan lock | the biggest part: most of `clans.py` and `clan_wire.py` |
+| v2 trust | Signed lists and point batches, checks on arrival, diagnostics | small: PyNaCl does the signing |
+| v2 start | `"v": 2`, `update_needed`, deleting 0.9.9b clans on first start | small |
+| Card | Home labels, "can't be reached", translations | small |
+| Tests | Unit and live, as above. The live harness already covers the chain, triangle, leaving, cut-off and two clans | a day of rounds |
+
+The total is about 2–4 days to a v2 test build that passes the plan above, then clans can go into a release.
 
 ## Open questions
 
