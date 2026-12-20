@@ -134,6 +134,7 @@ of the buttons as they appear in the card.
 
 ## Handoff log
 
+- 2026-12-20: 0.9.8.3 on branch v0.9.8.3: version and notes for #150, the contributor's greeting fix, already on main.
 - 2026-12-20: 0.9.8.2 on branch crash-alert-fix (a branch name ending in "tags" makes the HACS check fail): crash check and Find My
   notices keep their tag within Apple's 64 bytes. Any place tags and a save during `_loadRules` (#142) are left for the contributor's
   own pull request. Circles are on hold.
