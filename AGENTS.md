@@ -48,6 +48,11 @@ turns out to be our bug, add a line here in the same pull request, with a test t
   menus, dashboards, notifications, setup pages.
 - **An alert showed its old settings after saving (0.9.8).** *Check:* after every save, look at the same screen again without
   reloading.
+- **An Any place alert for several people could miss an iPhone when someone's id was long (0.9.8 to 0.9.8.2, #142).** Its tag
+  held the person's id. *Check:* a tag written into an alert stays within 64 bytes with a 60-letter name, and alerts already
+  saved get the new one.
+- **An alert saved while the alert list was still loading showed its old settings (0.9.8.2 and older, #142).** *Check:* save while a slow
+  read is still going, then look at the list and Edit again without reloading.
 - **A new setup screen was only updated in English, and 69 of 106 texts were missing in every other language (0.9.8.1, #145).**
   *Check:* change a text in `strings.json` and every file in `translations/` together. `tests/test_translations.py` fails if a
   language misses a text, has one too many, or has different `{placeholders}`. Button names quoted inside a text change with the button.

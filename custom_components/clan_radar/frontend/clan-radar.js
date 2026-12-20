@@ -849,6 +849,17 @@
   // An alert for every saved place instead of one.
   const ANY_PLACE = 'any';
   const ANY_TYPES = ['arrive', 'leave', 'arrive_leave'];
+  // A notification tag Apple accepts: 64 bytes at most, or the notification never arrives on an iPhone (#142). A longer one
+  // keeps its start and gets a fingerprint of all of it, so two long ids can't share a tag (as notice_tag in const.py does).
+  const TAG_MAX = 64, UTF8 = new TextEncoder();
+  const noticeTag = (kind, key) => {
+    const bytes = (s) => UTF8.encode(s).length, tag = kind + '_' + key;
+    if (bytes(tag) <= TAG_MAX) return tag;
+    let h = 0x811c9dc5;
+    for (const b of UTF8.encode(key)) h = Math.imul(h ^ b, 0x01000193) >>> 0;
+    const mark = h.toString(16).padStart(8, '0');
+    return kind + '_' + key.slice(0, TAG_MAX - bytes(kind) - mark.length - 2) + '_' + mark;  // ids are plain letters: one byte each
+  };
 
   /* ---------- check-ins: pure helpers (tests/test_checkin_card.py runs these in node) ---------- */
   const CHECKIN_FRESH_MS = 900e3;   // older than 15 minutes: the box says how old it is
@@ -3576,6 +3587,8 @@
           if (!cfg) { try { cfg = await h.callApi('GET', 'config/automation/config/' + id); } catch (e) { cfg = null; } }
           if (cfg) out[eid] = { id, entity: eid, cfg };
         }
+        // An alert saved while this was reading has already updated the card's copy: keep that one (#142).
+        for (const [eid, r] of Object.entries(out)) { const now = this._rules && this._rules[eid]; if (now && now.id === r.id) r.cfg = now.cfg; }
         this._rules = out;
         this._upgradeRules(out);
       } finally {
@@ -3655,17 +3668,22 @@
     // Alerts saved by older versions read the trigger's state or event directly, which breaks a manual
     // test run (#46). Rebuild the ones this login set up (so the message stays in their own language and
     // units), once per page load. The rule itself, who gets it and whether it's paused don't change.
+    // Any place alerts from 0.9.8 to 0.9.8.2 are rebuilt too: their tag could be too long for iPhones (#142). Each alert is
+    // tried once, also one that couldn't be read the first time.
     async _upgradeRules(rules) {
-      if (this._rulesUpgraded) return;
-      this._rulesUpgraded = true;
+      const tried = this._rulesUpgraded = this._rulesUpgraded || new Set();
       const uid = this._hass.user && this._hass.user.id;
-      const OLD = /trigger\.to_state|\{% if trigger\.event ==|trigger\.event\.data\./;
-      for (const [entity, r] of Object.entries(rules)) {
-        const m = r.cfg && r.cfg.variables && r.cfg.variables.cr_rule;
-        if (!m || m.owner !== uid || !OLD.test(JSON.stringify(r.cfg))) continue;
+      const OLD = /trigger\.to_state|\{% if trigger\.event ==|trigger\.event\.data\.|_\{\{ trigger\.get\('entity_id'\) or '' \}\}/;
+      for (const entity of Object.keys(rules)) {
+        // The card's copy as it is now, not as it was read: an alert saved since then is already up to date (#142).
+        const r = this._rules && this._rules[entity];
+        const m = r && r.cfg && r.cfg.variables && r.cfg.variables.cr_rule;
+        if (!m || m.owner !== uid || tried.has(r.id) || !OLD.test(JSON.stringify(r.cfg))) continue;
+        if (this._form && this._form.kind === 'alert' && this._form.editId === r.id) continue;  // being saved: that writes it
+        tried.add(r.id);
         const rule = { ...m };
         delete rule.notify;
-        try { await this._saveRule(entity, rule); } catch (e) { /* leave it; it still works for real arrivals */ }
+        try { await this._saveRule(entity, rule); } catch (e) { tried.delete(r.id); /* tried again next time; it still works for real arrivals */ }
       }
     }
 
@@ -3674,7 +3692,13 @@
       if (!r) return;
       const cfg = this._ruleAutomation(r.id, rule);
       await this._hass.callApi('POST', 'config/automation/config/' + r.id, cfg);
-      r.cfg = cfg;
+      this._keepRule(r.id, cfg);
+    }
+
+    // After saving an alert, the card's copy of it, or the list and Edit show it as it was. Looked up again by its id, as
+    // the list may have been read again while it was being saved (#142).
+    _keepRule(id, cfg) {
+      for (const r of Object.values(this._rules || {})) if (r.id === id) r.cfg = cfg;
     }
 
     _ruleAutomation(id, r) {
@@ -3721,7 +3745,7 @@
           : "{% if cr_from != '' and cr_to != '' %}" + tr('{who} left {from} and arrived at {to}', { who, from: at('cr_from'), to: at('cr_to') }) + "{% elif cr_from != '' %}" + left + '{% else %}' + arrived + '{% endif %}';
         // Two people moving at once: each gets their own message, and the second doesn't replace the first.
         mode = 'queued';
-        if (!one) tag = id + "_{{ trigger.get('entity_id') or '' }}";
+        if (!one) tag = '{{ ' + JSON.stringify(Object.fromEntries(people.map((p) => [p, noticeTag(id, p)]))) + ".get(trigger.get('entity_id'), " + JSON.stringify(id) + ') }}';
       } else if (r.type === 'arrive') {
         triggers = [{ trigger: 'zone', entity_id: one ? people[0] : people, zone: r.zone, event: 'enter' }];
         msg = tr('{who} arrived at {place}', { who, place });
@@ -4411,7 +4435,7 @@
         try {
           const cfg = this._ruleAutomation(id, rule);
           await h.callApi('POST', 'config/automation/config/' + id, cfg);
-          for (const r of Object.values(this._rules || {})) if (r.id === id) r.cfg = cfg;  // or Edit shows it as it was
+          this._keepRule(id, cfg);
           this._form = null;
           this._rulesSig = '';
           this._showForm();
