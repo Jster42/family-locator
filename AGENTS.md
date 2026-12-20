@@ -131,7 +131,7 @@ of the buttons as they appear in the card.
 
 ## Handoff log
 
-- 2026-12-20: branch crash-alert-tags: crash check and Find My notices keep their tag within Apple's 64 bytes. No version yet: it goes out
+- 2026-12-20: branch crash-alert-fix (a branch name ending in "tags" makes the HACS check fail): crash check and Find My notices keep their tag within Apple's 64 bytes. No version yet: it goes out
   with the next update, so add it to that version's CHANGELOG and `FIXED`. Any place tags and a save during `_loadRules` (#142) are
   left for the contributor's own pull request.
 - 2026-12-20: 0.9.8.1 on branch v0.9.8.1: every setup, Configure and action text in all languages (#145), and the New Year's and Valentine's looks
