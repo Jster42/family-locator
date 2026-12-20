@@ -99,7 +99,7 @@ from .geocoder import clean_geocoder_backend, status_url
 from .i18n import from_accept_language, tr
 from .page import render_page
 from .addresses import AddressBook
-from .spots import middle
+from .spots import LOOKBACK_S, parked_spot
 from .stay import StayTracker, Zone, replay
 from .zone_sync import ZoneSync, android_zone_plan, zone_plan
 
@@ -1990,11 +1990,23 @@ class ClanRadar:
             return False
 
     def spot(self, mid: str) -> dict[str, float] | None:
-        """Where they're parked, steadier than the last reading: used to look up the right house (spots.py)."""
+        """Where they're parked, steadier than the last reading (spots.py). The pin, the address and Home Assistant's
+        zone all go by it, so a rough reading near the house never puts them next door."""
         p, since = self.last.get(mid), self.stay_since(mid)
         if not p or since is None or self._mph(p) >= 3:
             return None
-        return middle(self._recent.get(mid, ()), p, since)
+        recent = self._recent.get(mid, ())
+        # A rough reading just past a place's edge counts as arriving somewhere new, with nothing sure since. Then
+        # the spot from just before still counts, as long as that rough reading could still be there.
+        return parked_spot(recent, p, since) or parked_spot(recent, p, since - LOOKBACK_S)
+
+    def pin(self, mid: str) -> dict[str, Any] | None:
+        """Where to show them: the parked spot while they're staying somewhere, otherwise the newest reading."""
+        p = self.last.get(mid)
+        if not p:
+            return None
+        s = self.spot(mid)
+        return s if s else {"lat": p["lat"], "lon": p["lon"], "acc": p.get("acc")}
 
     def member_info(self, mid: str) -> dict[str, Any]:
         m = self.members[mid]

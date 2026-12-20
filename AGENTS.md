@@ -48,6 +48,11 @@ turns out to be our bug, add a line here in the same pull request, with a test t
   menus, dashboards, notifications, setup pages.
 - **An alert showed its old settings after saving (0.9.8).** *Check:* after every save, look at the same screen again without
   reloading.
+- **An Any place alert for several people could miss an iPhone when someone's id was long (0.9.8 to 0.9.8.2, #142).** Its tag
+  held the person's id. *Check:* a tag written into an alert stays within 64 bytes with a 60-letter name, and alerts already
+  saved get the new one.
+- **An alert saved while the alert list was still loading showed its old settings (0.9.8.2 and older, #142).** *Check:* save while a slow
+  read is still going, then look at the list and Edit again without reloading.
 - **A new setup screen was only updated in English, and 69 of 106 texts were missing in every other language (0.9.8.1, #145).**
   *Check:* change a text in `strings.json` and every file in `translations/` together. `tests/test_translations.py` fails if a
   language misses a text, has one too many, or has different `{placeholders}`. Button names quoted inside a text change with the button.
@@ -60,6 +65,11 @@ turns out to be our bug, add a line here in the same pull request, with a test t
 - **The Christmas greeting lost its layout, with Turn off right against the text (0.9.8.1).** Its new colour class was `xmas`,
   which is also the map lights' class, and the lights' rule won. *Check:* a class added for styling isn't one the card already
   styles elsewhere. `tests/test_v082.py` fails if the greeting's is.
+- **Someone at home showed at a neighbour's house (0.9.8.3 and older).** A parked Android in battery-saver sent one sure
+  reading, then two rough ones as it woke up, and the pin went to the last. Only the address used the steady spot (0.9.0), and
+  a first draft of the fix would have anchored on the 47 m reading. *Check:* a request about where someone shows covers the
+  pin, the address and Home Assistant's zone, tested with real-looking readings: sure ones, then rough ones that wake up,
+  through a restart. `tests/test_steady_pin.py` fails without the fix.
 - **Instructions were written from memory and named the wrong folder.** *Check:* follow the steps yourself on a test system
   before giving them to anyone.
 
@@ -134,6 +144,9 @@ of the buttons as they appear in the card.
 
 ## Handoff log
 
+- 2026-12-20: 0.9.8.4 on branch steady-pin: merges #152 (neilbrencode's own commit) and adds the steady parked pin:
+  `parked_spot` in spots.py, `ClanRadar.spot`/`pin` in hub.py; the device tracker and the clanradar.net views show `pin`, while
+  `last` stays the raw reading for trips, status and stays. Backfilled points still don't reach `_recent` until a restart.
 - 2026-12-20: 0.9.8.3 on branch v0.9.8.3: version and notes for #150, the contributor's greeting fix, already on main.
 - 2026-12-20: 0.9.8.2 on branch crash-alert-fix (a branch name ending in "tags" makes the HACS check fail): crash check and Find My
   notices keep their tag within Apple's 64 bytes. Any place tags and a save during `_loadRules` (#142) are left for the contributor's

@@ -54,17 +54,22 @@ class MemberTracker(TrackerEntity):
     def source_type(self) -> SourceType:
         return SourceType.GPS
 
+    # Where they're shown: while parked, the spot their sure readings agree on, so one rough reading never puts
+    # them at the neighbours' (hub.pin). Moving, the newest reading as before.
     @property
     def latitude(self) -> float | None:
-        return self._p["lat"] if self._p else None
+        pin = self._fl.pin(self._mid)
+        return pin["lat"] if pin else None
 
     @property
     def longitude(self) -> float | None:
-        return self._p["lon"] if self._p else None
+        pin = self._fl.pin(self._mid)
+        return pin["lon"] if pin else None
 
     @property
     def location_accuracy(self) -> float:
-        return float(self._p["acc"]) if self._p and self._p.get("acc") is not None else 0
+        pin = self._fl.pin(self._mid)
+        return float(pin["acc"]) if pin and pin.get("acc") is not None else 0
 
     @property
     def icon(self) -> str:
