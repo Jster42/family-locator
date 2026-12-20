@@ -1,5 +1,7 @@
 """Constants for Clan Radar."""
 
+from hashlib import sha256
+
 DOMAIN = "clan_radar"
 # Never change DOMAIN again: existing entities, links and history use it (migrate.py moved them here once).
 NAME = "Clan Radar"
@@ -68,3 +70,15 @@ STATUS_WAITING = "waiting_for_phone"
 SOURCE_OWNTRACKS = "owntracks"  # otherwise a source is a device_tracker entity id
 SOURCE_FINDMY = "findmy"  # Apple Find My, signed in by the person themselves
 SILENT_SECONDS = 12 * 3600  # trackers we can't wake (Google Maps): this long without news -> "No signal"
+
+TAG_MAX = 64  # bytes. Apple refuses a notification with a longer tag, so it never arrives (#142)
+
+
+def notice_tag(kind: str, mid: str) -> str:
+    """The tag that lets one notification replace or clear another about the same person. An id made from a very long name
+    is cut short, with a fingerprint of all of it, so two long names can't share a tag."""
+    tag = f"{kind}_{mid}"
+    if len(tag.encode()) <= TAG_MAX:
+        return tag
+    mark = sha256(mid.encode()).hexdigest()[:12]
+    return f"{kind}_{mid[:TAG_MAX - len(kind) - len(mark) - 2]}_{mark}"
