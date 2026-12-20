@@ -19,7 +19,7 @@ from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.service import async_register_admin_service
 
-from . import i18n
+from . import checkin, i18n
 from .const import DOMAIN, NAME, OLD_NAME, WATCH_DEFAULT_MINUTES
 from .hub import ClanRadar
 from .migrate import (
@@ -97,6 +97,21 @@ async def async_setup(hass: HomeAssistant, config: dict) -> bool:
         except RecorderError as err:
             raise HomeAssistantError(str(err)) from err
 
+    async def _check_in(call: ServiceCall) -> None:
+        """Check in whoever pressed the button (their own login decides who that is)."""
+        fl: ClanRadar | None = hass.data.get(DOMAIN)
+        if not fl:
+            raise ServiceValidationError("Clan Radar isn't set up yet.")
+        user = await checkin.async_active_user(hass, call.context.user_id)
+        member = call.data.get("member")
+        place = checkin.clean_place(call.data.get("place"))  # blank or spaces: "where the map has me", as described
+        await checkin.async_check_in(fl, user, checkin.member_from_action(fl, member) if member else None, place)
+
+    # Anyone can call it, but only for themselves (see checkin.py).
+    hass.services.async_register(
+        DOMAIN, "check_in", _check_in,
+        schema=vol.Schema({vol.Optional("member"): cv.string, vol.Optional("place"): cv.string}),
+    )
     # Admin-only when a person calls them (automations and scripts still can).
     hass.services.async_register(
         DOMAIN, "import_owntracks", _import, supports_response=SupportsResponse.OPTIONAL,
