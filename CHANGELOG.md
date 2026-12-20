@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.9.8.4
+> [!CAUTION]
+> **🛑 Make a Home Assistant backup before you update:** Settings → System → Backups → Back up now. Coming from 0.9.1 or older?
+> Follow the [update steps](https://github.com/hurrell87/Clan-Radar/blob/main/docs/updating.md) and don't uninstall first.
+
+- **Fixed: someone at home could show at a neighbour's house.** When a parked phone wakes up, it often sends a rough guess
+  of where it is first, and the pin jumped to it. While someone is staying somewhere, their pin now stays where their phone's
+  sure readings agree they are, so a rough reading nearby no longer moves it. It still moves when they really go somewhere,
+  and Home Assistant's own "home" or "away" goes by the same spot.
+- **Fixed: Any place alerts for several people could miss an iPhone** when someone had a very long name. Alerts you already
+  saved are updated by themselves the next time their owner opens the map. Fixed by @neilbrencode. (#142, #152)
+- **Fixed: an alert saved while the alert list was still loading** showed its old settings until you reloaded the page.
+  Fixed by @neilbrencode. (#142, #152)
+
 ## 0.9.8.3
 > [!CAUTION]
 > **🛑 Make a Home Assistant backup before you update:** Settings → System → Backups → Back up now. Coming from 0.9.1 or older?

@@ -104,7 +104,7 @@ class RelayClient:
         for mid, member in self.fl.members.items():
             if mid not in selected:
                 continue
-            point = self.fl.last.get(mid) or {}
+            point = shown_point(self.fl, mid)
             def number(key, low, high):
                 value = point.get(key)
                 return value if isinstance(value, (int, float)) and math.isfinite(value) and low <= value <= high else None
@@ -140,7 +140,7 @@ class RelayClient:
                 members = []
                 for member_id in sorted(selected):
                     info = self.fl.member_info(member_id)
-                    point = self.fl.last.get(member_id) or {}
+                    point = shown_point(self.fl, member_id)
                     def num(key, low, high):
                         v = point.get(key)
                         return v if isinstance(v, (int, float)) and math.isfinite(v) and low <= v <= high else None
@@ -280,6 +280,13 @@ def start_relay(fl):
     })
     client.task = fl.entry.async_create_background_task(fl.hass, client.run(), "clan_radar_relay")
     return client
+
+
+def shown_point(fl, mid):
+    """The newest reading, placed where the map shows them (the steady parked spot, hub.pin)."""
+    point = fl.last.get(mid) or {}
+    pin = fl.pin(mid) if point and hasattr(fl, "pin") else None
+    return {**point, **pin} if pin else point
 
 
 def web_members(settings, members):
