@@ -2,8 +2,42 @@
   "config": {
     "step": {
       "user": {
+        "title": "Witamy w Clan Radar",
+        "description": "Utwórz gospodarstwo domowe, aby automatycznie połączyć telefony rodziny, albo użyj istniejącego zdalnego dostępu do Home Assistant. Automatyczna konfiguracja korzysta z opcjonalnej hostowanej usługi połączenia; nie trzeba przekierowywać portów.",
+        "menu_options": {
+          "relay_new": "Utwórz gospodarstwo domowe (zalecane)",
+          "relay_existing": "Połącz istniejące gospodarstwo domowe",
+          "direct": "Użyj własnego zdalnego dostępu"
+        }
+      },
+      "public_url": {
+        "title": "Twój publiczny adres Home Assistant",
+        "description": "Telefony korzystające z danych komórkowych potrzebują adresu, pod którym ten Home Assistant jest dostępny spoza domu, a Home Assistant jeszcze żadnego nie zna.\n\nJeśli używasz już Cloudflare Tunnel, reverse proxy lub innego adresu zdalnego, wpisz go tutaj, na przykład {example}. (Możesz go też ustawić w Home Assistant: Ustawienia → System → Sieć → Adres URL Home Assistant → Internet.)\n\nNie masz jeszcze zdalnego dostępu? Włącz Home Assistant Cloud (Nabu Casa) albo skonfiguruj Cloudflare Tunnel lub Tailscale: {guide_url}",
+        "data": {
+          "public_url": "Adres publiczny (zaczyna się od https)"
+        }
+      },
+      "direct": {
         "title": "Clan Radar",
         "description": "Telefony rodziny będą wysyłać swoją lokalizację do tego Home Assistant przez: {via}.\n\nPo konfiguracji dodaj osoby na mapie Clan Radar i wyślij każdej z nich link konfiguracyjny."
+      },
+      "relay_new": {
+        "title": "Utwórz swoje gospodarstwo domowe",
+        "description": "Podaj dane gospodarstwa domowego. Clan Radar sam skonfiguruje połączenie. Hasło do konta nie jest zapisywane w Home Assistant. Dostęp przez stronę pokazuje bieżące lokalizacje, za pośrednictwem hostowanej usługi, każdemu, kto zaloguje się na konto gospodarstwa. Włącz go tylko za zgodą domowników; historia podróży to osobna opcja.",
+        "data": {
+          "household_name": "Nazwa gospodarstwa domowego",
+          "household_email": "Adres e-mail",
+          "household_password": "Hasło (co najmniej 12 znaków)",
+          "web_view_all_members": "Pokazuj bieżące lokalizacje wszystkich członków rodziny w portalu gospodarstwa po zalogowaniu (za ich zgodą)"
+        }
+      },
+      "relay_existing": {
+        "title": "Połącz istniejące gospodarstwo domowe",
+        "description": "Zostaw kod pusty, aby ponownie połączyć tę instalację. Aby połączyć nową, zaloguj się na [konto gospodarstwa]({portal}), wybierz „Connect Home Assistant” i wpisz jednorazowy kod. Dostęp przez stronę pokazuje bieżące lokalizacje, za pośrednictwem hostowanej usługi, każdemu, kto zaloguje się na konto gospodarstwa. Włącz go tylko za zgodą domowników; historia podróży to osobna opcja.",
+        "data": {
+          "relay_pairing_code": "Kod połączenia gospodarstwa (opcjonalny przy ponownym łączeniu)",
+          "web_view_all_members": "Pokazuj bieżące lokalizacje wszystkich członków rodziny w portalu gospodarstwa po zalogowaniu (za ich zgodą)"
+        }
       },
       "bring_over": {
         "title": "Przenieś swoją rodzinę",
@@ -22,7 +56,7 @@
       },
       "bring_back": {
         "title": "Przywróć swoją rodzinę",
-        "description": "⚠️ **STOP: najpierw zrób kopię zapasową Home Assistanta.** Przejdź do **Ustawienia → System → Kopie zapasowe → Utwórz kopię teraz**, poczekaj, aż się skończy, i wróć tutaj.\n\nTo przywróci: **{names}**, wraz z linkami telefonów, historią lokalizacji, logowaniami Find My, adresami zapisanych miejsc, uprawnieniami i alertami utworzonymi na mapie.\n\n**Następnie wybierz ten sam sposób połączenia co wcześniej.** Wtedy nikt nie musi ponownie konfigurować telefonu.\n- Nabu Casa, Cloudflare, Tailscale → **Use my own remote access**\n- clanradar.net → **Connect an existing household**\n\nTwoje wybory w sekcji Konfiguruj, na przykład tryb prywatny i czas przechowywania historii, przepadły razem ze starą konfiguracją. Sprawdź je potem ponownie.",
+        "description": "⚠️ **STOP: najpierw zrób kopię zapasową Home Assistanta.** Przejdź do **Ustawienia → System → Kopie zapasowe → Utwórz kopię teraz**, poczekaj, aż się skończy, i wróć tutaj.\n\nTo przywróci: **{names}**, wraz z linkami telefonów, historią lokalizacji, logowaniami Find My, adresami zapisanych miejsc, uprawnieniami i alertami utworzonymi na mapie.\n\n**Następnie wybierz ten sam sposób połączenia co wcześniej.** Wtedy nikt nie musi ponownie konfigurować telefonu.\n- Nabu Casa, Cloudflare, Tailscale → **Użyj własnego zdalnego dostępu**\n- clanradar.net → **Połącz istniejące gospodarstwo domowe**\n\nTwoje wybory w sekcji Konfiguruj, na przykład tryb prywatny i czas przechowywania historii, przepadły razem ze starą konfiguracją. Sprawdź je potem ponownie.",
         "data": {
           "backup": "Kopia zapasowa jest zrobiona i zakończona"
         }
@@ -33,6 +67,9 @@
       "no_remote_access": "Clan Radar wymaga, aby Twój Home Assistant był dostępny spoza domu, żeby telefony korzystające z danych komórkowych mogły wysyłać lokalizację.\n\nNajprościej: włącz dostęp zdalny Home Assistant Cloud (Nabu Casa). Darmowe alternatywy: Cloudflare Tunnel z własną domeną albo Tailscale. Zobacz przewodnik konfiguracji: {guide_url}\n\nNastępnie dodaj Clan Radar ponownie."
     },
     "error": {
+      "bad_url": "Użyj pełnego adresu https, z którym telefony łączą się spoza domu, na przykład {example} (nie adresu IP ani nazwy .local).",
+      "bad_pairing": "Nie udało się połączyć gospodarstwa domowego. Sprawdź połączenie z internetem albo poproś o nowy kod połączenia.",
+      "bad_registration": "Nie udało się utworzyć gospodarstwa domowego. Sprawdź e-mail, hasło (12–128 znaków) i połączenie z internetem. Jeśli masz już konto, połącz istniejące gospodarstwo.",
       "backup_first": "Najpierw zrób kopię zapasową, a potem zaznacz pole. Nic jeszcze nie zostało zmienione."
     }
   },
@@ -40,13 +77,67 @@
     "step": {
       "init": {
         "title": "Opcje Clan Radar",
+        "description": "Zarządzaj gospodarstwem domowym, połączeniem i ustawieniami śledzenia.",
+        "menu_options": {
+          "relay_setup": "Skonfiguruj gospodarstwo domowe",
+          "relay_recover": "Ponownie połącz istniejące gospodarstwo domowe",
+          "direct_access": "Użyj własnego zdalnego dostępu",
+          "settings": "Ustawienia śledzenia"
+        }
+      },
+      "settings": {
+        "title": "Opcje Clan Radar",
         "data": {
           "retention_days": "Przechowuj historię lokalizacji przez (dni)",
           "move_speed_mph": "Przełączaj telefony na śledzenie na żywo powyżej tej prędkości (mph; 15 mph to ok. 24 km/h)",
+          "speeding_mph": "Licz jako przekroczenie prędkości od tej prędkości (mph; 80 mph to około 129 km/h)",
           "crash_check": "Wykrywanie wypadku (pyta „Wszystko w porządku?” po możliwym wypadku, a potem powiadamia rodzinę)",
+          "public_url": "Własny adres HTTPS Home Assistant (opcjonalny; używany też do konfiguracji Znajdź od Apple)",
+          "geocoder_url": "Własny serwer adresów (Nominatim lub Photon, np. http://192.168.1.10:2322; puste = publiczny OpenStreetMap)",
+          "web_view_members": "Dostęp przez stronę: wybrane osoby, gdy nie udostępniasz wszystkich (puste = wyłączone)",
+          "web_view_history": "Pozwól oglądać na stronie historię podróży i raporty z jazdy wybranych osób (za ich zgodą)",
+          "web_view_all_members": "Dostęp przez stronę: pokazuj wszystkich obecnych i przyszłych członków rodziny (za ich zgodą; ma pierwszeństwo przed listą poniżej)",
+          "geocoder_backend": "Rodzaj własnego serwera adresów",
+          "valhalla_urls": "Własny serwer dróg (Valhalla, np. http://192.168.1.10:8002). Publiczny nigdy go nie zastępuje. Kilka adresów oddziel przecinkami.",
+          "owntracks_recorder_url": "Własny OwnTracks Recorder do importu starszych lokalizacji (np. http://192.168.1.10:8083; puste = brak)",
           "zone_sync_unencrypted": "Aktualizuj miejsca także na telefonach bez szyfrowania (starsze linki konfiguracyjne)"
+        },
+        "description": "Zarządzaj historią lokalizacji, śledzeniem na żywo, alertami bezpieczeństwa i opcjonalnymi adresami Home Assistant."
+      },
+      "relay_setup": {
+        "title": "Utwórz swoje gospodarstwo domowe",
+        "description": "Podaj dane gospodarstwa domowego. Clan Radar sam skonfiguruje połączenie. Hasło do konta nie jest zapisywane w Home Assistant. Dostęp przez stronę pokazuje bieżące lokalizacje, za pośrednictwem hostowanej usługi, każdemu, kto zaloguje się na konto gospodarstwa. Włącz go tylko za zgodą domowników; historia podróży to osobna opcja.",
+        "data": {
+          "household_name": "Nazwa gospodarstwa domowego",
+          "household_email": "Adres e-mail",
+          "household_password": "Hasło (co najmniej 12 znaków)",
+          "web_view_all_members": "Pokazuj bieżące lokalizacje wszystkich członków rodziny w portalu gospodarstwa po zalogowaniu (za ich zgodą)"
+        }
+      },
+      "relay_recover": {
+        "title": "Połącz istniejące gospodarstwo domowe",
+        "description": "Zostaw kod pusty, aby ponownie połączyć tę instalację. Aby połączyć nową, zaloguj się na [konto gospodarstwa]({portal}), wybierz „Connect Home Assistant” i wpisz jednorazowy kod. Dostęp przez stronę pokazuje bieżące lokalizacje, za pośrednictwem hostowanej usługi, każdemu, kto zaloguje się na konto gospodarstwa. Włącz go tylko za zgodą domowników; historia podróży to osobna opcja.",
+        "data": {
+          "relay_pairing_code": "Kod połączenia gospodarstwa (opcjonalny przy ponownym łączeniu)",
+          "web_view_all_members": "Pokazuj bieżące lokalizacje wszystkich członków rodziny w portalu gospodarstwa po zalogowaniu (za ich zgodą)"
+        }
+      },
+      "direct_access": {
+        "title": "Użyj własnego zdalnego dostępu",
+        "description": "Użyj istniejącego zdalnego dostępu do Home Assistant albo wpisz własny adres HTTPS (na przykład {example}). Dane połączenia gospodarstwa zostaną zachowane, gdyby trzeba było wrócić. Po zmianie telefony mogą potrzebować nowych linków konfiguracyjnych.",
+        "data": {
+          "public_url": "Adres HTTPS Home Assistant (opcjonalny)"
         }
       }
+    },
+    "error": {
+      "bad_url": "Użyj pełnego adresu https, z którym telefony łączą się spoza domu, na przykład {example} (nie adresu IP ani nazwy .local).",
+      "bad_geocoder": "Użyj adresu swojego serwera, na przykład http://192.168.1.10:8080.",
+      "bad_pairing": "Nie udało się połączyć gospodarstwa domowego. Sprawdź połączenie z internetem albo poproś o nowy kod połączenia.",
+      "already_linked": "Ten Home Assistant ma już zapisane dane połączenia. Zostaw kod pusty, aby połączyć go ponownie.",
+      "bad_registration": "Nie udało się utworzyć gospodarstwa domowego. Sprawdź e-mail, hasło (12–128 znaków) i połączenie z internetem. Jeśli masz już konto, połącz istniejące gospodarstwo.",
+      "no_connection": "Home Assistant potrzebuje adresu dostępnego z zewnątrz. Skonfiguruj zdalny dostęp albo wpisz swój adres HTTPS.",
+      "not_home": "Użyj adresu w sieci lokalnej, na przykład http://192.168.1.10:8002."
     }
   },
   "services": {
@@ -71,6 +162,24 @@
         "member": {
           "name": "Członek",
           "description": "Identyfikator członka Clan Radar"
+        }
+      }
+    },
+    "import_owntracks": {
+      "name": "Importuj z OwnTracks Recorder",
+      "description": "Kopiuje starsze lokalizacje z własnego OwnTracks Recorder. Najpierw ustaw jego serwer. Ponowne uruchomienie niczego nie zdubluje.",
+      "fields": {
+        "member": {
+          "name": "Osoba",
+          "description": "Lokalizator Clan Radar lub identyfikator osoby."
+        },
+        "user": {
+          "name": "Użytkownik Recorder",
+          "description": "Nazwa użytkownika w Recorder; domyślnie osoba z Home Assistant lub identyfikator osoby."
+        },
+        "days": {
+          "name": "Dni",
+          "description": "Ile dni zaimportować, w granicach ustawionego czasu przechowywania historii."
         }
       }
     },

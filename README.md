@@ -350,10 +350,15 @@ they're on the move. **⋮ → Phones → the person → Change source → Backu
 
 ### Holiday decorations
 
-From December 1 to December 26 every year, the map gets Christmas lights, Santa hats, and a sleigh for whoever is
-driving (their name stays under it). It turns itself off on December 27. To turn it off sooner, tap **Turn off** in
-the Happy Holidays greeting, or turn off **Holiday decorations** in Settings. For a dashboard that should never show
-it, add `holiday: false` to the card.
+The map dresses up by itself, every year:
+
+- **Christmas, December 1 to 26:** lights around the map, Santa hats, and a sleigh for whoever is driving.
+- **New Year's, December 31 and January 1:** everyone wears a headband with the new year on springs.
+- **Valentine's Day, February 14:** a heart above everyone, and Cupid's arrow for whoever is driving.
+
+Names stay under the pins. To turn holidays off, tap **Turn off** in the greeting above the People list, or turn off
+**Holiday decorations** in **⋮ → Settings**. It's just for you. For a dashboard that should never show them, add
+`holiday: false` to the card.
 
 ### Full map on a computer
 

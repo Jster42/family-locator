@@ -1,8 +1,8 @@
-// Clan Radar card v2.29.8  https://github.com/hurrell87/Clan-Radar
+// Clan Radar card v2.29.9  https://github.com/hurrell87/Clan-Radar
 // custom:people-map-card -> live family map (Map / Satellite / 3D), trips, alerts, saved places, phones
 (() => {
   const ML_VER = '4.7.1';
-  const CARD_VER = '2.29.8';
+  const CARD_VER = '2.29.9';
   const WEB_PORTAL = ['/relay/account','/account'].includes(location.pathname);
   const ASSET_ROOT = WEB_PORTAL ? location.pathname + '/assets' : '/clan_radar_static';
   // Served by the integration itself (no CDN): works without internet access to unpkg and can't be swapped out.
@@ -24,8 +24,9 @@
   const GUIDE_URL = 'https://github.com/hurrell87/Clan-Radar/blob/main/docs/troubleshooting.md';
   const ISSUES_URL = 'https://github.com/hurrell87/Clan-Radar/issues';
   const RELEASES_URL = 'https://github.com/hurrell87/Clan-Radar/releases';
-  const NEW_VERSION = '0.9.8';
+  const NEW_VERSION = '0.9.8.1';
   const NEW_IN = [
+    "New Year's headbands with the year on December 31 and January 1, and hearts with Cupid's arrow on Valentine's Day. Turn holidays off in Settings.",
     'Check in: tell the family where you are. Turn on Get check-ins in Settings to hear about theirs.',
     'Admins can send an alert to other people in the family too: tick their phone under Send to.',
     'Alerts can be for Any place: one alert for every saved place, also ones you add later.',
@@ -88,6 +89,7 @@
     ['Still "not allowed" after turning it on', 'Newer OwnTracks for iPhone (26.2.3 and later) turns Allow external configuration off again after an update. Check it is still on, also turn on Remote configuration if you see it, then open the setup link again.'],
   ];
   const FIXED = [
+    ['0.9.8.1', ['In other languages, most of the setup and Configure screens were in English.']],
     ['0.9.8', ['Icons could go missing all over Home Assistant while Clan Radar was running.', 'Someone marked as a kid when they were added couldn\u2019t be changed afterwards.', 'An alert you had just changed showed its old settings until you reloaded the page.']],
     ['0.9.7', ['A page left open from before the new name said "Unknown command" for everything. It now says to refresh the page.']],
     ['0.9.6', ['iPhones that fell minutes behind while driving stayed behind. They now get settings that let them catch up.']],
@@ -368,8 +370,30 @@
   // Personal settings, per Home Assistant login (the ⋮ menu → Settings). 'auto' = follow Home Assistant / the card.
   const PREF_DEFAULT = { units: 'auto', allMove: false, speedZones: null, speedGradient: false, fullMap: false, cDrive: '#4fd1ff', cWalk: '#ffffff', open: 'everyone', map: 'auto', clock: 'auto', lang: 'auto', holiday: true, holidayIntro: false, openAlerts: false, openPlaces: false };
   const PREF = Object.assign({}, PREF_DEFAULT);
-  // Holiday decorations: December 1 to 26, every year, by the phone's own date. Nothing to release or undo.
-  const HOLIDAY_SEASON = (d = new Date()) => d.getMonth() === 11 && d.getDate() <= 26;
+  // Holiday decorations, every year, by the phone's own date. Nothing to release or undo: Christmas December 1 to 26,
+  // New Year's December 31 and January 1, Valentine's Day February 14.
+  const HOLIDAY = (d = new Date()) => { const m = d.getMonth() + 1, n = d.getDate(); return m === 12 && n <= 26 ? 'xmas' : (m === 12 && n === 31) || (m === 1 && n === 1) ? 'newyear' : m === 2 && n === 14 ? 'valentine' : null; };
+  const HOLIDAYS = ['xmas', 'newyear', 'valentine'];
+  // The year being celebrated: on December 31 that's already the next one.
+  const PARTY_YEAR = (d = new Date()) => d.getFullYear() + (d.getMonth() === 11 ? 1 : 0);
+  // A gold headband with the year bouncing on springs.
+  const BAND_SVG = (year) => {
+    const X = [8, 24, 40, 56], Y = [14, 9, 9, 14], R = [-12, -4, 4, 12], C = ['#ffd23f', '#ff7ad9', '#4fd1ff', '#ffd23f'], F = [[16, 41], [26, 38], [38, 38], [48, 41]];
+    return '<svg class="band" viewBox="0 0 64 48" aria-hidden="true"><path d="M8 47C14 34 50 34 56 47" fill="none" stroke="#1b1f3a" stroke-width="7" stroke-linecap="round"/><path d="M8 47C14 34 50 34 56 47" fill="none" stroke="#ffd23f" stroke-width="4.5" stroke-linecap="round"/><path d="M10 45C17 35 47 35 54 45" fill="none" stroke="#fff6cf" stroke-width="1.6" stroke-dasharray="1 4" stroke-linecap="round"/>'
+      + [...String(year)].slice(0, 4).map((ch, i) => {
+        const x = X[i], y = Y[i], [fx, fy] = F[i], mx = (fx + x) / 2, my = (fy + y) / 2;
+        return `<g class="bop" style="transform-origin:${fx}px ${fy}px;animation-delay:${-0.5 * i}s"><path d="M${fx} ${fy}L${mx + 2} ${my + 5}L${mx - 2} ${my + 3}L${x} ${y + 7}" fill="none" stroke="#e8f4ff" stroke-width="1.6" stroke-linejoin="round"/><text x="${x}" y="${y + 6}" text-anchor="middle" transform="rotate(${R[i]} ${x} ${y})" font-family="system-ui,sans-serif" font-weight="900" font-size="21" fill="${C[i]}" stroke="#1b1f3a" stroke-width="3.4" paint-order="stroke" stroke-linejoin="round">${ch}</text></g>`;
+      }).join('') + '</svg>';
+  };
+  const HEART_SVG = '<svg class="vheart" viewBox="0 0 32 30" aria-hidden="true"><path d="M16 28C6 20 2 15 2 9.5 2 5 5.4 2 9.3 2 12 2 14.6 3.5 16 6 17.4 3.5 20 2 22.7 2 26.6 2 30 5 30 9.5 30 15 26 20 16 28Z" fill="#ff2f5e" stroke="#fff" stroke-width="2.4" stroke-linejoin="round"/><path d="M8 7.500c-1.6.8-2.3 2.4-2 4.2" fill="none" stroke="#ffc2d1" stroke-width="2.2" stroke-linecap="round"/></svg>';
+  const ARROW_SVG = '<svg class="cupidarrow" viewBox="0 0 64 64" aria-hidden="true"><g transform="rotate(-30 32 32)"><path d="M10 32H50" stroke="#ffd23f" stroke-width="4.5" stroke-linecap="round"/><path d="M4 23l9 9-9 9M11 23l9 9-9 9" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><g transform="translate(62 32) rotate(90) translate(-13 -3) scale(.82)"><path d="M16 -2C26 6 30 11 30 16.5 30 21 26.6 24 22.7 24 20 24 17.4 22.5 16 20 14.6 22.5 12 24 9.3 24 5.4 24 2 21 2 16.5 2 11 6 6 16 -2Z" fill="#ff2f5e" stroke="#fff" stroke-width="2.6" stroke-linejoin="round"/></g></g></svg>';
+  // What a pin wears: the picture inside it (null: their own), what sits on it, and how far up the status label moves.
+  function holidayPin(kind, driving, year) {
+    if (kind === 'xmas') return driving ? { cls: ' sleighing', inside: SLEIGH_SVG, on: '', label: '' } : { cls: '', inside: null, on: HAT_SVG, label: '' };
+    if (kind === 'newyear') return { cls: '', inside: null, on: BAND_SVG(year), label: ' up3' };
+    if (kind === 'valentine') return driving ? { cls: ' cupid', inside: '', on: ARROW_SVG, label: ' up1' } : { cls: '', inside: null, on: HEART_SVG, label: ' up2' };
+    return { cls: '', inside: null, on: '', label: '' };
+  }
   const XMAS_COLORS = ['#ff3b3b', '#ffd23f', '#3bdc6b', '#4fb3ff', '#ff7ad9'];
   const SLEIGH_SVG = '<svg class="sleigh" viewBox="0 0 64 64" aria-hidden="true"><path d="M8 40h40c6 0 10-6 10-12" fill="none" stroke="#ffd23f" stroke-width="4" stroke-linecap="round"/><path d="M12 22h26c4 0 6 3 6 6v6c0 3-2 5-5 5H17c-3 0-5-2-5-5z" fill="#fff"/><path d="M14 24h24c3 0 4 2 4 5v4c0 2-1 3-3 3H18c-2 0-4-1-4-3z" fill="#e0283f"/><path d="M8 18c4 0 6 3 6 6" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/><rect x="30" y="12" width="10" height="11" rx="2" fill="#3bdc6b"/><rect x="34" y="12" width="2" height="11" fill="#ffd23f"/><rect x="22" y="15" width="8" height="8" rx="2" fill="#4fb3ff"/><rect x="22" y="18" width="8" height="2" fill="#ffd23f"/><path d="M20 39v5M40 39v5" stroke="#ffd23f" stroke-width="3"/></svg>';
   const HAT_SVG = '<svg class="hat" viewBox="0 0 40 30" aria-hidden="true"><path d="M4 24 C10 6, 24 0, 34 10 L26 24 Z" fill="#e0283f"/><rect x="2" y="21" width="28" height="7" rx="3.5" fill="#fff"/><circle cx="35" cy="10" r="4.5" fill="#fff"/></svg>';
@@ -1096,6 +1120,18 @@
   .pm .pav .sleigh{width:32px;height:32px}
   .pm .hat{position:absolute;left:20px;top:-15px;width:28px;height:21px;transform:rotate(20deg);pointer-events:none;z-index:2}
   .xmasline{margin:4px 0 10px;padding:10px 12px;border-radius:12px;background:linear-gradient(90deg,rgba(179,18,46,.25),rgba(22,128,60,.25));border:1px solid rgba(255,255,255,.12);font-size:13px;display:flex;align-items:center;gap:8px}
+  .xmasline.newyear{background:linear-gradient(90deg,rgba(255,210,63,.22),rgba(79,209,255,.2))}
+  .xmasline.valentine{background:linear-gradient(90deg,rgba(255,47,94,.3),rgba(255,122,217,.2))}
+  .pm .band{position:absolute;left:50%;top:-36px;width:62px;height:46.500px;margin-left:-31px;pointer-events:none;z-index:2;overflow:visible}
+  .pm.grp .band{width:50px;height:37.5px;margin-left:-25px;top:-28px}
+  .pm .bop{animation:flbop 1.6s ease-in-out infinite alternate}
+  @keyframes flbop{from{transform:rotate(-5deg)}to{transform:rotate(5deg)}}
+  .pm .vheart{position:absolute;left:50%;top:-29px;width:28px;height:26px;margin-left:-14px;pointer-events:none;z-index:2;animation:flbeat 1.3s ease-in-out infinite}
+  @keyframes flbeat{0%,25%,50%,100%{transform:scale(1)}12%{transform:scale(1.18)}37%{transform:scale(1.12)}}
+  .pm .pav.cupid{background:#7d1436}
+  .pm .cupidarrow{position:absolute;left:50%;top:50%;width:66px;height:66px;margin:-33px 0 0 -33px;pointer-events:none;z-index:2;filter:drop-shadow(0 1px 2px rgba(0,0,0,.6))}
+  .lite .pm .bop,.lite .pm .vheart{animation:none}
+  @media (prefers-reduced-motion: reduce){.pm .bop,.pm .vheart{animation:none}}
   .xmasline .lnk{all:unset;margin-left:auto;font-size:12px;color:#9fb3c8;text-decoration:underline;cursor:pointer}
   .playbar{position:absolute;left:10px;bottom:10px;z-index:4;display:none;align-items:center;gap:8px;padding:6px 10px;border-radius:14px;background:rgba(8,18,32,.88);border:1px solid rgba(79,209,255,.45);backdrop-filter:blur(10px);max-width:calc(100% - 20px);box-sizing:border-box}
   .playbar.show{display:flex}
@@ -1271,6 +1307,7 @@
   .pm .pulse{position:absolute;inset:-10px;border-radius:50%;background:var(--c);opacity:.35;animation:pulse 2.2s ease-out infinite;pointer-events:none}
   @keyframes pulse{0%{transform:scale(.5);opacity:.5}100%{transform:scale(1.6);opacity:0}}
   .pm .pst{position:absolute;bottom:52px;left:50%;transform:translateX(-50%);white-space:nowrap;padding:3px 8px;border-radius:10px;background:rgba(8,18,32,.92);border:1px solid rgba(255,255,255,.18);font:600 11.5px system-ui,sans-serif;color:#e8f4ff;box-shadow:0 2px 8px rgba(0,0,0,.4);pointer-events:none}
+  .pm .pst.up1{bottom:56px}.pm .pst.up2{bottom:78px}.pm .pst.up3{bottom:84px}
   .pm .pst.drive{color:#3ddc84;border-color:rgba(61,220,132,.5)}
   .pm .pst.home{color:#4fd1ff}
   .pm .pst.off{color:#ffb020;border-color:rgba(255,176,32,.5)}
@@ -1721,17 +1758,18 @@
       if (side && (this._stacked() || window.innerWidth <= 700)) side.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
 
-    _holidayOn() {
+    // Which holiday the map is dressed up for right now, or null. The card's holiday option can turn it off or fix one.
+    _holiday() {
       const c = this._config.holiday;
-      if (c === false || c === 'off') return false;
-      return PREF.holiday !== false && (c === 'always' || HOLIDAY_SEASON());
+      if (c === false || c === 'off' || PREF.holiday === false) return null;
+      return HOLIDAYS.includes(c) ? c : HOLIDAY() || (c === 'always' ? 'xmas' : null);
     }
 
     // Once per Home Assistant login, after the update that brought the holiday look: what it is and how to turn it off.
     // It opens on top of the whole page (not inside the card), so swiping dashboards or a small card can't hide it,
     // and it's tried again on every refresh until the card is on screen with the settings loaded.
     _holidayIntro() {
-      if (!this._prefsOk || PREF.holidayIntro || window.__flHolidayIntro || !this.isConnected || !this._root) return;
+      if (!this._prefsOk || PREF.holidayIntro || this._holiday() !== 'xmas' || window.__flHolidayIntro || !this.isConnected || !this._root) return;
       window.__flHolidayIntro = true;
       const host = document.createElement('div');
       host.className = 'fl-holiday-intro';
@@ -1834,7 +1872,7 @@
       return `<div class="sech"><div class="sec">${tr('Settings')}</div></div>
         <div class="hint">${tr('Just for you: they follow your Home Assistant login to every phone and computer. Nobody else’s view changes.')}</div>
         ${row(tr('Units'), tr('Automatic uses the units your Home Assistant is set to.'), sel('units', [['auto', tr('Automatic')], ['imperial', tr('Miles and mph')], ['metric', tr('Kilometres and km/h')]]))}
-        ${row(tr('Holiday decorations'), tr('December 1 to 26: Christmas lights around the map, Santa hats, and a sleigh for whoever is driving.'), `<input type="checkbox" data-pref="holiday" ${PREF.holiday !== false ? 'checked' : ''}>`)}
+        ${row(tr('Holiday decorations'), tr("Christmas from December 1 to 26, New Year's on December 31 and January 1, and Valentine's Day."), `<input type="checkbox" data-pref="holiday" ${PREF.holiday !== false ? 'checked' : ''}>`)}
         ${row(tr('Show all movement'), tr('Draw every saved point as a line, walks included, not just trips. Handy for retracing steps.'), `<input type="checkbox" data-pref="allMove" ${PREF.allMove ? 'checked' : ''}>`)}
         ${row(tr('Colour routes by speed'), '', `<input type="checkbox" data-pref="speedGradient" ${PREF.speedGradient ? 'checked' : ''}>`)}
         ${row(tr('Driving')+' · km/h', '🟢 🟡 🟠 🔴 → 🟣<br>30, 55, 80, 130', `<input type="text" style="width:125px;padding:7px;border-radius:6px" data-pref="speedZones" aria-label="km/h" placeholder="${esc(tr('Automatic'))}" value="${cardZones(this._config).join(', ')}">`)}
@@ -2327,7 +2365,7 @@
       for (const pid of Object.keys(this._markers)) {
         if (!this._persons.includes(pid)) { this._pinMoves?.delete(pid); this._markers[pid].remove(); delete this._markers[pid]; }
       }
-      const holiday = this._holidayOn();
+      const holiday = this._holiday(), year = PARTY_YEAR();
       for (const pid of this._persons) {
         const a = h.states[pid].attributes;
         const want = shown.has(pid) && a.latitude != null;
@@ -2346,9 +2384,9 @@
         const name = a.friendly_name || pid;
         const pic = a.fl_thing ? `<ha-icon icon="${THING_ICON[a.fl_thing] || THING_ICON.tag}"></ha-icon>` : a.entity_picture ? `<img src="${esc(a.entity_picture)}" alt="">` : esc(initials(name));
         const pst = this._statusOf(pid);
-        // Holidays: a Santa hat, or Santa's sleigh while driving. The name tag below stays either way.
-        const xmas = holiday && !a.fl_thing, sleigh = xmas && pst.cls === 'drive';
-        const html = `<div class="needle"></div><div class="pulse"></div><div class="pst ${pst.cls}">${esc(this._pinStatus(pid))}</div><div class="pav${sleigh ? ' sleighing' : ''}">${sleigh ? SLEIGH_SVG : pic}</div>${xmas && !sleigh ? HAT_SVG : ''}<div class="ptag">${esc(a.fl_thing ? String(name) : String(name).split(' ')[0])}</div>`;
+        // Holidays: something to wear, or a sleigh or arrow while driving. The name tag below stays either way.
+        const deco = holidayPin(a.fl_thing ? null : holiday, pst.cls === 'drive', year);
+        const html = `<div class="needle"></div><div class="pulse"></div><div class="pst ${pst.cls}${deco.label}">${esc(this._pinStatus(pid))}</div><div class="pav${deco.cls}">${deco.inside == null ? pic : deco.inside}</div>${deco.on}<div class="ptag">${esc(a.fl_thing ? String(name) : String(name).split(' ')[0])}</div>`;
         if (el._h !== html) { el.innerHTML = html; el._h = html; }
         el.style.setProperty('--c', this._color(pid));
         this._movePin(pid, m, +a.longitude, +a.latitude,
@@ -2408,6 +2446,7 @@
       }
       const items = Object.entries(this._markers).map(([pid, m]) => ({ pid, m, p: map.project(m.getLngLat()) }));
       const NEAR = 46; // a pin is 44 px across
+      const bands = this._holiday() === 'newyear';  // headbands need more room than a bare pin
       const group = items.map((_, i) => i);
       const root = (i) => (group[i] === i ? i : (group[i] = root(group[i])));
       for (let i = 0; i < items.length; i++) {
@@ -2422,7 +2461,7 @@
         g.sort((x, y) => this._persons.indexOf(x.pid) - this._persons.indexOf(y.pid));
         const n = g.length;
         const cx = g.reduce((s2, it) => s2 + it.p.x, 0) / n, cy = g.reduce((s2, it) => s2 + it.p.y, 0) / n;
-        const r = n === 1 ? 0 : Math.max(n === 2 ? 42 : 56, (n * 62) / (2 * Math.PI)); // room for name tags
+        const r = n === 1 ? 0 : Math.max(n === 2 ? 42 : bands ? 68 : 56, (n * (bands ? 76 : 62)) / (2 * Math.PI)); // room for name tags
         g.forEach((it, k) => {
           const el = it.m.getElement();
           if (n === 1) {
@@ -2524,7 +2563,8 @@
       const pbar = this._root.querySelector('.playbar');
       const bottom = (card.classList.contains('show') ? card.offsetHeight + 40 : 70) + (pbar && pbar.classList.contains('show') ? pbar.offsetHeight + 8 : 0);
       const drv = trip && trip.drive;
-      const options = { padding: drv ? { top: 60, bottom: 60 + (pbar && pbar.classList.contains('show') ? pbar.offsetHeight + 8 : 0), left: 40, right: 40 } : { top: 110, bottom, left: 90, right: 90 }, maxZoom: deep ? 17 : 15.5 };
+      const top = { newyear: 145, valentine: 130 }[this._holiday()] || 110;  // what they wear needs room too
+      const options = { padding: drv ? { top: 60, bottom: 60 + (pbar && pbar.classList.contains('show') ? pbar.offsetHeight + 8 : 0), left: 40, right: 40 } : { top, bottom, left: 90, right: 90 }, maxZoom: deep ? 17 : 15.5 };
       if (automatic) this._easeFrame(map.cameraForBounds(b, { ...options, bearing: map.getBearing() }), settled);
       else map.fitBounds(b, { ...options, duration: 800 });
     }
@@ -3237,7 +3277,7 @@
       this._root.querySelectorAll('.modes button').forEach((b) => b.classList.toggle('on', b.dataset.m === this._mode));
       for (const p of persons) if (this._canHist(p)) this._ensureHist(p, false);
       for (const p of persons) this._ensureDrive(p);
-      this._root.querySelector('.wrap').classList.toggle('holiday', this._holidayOn());  // whichever map is showing
+      this._root.querySelector('.wrap').classList.toggle('holiday', this._holiday() === 'xmas');  // whichever map is showing
       this._applyFull();  // also once their settings have loaded
       if (this._mapFailed) this._basicMap();
       else if (!this._mapWaits) {
@@ -4604,7 +4644,8 @@
       else {
         const admin = this._isAdmin();
         if (this._flash && !this._flashT) this._flashT = setTimeout(() => { this._flash = null; this._flashT = null; this._sig = ''; this._update(); }, 10000);
-        const greet = this._holidayOn() ? `<div class="xmasline">🎄 <span>${tr('Happy Holidays from Clan Radar!')}</span><button class="lnk" data-act="holiday-off">${tr('Turn off')}</button></div>` : '';
+        const hol = this._holiday();
+        const greet = hol ? `<div class="xmasline ${hol}">${hol === 'newyear' ? '🎉' : hol === 'valentine' ? '💘' : '🎄'} <span>${hol === 'newyear' ? tr('Happy New Year from Clan Radar!') : hol === 'valentine' ? tr("Happy Valentine's Day from Clan Radar!") : tr('Happy Holidays from Clan Radar!')}</span><button class="lnk" data-act="holiday-off">${tr('Turn off')}</button></div>` : '';
         side.innerHTML = this._downBanner() + this._updateBanner() + greet + this._ciButtonHtml() + `<div class="sec people-heading">${tr('People')}</div>${this._peopleHtml()}${admin ? this._hiddenHtml() : ''}`
           + (this._flash ? `<div class="msg flashmsg">${esc(this._flash)}</div>` : '')
           + (admin ? this._foldHtml('openAlerts', tr('Alerts'), this._alertsSum(), () => {

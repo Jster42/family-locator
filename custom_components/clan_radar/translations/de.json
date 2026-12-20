@@ -2,8 +2,42 @@
   "config": {
     "step": {
       "user": {
+        "title": "Willkommen bei Clan Radar",
+        "description": "Erstelle einen Haushalt, um die Handys deiner Familie automatisch zu verbinden, oder nutze deinen vorhandenen Fernzugriff auf Home Assistant. Die automatische Einrichtung nutzt einen optionalen gehosteten Verbindungsdienst; eine Portfreigabe ist nicht nötig.",
+        "menu_options": {
+          "relay_new": "Haushalt erstellen (empfohlen)",
+          "relay_existing": "Vorhandenen Haushalt verbinden",
+          "direct": "Meinen eigenen Fernzugriff verwenden"
+        }
+      },
+      "public_url": {
+        "title": "Deine öffentliche Home-Assistant-Adresse",
+        "description": "Handys mit mobilen Daten brauchen eine Adresse, die dieses Home Assistant von außerhalb deines Zuhauses erreicht, und Home Assistant kennt noch keine.\n\nWenn du schon einen Cloudflare Tunnel, einen Reverse Proxy oder eine andere Adresse von außen nutzt, gib sie hier ein, zum Beispiel {example}. (Du kannst sie auch in Home Assistant unter Einstellungen → System → Netzwerk → Home-Assistant-URL → Internet eintragen.)\n\nNoch kein Fernzugriff? Schalte Home Assistant Cloud (Nabu Casa) ein oder richte einen Cloudflare Tunnel oder Tailscale ein: {guide_url}",
+        "data": {
+          "public_url": "Öffentliche Adresse (beginnt mit https)"
+        }
+      },
+      "direct": {
         "title": "Clan Radar",
         "description": "Die Handys der Familie senden ihren Standort über {via} an dieses Home Assistant.\n\nFüge nach der Einrichtung Personen über die Clan Radar-Karte hinzu und schick jeder Person ihren Einrichtungslink."
+      },
+      "relay_new": {
+        "title": "Erstelle deinen Haushalt",
+        "description": "Gib die Daten deines Haushalts ein. Clan Radar richtet die Verbindung automatisch ein. Dein Kontopasswort wird nicht in Home Assistant gespeichert. Mit dem Webzugriff sieht jeder, der bei deinem Haushaltskonto angemeldet ist, über den gehosteten Dienst die aktuellen Standorte. Schalte ihn nur mit Zustimmung der Familienmitglieder ein; der Fahrtenverlauf ist eine eigene Option.",
+        "data": {
+          "household_name": "Name des Haushalts",
+          "household_email": "E-Mail-Adresse",
+          "household_password": "Passwort (mindestens 12 Zeichen)",
+          "web_view_all_members": "Aktuelle Standorte aller Familienmitglieder im angemeldeten Webportal des Haushalts zeigen (mit ihrer Zustimmung)"
+        }
+      },
+      "relay_existing": {
+        "title": "Vorhandenen Haushalt verbinden",
+        "description": "Lass den Code leer, um diese Installation wieder zu verbinden. Um eine neue Installation zu verbinden, melde dich bei deinem [Haushaltskonto]({portal}) an, wähle „Connect Home Assistant“ und gib den einmaligen Code ein. Mit dem Webzugriff sieht jeder, der bei deinem Haushaltskonto angemeldet ist, über den gehosteten Dienst die aktuellen Standorte. Schalte ihn nur mit Zustimmung der Familienmitglieder ein; der Fahrtenverlauf ist eine eigene Option.",
+        "data": {
+          "relay_pairing_code": "Verbindungscode des Haushalts (beim Wiederverbinden optional)",
+          "web_view_all_members": "Aktuelle Standorte aller Familienmitglieder im angemeldeten Webportal des Haushalts zeigen (mit ihrer Zustimmung)"
+        }
       },
       "bring_over": {
         "title": "Hol deine Familie herüber",
@@ -22,7 +56,7 @@
       },
       "bring_back": {
         "title": "Hol deine Familie zurück",
-        "description": "⚠️ **STOPP: Mach zuerst ein Home-Assistant-Backup.** Geh zu **Einstellungen → System → Backups → Jetzt sichern**, warte, bis es fertig ist, und komm dann hierher zurück.\n\nDamit kommen **{names}** zurück: Handy-Links, Standortverlauf, Find-My-Anmeldungen, gespeicherte Adressen von Orten, Berechtigungen und die auf der Karte erstellten Benachrichtigungen.\n\n**Wähle als Nächstes dieselbe Verbindungsart wie früher.** Dann muss niemand sein Handy neu einrichten.\n- Nabu Casa, Cloudflare, Tailscale → **Use my own remote access**\n- clanradar.net → **Connect an existing household**\n\nDeine Einstellungen unter „Konfigurieren“, zum Beispiel der private Modus und wie lange der Verlauf bleibt, sind mit der alten Einrichtung verloren gegangen. Prüf sie danach noch einmal.",
+        "description": "⚠️ **STOPP: Mach zuerst ein Home-Assistant-Backup.** Geh zu **Einstellungen → System → Backups → Jetzt sichern**, warte, bis es fertig ist, und komm dann hierher zurück.\n\nDamit kommen **{names}** zurück: Handy-Links, Standortverlauf, Find-My-Anmeldungen, gespeicherte Adressen von Orten, Berechtigungen und die auf der Karte erstellten Benachrichtigungen.\n\n**Wähle als Nächstes dieselbe Verbindungsart wie früher.** Dann muss niemand sein Handy neu einrichten.\n- Nabu Casa, Cloudflare, Tailscale → **Meinen eigenen Fernzugriff verwenden**\n- clanradar.net → **Vorhandenen Haushalt verbinden**\n\nDeine Einstellungen unter „Konfigurieren“, zum Beispiel der private Modus und wie lange der Verlauf bleibt, sind mit der alten Einrichtung verloren gegangen. Prüf sie danach noch einmal.",
         "data": {
           "backup": "Ich habe ein Backup gemacht und es ist fertig"
         }
@@ -33,6 +67,9 @@
       "no_remote_access": "Clan Radar braucht ein Home Assistant, das von außerhalb deines Zuhauses erreichbar ist, damit Handys auch über mobile Daten ihren Standort senden können.\n\nAm einfachsten: Schalte den Fernzugriff von Home Assistant Cloud (Nabu Casa) ein. Kostenlose Alternativen: ein Cloudflare Tunnel mit eigener Domain oder Tailscale. Siehe die Einrichtungsanleitung: {guide_url}\n\nFüge Clan Radar danach erneut hinzu."
     },
     "error": {
+      "bad_url": "Verwende die vollständige https-Adresse, die Handys von außerhalb deines Zuhauses erreichen, zum Beispiel {example} (keine IP-Adresse und kein .local-Name).",
+      "bad_pairing": "Dein Haushalt konnte nicht verbunden werden. Prüfe deine Internetverbindung oder fordere einen neuen Verbindungscode an.",
+      "bad_registration": "Dein Haushalt konnte nicht erstellt werden. Prüfe E-Mail-Adresse, Passwort (12–128 Zeichen) und Internetverbindung. Wenn du schon ein Konto hast, verbinde deinen vorhandenen Haushalt.",
       "backup_first": "Mach zuerst ein Backup und setz dann das Häkchen. Bisher wurde nichts geändert."
     }
   },
@@ -40,13 +77,67 @@
     "step": {
       "init": {
         "title": "Clan Radar-Optionen",
+        "description": "Verwalte deinen Haushalt, die Verbindung und die Ortungseinstellungen.",
+        "menu_options": {
+          "relay_setup": "Haushalt einrichten",
+          "relay_recover": "Vorhandenen Haushalt wieder verbinden",
+          "direct_access": "Meinen eigenen Fernzugriff verwenden",
+          "settings": "Ortungseinstellungen"
+        }
+      },
+      "settings": {
+        "title": "Clan Radar-Optionen",
         "data": {
           "retention_days": "Standortverlauf aufbewahren (Tage)",
           "move_speed_mph": "Handys ab dieser Geschwindigkeit auf Live-Ortung umschalten (mph; 15 mph sind etwa 24 km/h)",
+          "speeding_mph": "Ab dieser Geschwindigkeit als zu schnell werten (mph; 80 mph sind etwa 129 km/h)",
           "crash_check": "Unfallprüfung (fragt nach einem möglichen Unfall „Alles in Ordnung?“ und alarmiert dann die Familie)",
+          "public_url": "Eigene HTTPS-Adresse von Home Assistant (optional; wird auch für die Einrichtung von Apple Find My verwendet)",
+          "geocoder_url": "Dein eigener Server für die Adresssuche (Nominatim oder Photon, z. B. http://192.168.1.10:2322; leer = öffentliches OpenStreetMap)",
+          "web_view_members": "Webzugriff: ausgewählte Mitglieder, wenn nicht alle geteilt werden (leer = aus)",
+          "web_view_history": "Im Web auch Fahrtenverlauf und Fahrberichte der ausgewählten Mitglieder zeigen (nur mit ihrer Zustimmung)",
+          "web_view_all_members": "Webzugriff: alle jetzigen und künftigen Familienmitglieder zeigen (mit ihrer Zustimmung; gilt vor der Auswahl unten)",
+          "geocoder_backend": "Art deines eigenen Adressservers",
+          "valhalla_urls": "Dein eigener Straßenserver (Valhalla, z. B. http://192.168.1.10:8002). Kein Ausweichen auf öffentliche Dienste. Mehrere Adressen mit Komma trennen.",
+          "owntracks_recorder_url": "Dein eigener OwnTracks Recorder, um ältere Standorte zu importieren (z. B. http://192.168.1.10:8083; leer = keiner)",
           "zone_sync_unencrypted": "Orte auch auf Handys ohne Verschlüsselung aktualisieren (ältere Setup-Links)"
+        },
+        "description": "Verwalte Standortverlauf, Live-Ortung, Sicherheitsalarme und optionale Home-Assistant-Adressen."
+      },
+      "relay_setup": {
+        "title": "Erstelle deinen Haushalt",
+        "description": "Gib die Daten deines Haushalts ein. Clan Radar richtet die Verbindung automatisch ein. Dein Kontopasswort wird nicht in Home Assistant gespeichert. Mit dem Webzugriff sieht jeder, der bei deinem Haushaltskonto angemeldet ist, über den gehosteten Dienst die aktuellen Standorte. Schalte ihn nur mit Zustimmung der Familienmitglieder ein; der Fahrtenverlauf ist eine eigene Option.",
+        "data": {
+          "household_name": "Name des Haushalts",
+          "household_email": "E-Mail-Adresse",
+          "household_password": "Passwort (mindestens 12 Zeichen)",
+          "web_view_all_members": "Aktuelle Standorte aller Familienmitglieder im angemeldeten Webportal des Haushalts zeigen (mit ihrer Zustimmung)"
+        }
+      },
+      "relay_recover": {
+        "title": "Vorhandenen Haushalt verbinden",
+        "description": "Lass den Code leer, um diese Installation wieder zu verbinden. Um eine neue Installation zu verbinden, melde dich bei deinem [Haushaltskonto]({portal}) an, wähle „Connect Home Assistant“ und gib den einmaligen Code ein. Mit dem Webzugriff sieht jeder, der bei deinem Haushaltskonto angemeldet ist, über den gehosteten Dienst die aktuellen Standorte. Schalte ihn nur mit Zustimmung der Familienmitglieder ein; der Fahrtenverlauf ist eine eigene Option.",
+        "data": {
+          "relay_pairing_code": "Verbindungscode des Haushalts (beim Wiederverbinden optional)",
+          "web_view_all_members": "Aktuelle Standorte aller Familienmitglieder im angemeldeten Webportal des Haushalts zeigen (mit ihrer Zustimmung)"
+        }
+      },
+      "direct_access": {
+        "title": "Eigenen Fernzugriff verwenden",
+        "description": "Nutze deinen vorhandenen Fernzugriff auf Home Assistant oder gib deine eigene HTTPS-Adresse ein (zum Beispiel {example}). Die Verbindungsdaten deines Haushalts bleiben erhalten, falls du zurückwechselst. Nach dem Wechsel brauchen Handys eventuell neue Einrichtungslinks.",
+        "data": {
+          "public_url": "HTTPS-Adresse von Home Assistant (optional)"
         }
       }
+    },
+    "error": {
+      "bad_url": "Verwende die vollständige https-Adresse, die Handys von außerhalb deines Zuhauses erreichen, zum Beispiel {example} (keine IP-Adresse und kein .local-Name).",
+      "bad_geocoder": "Verwende die Webadresse deines Servers, zum Beispiel http://192.168.1.10:8080.",
+      "bad_pairing": "Dein Haushalt konnte nicht verbunden werden. Prüfe deine Internetverbindung oder fordere einen neuen Verbindungscode an.",
+      "already_linked": "Dieses Home Assistant hat schon gespeicherte Verbindungsdaten. Lass den Code leer, um es wieder zu verbinden.",
+      "bad_registration": "Dein Haushalt konnte nicht erstellt werden. Prüfe E-Mail-Adresse, Passwort (12–128 Zeichen) und Internetverbindung. Wenn du schon ein Konto hast, verbinde deinen vorhandenen Haushalt.",
+      "no_connection": "Home Assistant braucht eine von außen erreichbare Adresse. Richte den Fernzugriff ein oder gib deine HTTPS-Adresse ein.",
+      "not_home": "Verwende eine Adresse in deinem Heimnetz, zum Beispiel http://192.168.1.10:8002."
     }
   },
   "services": {
@@ -71,6 +162,24 @@
         "member": {
           "name": "Mitglied",
           "description": "Clan Radar-Mitglieds-ID"
+        }
+      }
+    },
+    "import_owntracks": {
+      "name": "Aus OwnTracks Recorder importieren",
+      "description": "Kopiert ältere Standorte aus deinem eigenen OwnTracks Recorder. Trag zuerst seinen Server ein. Beim erneuten Ausführen wird nichts doppelt hinzugefügt.",
+      "fields": {
+        "member": {
+          "name": "Mitglied",
+          "description": "Clan Radar-Tracker oder Mitglieds-ID."
+        },
+        "user": {
+          "name": "Recorder-Benutzer",
+          "description": "Benutzername im Recorder; ohne Angabe wird die Home-Assistant-Person oder die Mitglieds-ID verwendet."
+        },
+        "days": {
+          "name": "Tage",
+          "description": "Wie viele Tage importiert werden, begrenzt durch deine Einstellung für den Standortverlauf."
         }
       }
     },

@@ -2,8 +2,42 @@
   "config": {
     "step": {
       "user": {
+        "title": "Te damos la bienvenida a Clan Radar",
+        "description": "Crea un hogar para conectar automáticamente los teléfonos de tu familia, o usa el acceso remoto que ya tienes en Home Assistant. La configuración automática usa un servicio de conexión alojado opcional; no hace falta abrir puertos.",
+        "menu_options": {
+          "relay_new": "Crear un hogar (recomendado)",
+          "relay_existing": "Conectar un hogar existente",
+          "direct": "Usar mi propio acceso remoto"
+        }
+      },
+      "public_url": {
+        "title": "Tu dirección pública de Home Assistant",
+        "description": "Los teléfonos con datos móviles necesitan una dirección que llegue a este Home Assistant desde fuera de casa, y Home Assistant todavía no conoce ninguna.\n\nSi ya usas un Cloudflare Tunnel, un proxy inverso u otra dirección remota, escríbela aquí, por ejemplo {example}. (También puedes ponerla en Home Assistant en Ajustes → Sistema → Red → URL de Home Assistant → Internet.)\n\n¿Aún no tienes acceso remoto? Activa Home Assistant Cloud (Nabu Casa) o configura un Cloudflare Tunnel o Tailscale: {guide_url}",
+        "data": {
+          "public_url": "Dirección pública (empieza por https)"
+        }
+      },
+      "direct": {
         "title": "Clan Radar",
         "description": "Los teléfonos de la familia enviarán su ubicación a este Home Assistant a través de: {via}.\n\nDespués de la configuración, añade personas desde el mapa de Clan Radar y envía a cada una su enlace de configuración."
+      },
+      "relay_new": {
+        "title": "Crea tu hogar",
+        "description": "Escribe los datos de tu hogar. Clan Radar configurará la conexión automáticamente. La contraseña de tu cuenta no se guarda en Home Assistant. El acceso web muestra las ubicaciones actuales, mediante el servicio alojado, a cualquiera que inicie sesión en la cuenta de tu hogar. Actívalo solo con el permiso de los miembros; el historial de viajes es una opción aparte.",
+        "data": {
+          "household_name": "Nombre del hogar",
+          "household_email": "Correo electrónico",
+          "household_password": "Contraseña (al menos 12 caracteres)",
+          "web_view_all_members": "Mostrar las ubicaciones actuales de toda la familia en el portal web del hogar con sesión iniciada (con su permiso)"
+        }
+      },
+      "relay_existing": {
+        "title": "Conectar un hogar existente",
+        "description": "Deja el código vacío para volver a conectar esta instalación. Para conectar una instalación nueva, inicia sesión en la [cuenta de tu hogar]({portal}), elige «Connect Home Assistant» y escribe el código de un solo uso. El acceso web muestra las ubicaciones actuales, mediante el servicio alojado, a cualquiera que inicie sesión en la cuenta de tu hogar. Actívalo solo con el permiso de los miembros; el historial de viajes es una opción aparte.",
+        "data": {
+          "relay_pairing_code": "Código de conexión del hogar (opcional para recuperar la conexión)",
+          "web_view_all_members": "Mostrar las ubicaciones actuales de toda la familia en el portal web del hogar con sesión iniciada (con su permiso)"
+        }
       },
       "bring_over": {
         "title": "Trae a tu familia",
@@ -22,7 +56,7 @@
       },
       "bring_back": {
         "title": "Recupera a tu familia",
-        "description": "⚠️ **ALTO: haz primero una copia de seguridad de Home Assistant.** Ve a **Ajustes → Sistema → Copias de seguridad → Hacer copia ahora**, espera a que termine y vuelve aquí.\n\nEsto recupera a **{names}**: enlaces de los teléfonos, historial de ubicaciones, inicios de sesión de Find My, direcciones de los lugares guardados, permisos y alertas creadas en el mapa.\n\n**Después elige la misma forma de conexión que usabas antes.** Así nadie tiene que volver a configurar su teléfono.\n- Nabu Casa, Cloudflare, Tailscale → **Use my own remote access**\n- clanradar.net → **Connect an existing household**\n\nLo que elegiste en Configurar, como el modo privado y cuánto tiempo se guarda el historial, se perdió con la configuración anterior. Revísalo después.",
+        "description": "⚠️ **ALTO: haz primero una copia de seguridad de Home Assistant.** Ve a **Ajustes → Sistema → Copias de seguridad → Hacer copia ahora**, espera a que termine y vuelve aquí.\n\nEsto recupera a **{names}**: enlaces de los teléfonos, historial de ubicaciones, inicios de sesión de Find My, direcciones de los lugares guardados, permisos y alertas creadas en el mapa.\n\n**Después elige la misma forma de conexión que usabas antes.** Así nadie tiene que volver a configurar su teléfono.\n- Nabu Casa, Cloudflare, Tailscale → **Usar mi propio acceso remoto**\n- clanradar.net → **Conectar un hogar existente**\n\nLo que elegiste en Configurar, como el modo privado y cuánto tiempo se guarda el historial, se perdió con la configuración anterior. Revísalo después.",
         "data": {
           "backup": "He hecho una copia de seguridad y ya ha terminado"
         }
@@ -33,6 +67,9 @@
       "no_remote_access": "Clan Radar necesita que tu Home Assistant sea accesible desde fuera de casa para que los teléfonos con datos móviles puedan enviar su ubicación.\n\nLo más fácil: activa el acceso remoto de Home Assistant Cloud (Nabu Casa). Alternativas gratuitas: un Cloudflare Tunnel con tu propio dominio, o Tailscale. Consulta la guía de configuración: {guide_url}\n\nLuego vuelve a añadir Clan Radar."
     },
     "error": {
+      "bad_url": "Usa la dirección https completa a la que llegan los teléfonos desde fuera de casa, como {example} (no una dirección IP ni un nombre .local).",
+      "bad_pairing": "No se pudo conectar tu hogar. Comprueba tu conexión a internet o pide un código de conexión nuevo.",
+      "bad_registration": "No se pudo crear tu hogar. Comprueba el correo, la contraseña (12–128 caracteres) y la conexión a internet. Si ya tienes una cuenta, conecta tu hogar existente.",
       "backup_first": "Haz primero una copia de seguridad y luego marca la casilla. Todavía no se ha cambiado nada."
     }
   },
@@ -40,13 +77,67 @@
     "step": {
       "init": {
         "title": "Opciones de Clan Radar",
+        "description": "Gestiona tu hogar, la conexión y los ajustes de seguimiento.",
+        "menu_options": {
+          "relay_setup": "Configurar un hogar",
+          "relay_recover": "Volver a conectar un hogar existente",
+          "direct_access": "Usar mi propio acceso remoto",
+          "settings": "Ajustes de seguimiento"
+        }
+      },
+      "settings": {
+        "title": "Opciones de Clan Radar",
         "data": {
           "retention_days": "Conservar el historial de ubicaciones durante (días)",
           "move_speed_mph": "Cambiar los teléfonos a seguimiento en directo por encima de esta velocidad (mph; 15 mph son unos 24 km/h)",
+          "speeding_mph": "Contarlo como exceso de velocidad a partir de esta velocidad (mph; 80 mph son unos 129 km/h)",
           "crash_check": "Comprobación de accidente (pregunta «¿Estás bien?» tras un posible accidente y luego avisa a la familia)",
+          "public_url": "Dirección HTTPS propia de Home Assistant (opcional; también se usa para configurar Buscar de Apple)",
+          "geocoder_url": "Tu propio servidor de direcciones (Nominatim o Photon, p. ej. http://192.168.1.10:2322; vacío = OpenStreetMap público)",
+          "web_view_members": "Acceso web: miembros elegidos cuando no se comparte a todos (vacío = desactivado)",
+          "web_view_history": "Permitir que en la web se vean el historial de viajes y los informes de conducción de los miembros elegidos (requiere su permiso)",
+          "web_view_all_members": "Acceso web: mostrar a todos los miembros actuales y futuros de la familia (con su permiso; tiene prioridad sobre la lista de abajo)",
+          "geocoder_backend": "Tipo de tu propio servidor de direcciones",
+          "valhalla_urls": "Tu propio servidor de carreteras (Valhalla, p. ej. http://192.168.1.10:8002). Nunca se recurre a uno público. Separa varias direcciones con comas.",
+          "owntracks_recorder_url": "Tu propio OwnTracks Recorder, para importar ubicaciones antiguas (p. ej. http://192.168.1.10:8083; vacío = ninguno)",
           "zone_sync_unencrypted": "Actualizar también los lugares en teléfonos sin cifrado (enlaces de configuración antiguos)"
+        },
+        "description": "Gestiona el historial de ubicaciones, el seguimiento en vivo, las alertas de seguridad y las direcciones opcionales de Home Assistant."
+      },
+      "relay_setup": {
+        "title": "Crea tu hogar",
+        "description": "Escribe los datos de tu hogar. Clan Radar configurará la conexión automáticamente. La contraseña de tu cuenta no se guarda en Home Assistant. El acceso web muestra las ubicaciones actuales, mediante el servicio alojado, a cualquiera que inicie sesión en la cuenta de tu hogar. Actívalo solo con el permiso de los miembros; el historial de viajes es una opción aparte.",
+        "data": {
+          "household_name": "Nombre del hogar",
+          "household_email": "Correo electrónico",
+          "household_password": "Contraseña (al menos 12 caracteres)",
+          "web_view_all_members": "Mostrar las ubicaciones actuales de toda la familia en el portal web del hogar con sesión iniciada (con su permiso)"
+        }
+      },
+      "relay_recover": {
+        "title": "Conectar un hogar existente",
+        "description": "Deja el código vacío para volver a conectar esta instalación. Para conectar una instalación nueva, inicia sesión en la [cuenta de tu hogar]({portal}), elige «Connect Home Assistant» y escribe el código de un solo uso. El acceso web muestra las ubicaciones actuales, mediante el servicio alojado, a cualquiera que inicie sesión en la cuenta de tu hogar. Actívalo solo con el permiso de los miembros; el historial de viajes es una opción aparte.",
+        "data": {
+          "relay_pairing_code": "Código de conexión del hogar (opcional para recuperar la conexión)",
+          "web_view_all_members": "Mostrar las ubicaciones actuales de toda la familia en el portal web del hogar con sesión iniciada (con su permiso)"
+        }
+      },
+      "direct_access": {
+        "title": "Usa tu propio acceso remoto",
+        "description": "Usa el acceso remoto que ya tienes en Home Assistant o escribe tu propia dirección HTTPS (por ejemplo, {example}). Los datos de conexión de tu hogar se conservan por si vuelves a cambiar. Puede que los teléfonos necesiten enlaces de configuración nuevos después del cambio.",
+        "data": {
+          "public_url": "Dirección HTTPS de Home Assistant (opcional)"
         }
       }
+    },
+    "error": {
+      "bad_url": "Usa la dirección https completa a la que llegan los teléfonos desde fuera de casa, como {example} (no una dirección IP ni un nombre .local).",
+      "bad_geocoder": "Usa la dirección web de tu servidor, como http://192.168.1.10:8080.",
+      "bad_pairing": "No se pudo conectar tu hogar. Comprueba tu conexión a internet o pide un código de conexión nuevo.",
+      "already_linked": "Este Home Assistant ya tiene guardados los datos de conexión. Deja el código vacío para volver a conectarlo.",
+      "bad_registration": "No se pudo crear tu hogar. Comprueba el correo, la contraseña (12–128 caracteres) y la conexión a internet. Si ya tienes una cuenta, conecta tu hogar existente.",
+      "no_connection": "Home Assistant necesita una dirección accesible desde fuera. Configura el acceso remoto o escribe tu dirección HTTPS.",
+      "not_home": "Usa una dirección de tu red local, como http://192.168.1.10:8002."
     }
   },
   "services": {
@@ -71,6 +162,24 @@
         "member": {
           "name": "Miembro",
           "description": "ID de miembro de Clan Radar"
+        }
+      }
+    },
+    "import_owntracks": {
+      "name": "Importar desde OwnTracks Recorder",
+      "description": "Copia ubicaciones antiguas de tu propio OwnTracks Recorder. Configura antes su servidor. Si lo ejecutas otra vez, no se duplica nada.",
+      "fields": {
+        "member": {
+          "name": "Miembro",
+          "description": "Rastreador de Clan Radar o ID del miembro."
+        },
+        "user": {
+          "name": "Usuario de Recorder",
+          "description": "Nombre de usuario en Recorder; si no se indica, se usa la persona de Home Assistant o el ID del miembro."
+        },
+        "days": {
+          "name": "Días",
+          "description": "Días que se importan, con el límite de tu ajuste de conservación del historial."
         }
       }
     },

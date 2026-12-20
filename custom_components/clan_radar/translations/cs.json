@@ -2,8 +2,42 @@
   "config": {
     "step": {
       "user": {
+        "title": "Vítejte v Clan Radaru",
+        "description": "Vytvořte domácnost a telefony rodiny se připojí automaticky, nebo použijte vzdálený přístup k Home Assistantu, který už máte. Automatické nastavení používá volitelnou hostovanou službu připojení; není potřeba přesměrovávat porty.",
+        "menu_options": {
+          "relay_new": "Vytvořit domácnost (doporučeno)",
+          "relay_existing": "Připojit existující domácnost",
+          "direct": "Použít vlastní vzdálený přístup"
+        }
+      },
+      "public_url": {
+        "title": "Vaše veřejná adresa Home Assistantu",
+        "description": "Telefony na mobilních datech potřebují adresu, na které je tento Home Assistant dostupný mimo domov, a Home Assistant zatím žádnou nezná.\n\nPokud už používáte Cloudflare Tunnel, reverzní proxy nebo jinou vzdálenou adresu, napište ji sem, například {example}. (Můžete ji také nastavit v Home Assistantu: Nastavení → Systém → Síť → URL Home Assistantu → Internet.)\n\nVzdálený přístup ještě nemáte? Zapněte Home Assistant Cloud (Nabu Casa), nebo nastavte Cloudflare Tunnel či Tailscale: {guide_url}",
+        "data": {
+          "public_url": "Veřejná adresa (začíná https)"
+        }
+      },
+      "direct": {
         "title": "Clan Radar",
         "description": "Telefony rodiny budou posílat svou polohu do tohoto Home Assistant přes: {via}.\n\nPo nastavení přidej osoby z mapy Clan Radar a každé pošli její odkaz pro nastavení."
+      },
+      "relay_new": {
+        "title": "Vytvořte svou domácnost",
+        "description": "Zadejte údaje o domácnosti. Clan Radar nastaví připojení automaticky. Heslo k účtu se v Home Assistantu neukládá. Webový přístup ukazuje aktuální polohy přes hostovanou službu každému, kdo je přihlášený k účtu domácnosti. Zapněte ho jen se souhlasem členů; historie cest je samostatná volba.",
+        "data": {
+          "household_name": "Název domácnosti",
+          "household_email": "E-mailová adresa",
+          "household_password": "Heslo (alespoň 12 znaků)",
+          "web_view_all_members": "Ukazovat aktuální polohy všech členů rodiny ve webovém portálu domácnosti po přihlášení (s jejich souhlasem)"
+        }
+      },
+      "relay_existing": {
+        "title": "Připojit existující domácnost",
+        "description": "Nechte kód prázdný, pokud chcete tuto instalaci znovu připojit. Pro připojení nové instalace se přihlaste k [účtu domácnosti]({portal}), zvolte „Connect Home Assistant“ a zadejte jednorázový kód. Webový přístup ukazuje aktuální polohy přes hostovanou službu každému, kdo je přihlášený k účtu domácnosti. Zapněte ho jen se souhlasem členů; historie cest je samostatná volba.",
+        "data": {
+          "relay_pairing_code": "Kód pro připojení domácnosti (při obnovení nepovinný)",
+          "web_view_all_members": "Ukazovat aktuální polohy všech členů rodiny ve webovém portálu domácnosti po přihlášení (s jejich souhlasem)"
+        }
       },
       "bring_over": {
         "title": "Převeďte svou rodinu",
@@ -22,7 +56,7 @@
       },
       "bring_back": {
         "title": "Vraťte svou rodinu",
-        "description": "⚠️ **STOP: nejdřív si udělejte zálohu Home Assistanta.** Přejděte do **Nastavení → Systém → Zálohy → Zálohovat nyní**, počkejte, až se dokončí, a pak se sem vraťte.\n\nVrátí se **{names}**: odkazy telefonů, historie polohy, přihlášení k Find My, adresy uložených míst, oprávnění a upozornění vytvořená na mapě.\n\n**Potom zvolte stejný způsob připojení jako dřív.** Pak nikdo nemusí znovu nastavovat telefon.\n- Nabu Casa, Cloudflare, Tailscale → **Use my own remote access**\n- clanradar.net → **Connect an existing household**\n\nVaše volby v části Nastavit, například soukromý režim a jak dlouho se historie uchovává, zmizely se starým nastavením. Potom je znovu zkontrolujte.",
+        "description": "⚠️ **STOP: nejdřív si udělejte zálohu Home Assistanta.** Přejděte do **Nastavení → Systém → Zálohy → Zálohovat nyní**, počkejte, až se dokončí, a pak se sem vraťte.\n\nVrátí se **{names}**: odkazy telefonů, historie polohy, přihlášení k Find My, adresy uložených míst, oprávnění a upozornění vytvořená na mapě.\n\n**Potom zvolte stejný způsob připojení jako dřív.** Pak nikdo nemusí znovu nastavovat telefon.\n- Nabu Casa, Cloudflare, Tailscale → **Použít vlastní vzdálený přístup**\n- clanradar.net → **Připojit existující domácnost**\n\nVaše volby v části Nastavit, například soukromý režim a jak dlouho se historie uchovává, zmizely se starým nastavením. Potom je znovu zkontrolujte.",
         "data": {
           "backup": "Zálohu mám hotovou a dokončenou"
         }
@@ -33,6 +67,9 @@
       "no_remote_access": "Clan Radar potřebuje, aby byl tvůj Home Assistant dostupný i mimo domov, aby telefony na mobilních datech mohly posílat svou polohu.\n\nNejjednodušší: zapni vzdálený přístup Home Assistant Cloud (Nabu Casa). Bezplatné alternativy: Cloudflare Tunnel s vlastní doménou, nebo Tailscale. Viz návod k nastavení: {guide_url}\n\nPak Clan Radar přidej znovu."
     },
     "error": {
+      "bad_url": "Použijte celou https adresu, na kterou se telefony dostanou mimo domov, například {example} (ne IP adresu ani název .local).",
+      "bad_pairing": "Domácnost se nepodařilo připojit. Zkontrolujte připojení k internetu nebo požádejte o nový kód.",
+      "bad_registration": "Domácnost se nepodařilo vytvořit. Zkontrolujte e-mail, heslo (12–128 znaků) a připojení k internetu. Pokud už účet máte, připojte existující domácnost.",
       "backup_first": "Nejdřív udělejte zálohu a pak zaškrtněte políčko. Zatím se nic nezměnilo."
     }
   },
@@ -40,13 +77,67 @@
     "step": {
       "init": {
         "title": "Možnosti Clan Radar",
+        "description": "Spravujte domácnost, připojení a nastavení sledování.",
+        "menu_options": {
+          "relay_setup": "Nastavit domácnost",
+          "relay_recover": "Znovu připojit existující domácnost",
+          "direct_access": "Použít vlastní vzdálený přístup",
+          "settings": "Nastavení sledování"
+        }
+      },
+      "settings": {
+        "title": "Možnosti Clan Radar",
         "data": {
           "retention_days": "Uchovávat historii polohy po dobu (dny)",
           "move_speed_mph": "Přepnout telefony na živé sledování nad touto rychlostí (mph; 15 mph je asi 24 km/h)",
+          "speeding_mph": "Počítat jako překročení rychlosti od této rychlosti (mph; 80 mph je asi 129 km/h)",
           "crash_check": "Kontrola nehody (po možné nehodě se zeptá „Jsi v pořádku?“ a pak upozorní rodinu)",
+          "public_url": "Vlastní HTTPS adresa Home Assistantu (nepovinné; používá se i pro nastavení služby Najít od Applu)",
+          "geocoder_url": "Váš vlastní adresní server (Nominatim nebo Photon, např. http://192.168.1.10:2322; prázdné = veřejný OpenStreetMap)",
+          "web_view_members": "Webový přístup: vybraní členové, když se nesdílejí všichni (prázdné = vypnuto)",
+          "web_view_history": "Ukazovat na webu i historii cest a zprávy o jízdě vybraných členů (s jejich souhlasem)",
+          "web_view_all_members": "Webový přístup: ukazovat všechny současné i budoucí členy rodiny (s jejich souhlasem; má přednost před seznamem níže)",
+          "geocoder_backend": "Typ vašeho adresního serveru",
+          "valhalla_urls": "Váš vlastní silniční server (Valhalla, např. http://192.168.1.10:8002). Veřejný se místo něj nikdy nepoužije. Více adres oddělte čárkami.",
+          "owntracks_recorder_url": "Váš vlastní OwnTracks Recorder pro import starších poloh (např. http://192.168.1.10:8083; prázdné = žádný)",
           "zone_sync_unencrypted": "Aktualizovat místa i na telefonech bez šifrování (starší odkazy pro nastavení)"
+        },
+        "description": "Spravujte historii poloh, živé sledování, bezpečnostní upozornění a volitelné adresy Home Assistantu."
+      },
+      "relay_setup": {
+        "title": "Vytvořte svou domácnost",
+        "description": "Zadejte údaje o domácnosti. Clan Radar nastaví připojení automaticky. Heslo k účtu se v Home Assistantu neukládá. Webový přístup ukazuje aktuální polohy přes hostovanou službu každému, kdo je přihlášený k účtu domácnosti. Zapněte ho jen se souhlasem členů; historie cest je samostatná volba.",
+        "data": {
+          "household_name": "Název domácnosti",
+          "household_email": "E-mailová adresa",
+          "household_password": "Heslo (alespoň 12 znaků)",
+          "web_view_all_members": "Ukazovat aktuální polohy všech členů rodiny ve webovém portálu domácnosti po přihlášení (s jejich souhlasem)"
+        }
+      },
+      "relay_recover": {
+        "title": "Připojit existující domácnost",
+        "description": "Nechte kód prázdný, pokud chcete tuto instalaci znovu připojit. Pro připojení nové instalace se přihlaste k [účtu domácnosti]({portal}), zvolte „Connect Home Assistant“ a zadejte jednorázový kód. Webový přístup ukazuje aktuální polohy přes hostovanou službu každému, kdo je přihlášený k účtu domácnosti. Zapněte ho jen se souhlasem členů; historie cest je samostatná volba.",
+        "data": {
+          "relay_pairing_code": "Kód pro připojení domácnosti (při obnovení nepovinný)",
+          "web_view_all_members": "Ukazovat aktuální polohy všech členů rodiny ve webovém portálu domácnosti po přihlášení (s jejich souhlasem)"
+        }
+      },
+      "direct_access": {
+        "title": "Použijte vlastní vzdálený přístup",
+        "description": "Použijte vzdálený přístup k Home Assistantu, který už máte, nebo zadejte vlastní HTTPS adresu (například {example}). Údaje o připojení domácnosti zůstanou uložené, kdybyste se chtěli vrátit. Po změně mohou telefony potřebovat nové odkazy pro nastavení.",
+        "data": {
+          "public_url": "HTTPS adresa Home Assistantu (nepovinné)"
         }
       }
+    },
+    "error": {
+      "bad_url": "Použijte celou https adresu, na kterou se telefony dostanou mimo domov, například {example} (ne IP adresu ani název .local).",
+      "bad_geocoder": "Použijte webovou adresu svého serveru, například http://192.168.1.10:8080.",
+      "bad_pairing": "Domácnost se nepodařilo připojit. Zkontrolujte připojení k internetu nebo požádejte o nový kód.",
+      "already_linked": "Tento Home Assistant už má uložené údaje o připojení. Nechte kód prázdný a znovu se připojí.",
+      "bad_registration": "Domácnost se nepodařilo vytvořit. Zkontrolujte e-mail, heslo (12–128 znaků) a připojení k internetu. Pokud už účet máte, připojte existující domácnost.",
+      "no_connection": "Home Assistant potřebuje adresu dostupnou zvenčí. Nastavte vzdálený přístup nebo zadejte svou HTTPS adresu.",
+      "not_home": "Použijte adresu v místní síti, například http://192.168.1.10:8002."
     }
   },
   "services": {
@@ -71,6 +162,24 @@
         "member": {
           "name": "Člen",
           "description": "ID člena Clan Radar"
+        }
+      }
+    },
+    "import_owntracks": {
+      "name": "Importovat z OwnTracks Recorderu",
+      "description": "Zkopíruje starší polohy z vašeho vlastního OwnTracks Recorderu. Nejdřív nastavte jeho server. Opakované spuštění nic nepřidá dvakrát.",
+      "fields": {
+        "member": {
+          "name": "Člen",
+          "description": "Sledovač Clan Radar nebo ID člena."
+        },
+        "user": {
+          "name": "Uživatel Recorderu",
+          "description": "Uživatelské jméno v Recorderu; jinak se použije osoba v Home Assistantu nebo ID člena."
+        },
+        "days": {
+          "name": "Dny",
+          "description": "Kolik dní importovat, nejvýše podle nastavené doby uchování historie."
         }
       }
     },

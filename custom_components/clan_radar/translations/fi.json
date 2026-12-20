@@ -2,8 +2,42 @@
   "config": {
     "step": {
       "user": {
+        "title": "Tervetuloa Clan Radariin",
+        "description": "Luo talous, niin perheen puhelimet yhdistetään automaattisesti, tai käytä nykyistä Home Assistantin etäyhteyttäsi. Automaattinen käyttöönotto käyttää valinnaista isännöityä yhteyspalvelua; portteja ei tarvitse avata.",
+        "menu_options": {
+          "relay_new": "Luo talous (suositus)",
+          "relay_existing": "Yhdistä olemassa oleva talous",
+          "direct": "Käytä omaa etäyhteyttäni"
+        }
+      },
+      "public_url": {
+        "title": "Home Assistantin julkinen osoite",
+        "description": "Mobiilidataa käyttävät puhelimet tarvitsevat osoitteen, jolla tähän Home Assistantiin pääsee kodin ulkopuolelta, eikä Home Assistant tiedä vielä sellaista.\n\nJos käytät jo Cloudflare Tunnelia, käänteistä välityspalvelinta tai muuta etäosoitetta, kirjoita se tähän, esimerkiksi {example}. (Voit asettaa sen myös Home Assistantissa: Asetukset → Järjestelmä → Verkko → Home Assistantin URL → Internet.)\n\nEikö etäyhteyttä vielä ole? Ota käyttöön Home Assistant Cloud (Nabu Casa) tai määritä Cloudflare Tunnel tai Tailscale: {guide_url}",
+        "data": {
+          "public_url": "Julkinen osoite (alkaa https)"
+        }
+      },
+      "direct": {
         "title": "Clan Radar",
         "description": "Perheen puhelimet lähettävät sijaintinsa tähän Home Assistantiin reittiä: {via}.\n\nLisää asennuksen jälkeen henkilöt Clan Radar -kartalta ja lähetä jokaiselle oma asennuslinkki."
+      },
+      "relay_new": {
+        "title": "Luo taloutesi",
+        "description": "Anna taloutesi tiedot. Clan Radar määrittää yhteyden automaattisesti. Tilisi salasanaa ei tallenneta Home Assistantiin. Verkkokäyttö näyttää nykyiset sijainnit isännöidyn palvelun kautta kaikille, jotka ovat kirjautuneet talouden tilille. Ota se käyttöön vain jäsenten luvalla; matkahistoria on erillinen valinta.",
+        "data": {
+          "household_name": "Talouden nimi",
+          "household_email": "Sähköpostiosoite",
+          "household_password": "Salasana (vähintään 12 merkkiä)",
+          "web_view_all_members": "Näytä kaikkien perheenjäsenten nykyiset sijainnit talouden verkkoportaalissa kirjautumisen jälkeen (heidän luvallaan)"
+        }
+      },
+      "relay_existing": {
+        "title": "Yhdistä olemassa oleva talous",
+        "description": "Jätä koodi tyhjäksi, jos haluat yhdistää tämän asennuksen uudelleen. Jos haluat yhdistää uuden asennuksen, kirjaudu [talouden tilille]({portal}), valitse ”Connect Home Assistant” ja anna kertakäyttöinen koodi. Verkkokäyttö näyttää nykyiset sijainnit isännöidyn palvelun kautta kaikille, jotka ovat kirjautuneet talouden tilille. Ota se käyttöön vain jäsenten luvalla; matkahistoria on erillinen valinta.",
+        "data": {
+          "relay_pairing_code": "Talouden yhteyskoodi (valinnainen, kun yhdistät uudelleen)",
+          "web_view_all_members": "Näytä kaikkien perheenjäsenten nykyiset sijainnit talouden verkkoportaalissa kirjautumisen jälkeen (heidän luvallaan)"
+        }
       },
       "bring_over": {
         "title": "Tuo perheesi mukaan",
@@ -22,7 +56,7 @@
       },
       "bring_back": {
         "title": "Palauta perheesi",
-        "description": "⚠️ **SEIS: tee ensin Home Assistantin varmuuskopio.** Avaa **Asetukset → Järjestelmä → Varmuuskopiot → Varmuuskopioi nyt**, odota, että se valmistuu, ja palaa sitten tänne.\n\nTämä palauttaa: **{names}**, sekä puhelinten linkit, sijaintihistorian, Find My -kirjautumiset, tallennettujen paikkojen osoitteet, käyttöoikeudet ja kartalla tehdyt hälytykset.\n\n**Valitse seuraavaksi sama yhteystapa kuin aiemmin.** Silloin kenenkään ei tarvitse ottaa puhelintaan uudelleen käyttöön.\n- Nabu Casa, Cloudflare, Tailscale → **Use my own remote access**\n- clanradar.net → **Connect an existing household**\n\nMääritä-kohdan valintasi, kuten yksityinen tila ja historian säilytysaika, katosivat vanhan asennuksen mukana. Tarkista ne sen jälkeen uudelleen.",
+        "description": "⚠️ **SEIS: tee ensin Home Assistantin varmuuskopio.** Avaa **Asetukset → Järjestelmä → Varmuuskopiot → Varmuuskopioi nyt**, odota, että se valmistuu, ja palaa sitten tänne.\n\nTämä palauttaa: **{names}**, sekä puhelinten linkit, sijaintihistorian, Find My -kirjautumiset, tallennettujen paikkojen osoitteet, käyttöoikeudet ja kartalla tehdyt hälytykset.\n\n**Valitse seuraavaksi sama yhteystapa kuin aiemmin.** Silloin kenenkään ei tarvitse ottaa puhelintaan uudelleen käyttöön.\n- Nabu Casa, Cloudflare, Tailscale → **Käytä omaa etäyhteyttäni**\n- clanradar.net → **Yhdistä olemassa oleva talous**\n\nMääritä-kohdan valintasi, kuten yksityinen tila ja historian säilytysaika, katosivat vanhan asennuksen mukana. Tarkista ne sen jälkeen uudelleen.",
         "data": {
           "backup": "Olen tehnyt varmuuskopion ja se on valmis"
         }
@@ -33,6 +67,9 @@
       "no_remote_access": "Clan Radar vaatii, että Home Assistant on tavoitettavissa kodin ulkopuolelta, jotta mobiilidataa käyttävät puhelimet voivat lähettää sijaintinsa.\n\nHelpoin tapa: ota käyttöön Home Assistant Cloudin (Nabu Casa) etäkäyttö. Ilmaiset vaihtoehdot: Cloudflare Tunnel omalla verkkotunnuksella tai Tailscale. Katso asennusohje: {guide_url}\n\nLisää sitten Clan Radar uudelleen."
     },
     "error": {
+      "bad_url": "Käytä koko https-osoitetta, johon puhelimet pääsevät kodin ulkopuolelta, esimerkiksi {example} (ei IP-osoitetta eikä .local-nimeä).",
+      "bad_pairing": "Taloutta ei voitu yhdistää. Tarkista internetyhteys tai pyydä uusi yhteyskoodi.",
+      "bad_registration": "Taloutta ei voitu luoda. Tarkista sähköposti, salasana (12–128 merkkiä) ja internetyhteys. Jos sinulla on jo tili, yhdistä olemassa oleva talous.",
       "backup_first": "Tee ensin varmuuskopio ja rastita sitten ruutu. Mitään ei ole vielä muutettu."
     }
   },
@@ -40,13 +77,67 @@
     "step": {
       "init": {
         "title": "Clan Radarin asetukset",
+        "description": "Hallitse taloutta, yhteyttä ja seuranta-asetuksia.",
+        "menu_options": {
+          "relay_setup": "Määritä talous",
+          "relay_recover": "Yhdistä olemassa oleva talous uudelleen",
+          "direct_access": "Käytä omaa etäyhteyttäni",
+          "settings": "Seuranta-asetukset"
+        }
+      },
+      "settings": {
+        "title": "Clan Radarin asetukset",
         "data": {
           "retention_days": "Säilytä sijaintihistoria (päivää)",
           "move_speed_mph": "Vaihda puhelimet live-seurantaan tämän nopeuden yläpuolella (mph; 15 mph on noin 24 km/h)",
+          "speeding_mph": "Laske ylinopeudeksi tästä nopeudesta alkaen (mph; 80 mph on noin 129 km/h)",
           "crash_check": "Onnettomuustarkistus (kysyy ”Oletko kunnossa?” mahdollisen onnettomuuden jälkeen ja hälyttää sitten perheen)",
+          "public_url": "Oma Home Assistantin HTTPS-osoite (valinnainen; käytetään myös Applen Etsi-palvelun käyttöönotossa)",
+          "geocoder_url": "Oma osoitepalvelin (Nominatim tai Photon, esim. http://192.168.1.10:2322; tyhjä = julkinen OpenStreetMap)",
+          "web_view_members": "Verkkokäyttö: valitut jäsenet, kun kaikkia ei jaeta (tyhjä = pois käytöstä)",
+          "web_view_history": "Näytä verkossa myös valittujen jäsenten matkahistoria ja ajoraportit (vaatii heidän lupansa)",
+          "web_view_all_members": "Verkkokäyttö: näytä kaikki nykyiset ja tulevat perheenjäsenet (heidän luvallaan; ohittaa alla olevan luettelon)",
+          "geocoder_backend": "Oman osoitepalvelimen tyyppi",
+          "valhalla_urls": "Oma tiepalvelin (Valhalla, esim. http://192.168.1.10:8002). Julkista ei koskaan käytetä sen tilalla. Erota useat osoitteet pilkuilla.",
+          "owntracks_recorder_url": "Oma OwnTracks Recorder vanhempien sijaintien tuontiin (esim. http://192.168.1.10:8083; tyhjä = ei ole)",
           "zone_sync_unencrypted": "Päivitä paikat myös puhelimiin ilman salausta (vanhemmat asennuslinkit)"
+        },
+        "description": "Hallitse sijaintihistoriaa, reaaliaikaista seurantaa, turvahälytyksiä ja valinnaisia Home Assistantin osoitteita."
+      },
+      "relay_setup": {
+        "title": "Luo taloutesi",
+        "description": "Anna taloutesi tiedot. Clan Radar määrittää yhteyden automaattisesti. Tilisi salasanaa ei tallenneta Home Assistantiin. Verkkokäyttö näyttää nykyiset sijainnit isännöidyn palvelun kautta kaikille, jotka ovat kirjautuneet talouden tilille. Ota se käyttöön vain jäsenten luvalla; matkahistoria on erillinen valinta.",
+        "data": {
+          "household_name": "Talouden nimi",
+          "household_email": "Sähköpostiosoite",
+          "household_password": "Salasana (vähintään 12 merkkiä)",
+          "web_view_all_members": "Näytä kaikkien perheenjäsenten nykyiset sijainnit talouden verkkoportaalissa kirjautumisen jälkeen (heidän luvallaan)"
+        }
+      },
+      "relay_recover": {
+        "title": "Yhdistä olemassa oleva talous",
+        "description": "Jätä koodi tyhjäksi, jos haluat yhdistää tämän asennuksen uudelleen. Jos haluat yhdistää uuden asennuksen, kirjaudu [talouden tilille]({portal}), valitse ”Connect Home Assistant” ja anna kertakäyttöinen koodi. Verkkokäyttö näyttää nykyiset sijainnit isännöidyn palvelun kautta kaikille, jotka ovat kirjautuneet talouden tilille. Ota se käyttöön vain jäsenten luvalla; matkahistoria on erillinen valinta.",
+        "data": {
+          "relay_pairing_code": "Talouden yhteyskoodi (valinnainen, kun yhdistät uudelleen)",
+          "web_view_all_members": "Näytä kaikkien perheenjäsenten nykyiset sijainnit talouden verkkoportaalissa kirjautumisen jälkeen (heidän luvallaan)"
+        }
+      },
+      "direct_access": {
+        "title": "Käytä omaa etäyhteyttäsi",
+        "description": "Käytä nykyistä Home Assistantin etäyhteyttäsi tai anna oma HTTPS-osoitteesi (esimerkiksi {example}). Talouden yhteystiedot säilyvät, jos vaihdat takaisin. Puhelimet voivat tarvita uudet käyttöönottolinkit vaihdon jälkeen.",
+        "data": {
+          "public_url": "Home Assistantin HTTPS-osoite (valinnainen)"
         }
       }
+    },
+    "error": {
+      "bad_url": "Käytä koko https-osoitetta, johon puhelimet pääsevät kodin ulkopuolelta, esimerkiksi {example} (ei IP-osoitetta eikä .local-nimeä).",
+      "bad_geocoder": "Käytä palvelimesi verkko-osoitetta, esimerkiksi http://192.168.1.10:8080.",
+      "bad_pairing": "Taloutta ei voitu yhdistää. Tarkista internetyhteys tai pyydä uusi yhteyskoodi.",
+      "already_linked": "Tällä Home Assistantilla on jo tallennetut yhteystiedot. Jätä koodi tyhjäksi, niin se yhdistetään uudelleen.",
+      "bad_registration": "Taloutta ei voitu luoda. Tarkista sähköposti, salasana (12–128 merkkiä) ja internetyhteys. Jos sinulla on jo tili, yhdistä olemassa oleva talous.",
+      "no_connection": "Home Assistant tarvitsee osoitteen, johon pääsee ulkopuolelta. Määritä etäyhteys tai anna HTTPS-osoitteesi.",
+      "not_home": "Käytä lähiverkon osoitetta, esimerkiksi http://192.168.1.10:8002."
     }
   },
   "services": {
@@ -71,6 +162,24 @@
         "member": {
           "name": "Jäsen",
           "description": "Clan Radar -jäsenen tunnus"
+        }
+      }
+    },
+    "import_owntracks": {
+      "name": "Tuo OwnTracks Recorderista",
+      "description": "Kopioi vanhempia sijainteja omasta OwnTracks Recorderistasi. Määritä ensin sen palvelin. Uudelleen ajettaessa mitään ei lisätä kahdesti.",
+      "fields": {
+        "member": {
+          "name": "Jäsen",
+          "description": "Clan Radar -seurain tai jäsenen tunnus."
+        },
+        "user": {
+          "name": "Recorder-käyttäjä",
+          "description": "Käyttäjänimi Recorderissa; oletuksena Home Assistantin henkilö tai jäsenen tunnus."
+        },
+        "days": {
+          "name": "Päivät",
+          "description": "Tuotavien päivien määrä, enintään historian säilytysajan verran."
         }
       }
     },

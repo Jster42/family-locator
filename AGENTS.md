@@ -48,6 +48,12 @@ turns out to be our bug, add a line here in the same pull request, with a test t
   menus, dashboards, notifications, setup pages.
 - **An alert showed its old settings after saving (0.9.8).** *Check:* after every save, look at the same screen again without
   reloading.
+- **A new setup screen was only updated in English, and 69 of 106 texts were missing in every other language (0.9.8.1, #145).**
+  *Check:* change a text in `strings.json` and every file in `translations/` together. `tests/test_translations.py` fails if a
+  language misses a text, has one too many, or has different `{placeholders}`. Button names quoted inside a text change with the button.
+- **Holiday headbands were cut off at the top of the map and covered names when people stood together (caught before 0.9.8.1 went
+  out).** *Check:* anything that makes a pin bigger is looked at on the real map: someone at the top edge, several people in one
+  place, a phone and a computer.
 - **Instructions were written from memory and named the wrong folder.** *Check:* follow the steps yourself on a test system
   before giving them to anyone.
 
@@ -122,6 +128,9 @@ of the buttons as they appear in the card.
 
 ## Handoff log
 
+- 2026-12-20: 0.9.8.1 on branch v0.9.8.1: every setup, Configure and action text in all languages (#145), and the New Year's and Valentine's looks
+  (`HOLIDAY`, `holidayPin`; try one any day with `holiday: newyear` or `holiday: valentine` on a card). Many of the card's own texts
+  (`frontend/i18n`) are still English only in other languages.
 - 2026-12-20: 0.9.8 on branch v0.9.8: check-ins (#141, the contributor's own commit), Any place alerts (`ANY_PLACE`, written
   from #142's description), admins picking other people's phones for an alert (`family_phones`, `_alertSubs`), and fixes for #138, #140 and #143. The old id may only be in `hass.config.components` on the start
   that moves a family, and never in `top_level_components`: that empties every default icon in Home Assistant.
