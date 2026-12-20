@@ -99,7 +99,7 @@ from .geocoder import clean_geocoder_backend, status_url
 from .i18n import from_accept_language, tr
 from .page import render_page
 from .addresses import AddressBook
-from .spots import LOOKBACK_S, parked_spot
+from .spots import GOOD_ACC_M, LOOKBACK_S, STILL_MPH, parked_spot
 from .stay import StayTracker, Zone, replay
 from .zone_sync import ZoneSync, android_zone_plan, zone_plan
 
@@ -137,6 +137,7 @@ CFG_AGAIN_SECONDS = 600  # a phone that clearly didn't take its settings gets th
 
 
 MAP_PIECE_MAX = 24 * 1024 * 1024
+HELD_MAX = 50  # sure readings of the current stay kept for the parked pin
 RECENT_MAX = 700  # over 20 minutes of live-mode points: enough to tell a traffic jam from a walk
 
 
@@ -148,7 +149,7 @@ class ClanRadar:
         "last", "_recent", "_pending", "_behind", "_cfg_at", "watch_until", "_rechecked",
         "_unreachable", "drive", "_driving_q",
         "_ot_seen", "held", "_app_active", "_app_pinged", "_ev_last", "week_stats", "_stats_at", "_stats_dirty",
-        "_stays", "_stays_dirty", "_zone_sync", "checkin_last",
+        "_stays", "_stays_dirty", "_zone_sync", "checkin_last", "_held_spots",
     )
 
     def __init__(self, hass: HomeAssistant, entry: ConfigEntry) -> None:
@@ -161,6 +162,7 @@ class ClanRadar:
         self.checkin_last: dict[str, int] = {}  # newest check-in id per member (see checkin.py)
         self.last: dict[str, dict[str, Any]] = {}
         self._recent: dict[str, deque] = {}
+        self._held_spots: dict[str, list[dict[str, Any]]] = {}   # sure readings of the current stay (spot)
         self._pending: dict[str, list[dict[str, Any]]] = {}
         self._behind: dict[str, tuple[bool, bool, int]] = {}  # sending late points? recorded in live mode? newest point
         self._cfg_at: dict[str, float] = {}
@@ -1651,7 +1653,7 @@ class ClanRadar:
             self.last[mid] = p
             self._stays.setdefault(mid, StayTracker()).add(p, self._stay_zones)
         else:
-            self._stays_dirty.add(mid)   # sent late: it may change when they arrived
+            self._stays_dirty.add(mid)   # sent late: it may change when they arrived (and its sure readings, spot)
         self._unreachable.pop(mid, None)   # we just heard from it
         self._rechecked.pop(mid, None)
         if not p["backfilled"]:
@@ -1663,6 +1665,12 @@ class ClanRadar:
                 self.safety.on_point(mid, prev, p)
             self._auto_mode(mid, p)
             self._check_driving(mid, p)
+        elif p["acc"] is not None and p["acc"] <= GOOD_ACC_M and (p["vel"] or 0) * KMH_TO_MPH < STILL_MPH:
+            # Delivered late (no signal for a while): _recent never gets it, but it can still say where they're parked.
+            held = self._held_spots.setdefault(mid, [])
+            held.append(p)
+            held.sort(key=lambda q: q["tst"])
+            del held[:-HELD_MAX]
         self._stats_dirty.add(mid)
         return True
 
@@ -1884,12 +1892,20 @@ class ClanRadar:
                 continue
             now = int(time.time())
 
-            def _work(mid: str = mid) -> StayTracker:
-                return replay(self.db.driving_points(mid, now - STAY_DAYS * 86400, now + 60), zones)
+            def _work(mid: str = mid) -> tuple[StayTracker, list[dict[str, Any]]]:
+                pts = self.db.driving_points(mid, now - STAY_DAYS * 86400, now + 60)
+                tracker = replay(pts, zones)
+                # The sure readings of this stay, for the steady parked pin (spot). _recent only has the last
+                # 15 minutes after a restart and never has late ones, so a pin could fall back to one rough reading.
+                since = tracker.now.since - LOOKBACK_S if tracker.now else None
+                held = [q for q in pts if since is not None and q["tst"] >= since and q.get("acc") is not None
+                        and q["acc"] <= GOOD_ACC_M and (q.get("vel") or 0) * KMH_TO_MPH < STILL_MPH]
+                return tracker, held[-HELD_MAX:]
 
-            tracker = await self.hass.async_add_executor_job(_work)
+            tracker, held = await self.hass.async_add_executor_job(_work)
             if self.members.get(mid) is not who or mid in self._removing:
                 continue
+            self._held_spots[mid] = held
             last = self.last.get(mid)
             if last and (tracker.now is None or last["tst"] > tracker.now.last):
                 tracker.add(last, zones)  # came in while we were reading
@@ -1995,7 +2011,7 @@ class ClanRadar:
         p, since = self.last.get(mid), self.stay_since(mid)
         if not p or since is None or self._mph(p) >= 3:
             return None
-        recent = self._recent.get(mid, ())
+        recent = [*self._held_spots.get(mid, ()), *self._recent.get(mid, ())]
         # A rough reading just past a place's edge counts as arriving somewhere new, with nothing sure since. Then
         # the spot from just before still counts, as long as that rough reading could still be there.
         return parked_spot(recent, p, since) or parked_spot(recent, p, since - LOOKBACK_S)

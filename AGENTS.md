@@ -70,6 +70,9 @@ turns out to be our bug, add a line here in the same pull request, with a test t
   a first draft of the fix would have anchored on the 47 m reading. *Check:* a request about where someone shows covers the
   pin, the address and Home Assistant's zone, tested with real-looking readings: sure ones, then rough ones that wake up,
   through a restart. `tests/test_steady_pin.py` fails without the fix.
+- **…and 0.9.8.4 still showed it after a restart.** `db.recent(mid, 900)` is 900 *seconds*, so a restart only brought back the
+  last 15 minutes, and the test's readings were all newer than that. *Check:* read what a number means (seconds or points)
+  before relying on it, and test a restart with readings hours old, the way a phone parked overnight sends them.
 - **Instructions were written from memory and named the wrong folder.** *Check:* follow the steps yourself on a test system
   before giving them to anyone.
 
@@ -144,6 +147,8 @@ of the buttons as they appear in the card.
 
 ## Handoff log
 
+- 2026-12-20: 0.9.8.5 on branch steady-pin-restart: `_held_spots` (sure readings of the current stay, from `_refresh_stays`, plus
+  late ones) feed `spot`, because `_recent` only holds the last 15 minutes after a restart and never late points.
 - 2026-12-20: 0.9.8.4 on branch steady-pin: merges #152 (neilbrencode's own commit) and adds the steady parked pin:
   `parked_spot` in spots.py, `ClanRadar.spot`/`pin` in hub.py; the device tracker and the clanradar.net views show `pin`, while
   `last` stays the raw reading for trips, status and stays. Backfilled points still don't reach `_recent` until a restart.

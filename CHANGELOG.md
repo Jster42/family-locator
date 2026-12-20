@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.9.8.5
+> [!CAUTION]
+> **🛑 Make a Home Assistant backup before you update:** Settings → System → Backups → Back up now. Coming from 0.9.1 or older?
+> Follow the [update steps](https://github.com/hurrell87/Clan-Radar/blob/main/docs/updating.md) and don't uninstall first.
+
+- **Fixed: after a restart, someone at home could still show at a neighbour's house.** 0.9.8.4 keeps a parked pin on the
+  house, but after Home Assistant restarted it only remembered the last 15 minutes of readings, so someone who had been home
+  for hours went back to their phone's last rough guess. It now remembers their sure readings from the whole stay, also ones a
+  phone sends late after being without signal. Their pin goes back to the house as soon as Home Assistant has started.
+
 ## 0.9.8.4
 > [!CAUTION]
 > **🛑 Make a Home Assistant backup before you update:** Settings → System → Backups → Back up now. Coming from 0.9.1 or older?
