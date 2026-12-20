@@ -3,8 +3,13 @@
 - **Build:** `origin/beta-clans-do-not-install` (`fa1068b`, "0.9.9b2: fixes from the two-home clans test")
 - **Date:** Sunday, December 20, 2026
 - **Where:** three throwaway Home Assistants in Docker on a home server, never a real family's HA
-- **Result:** 13 of 13 tests pass. Only the home in both clans sees all three homes; the other two never see each
-  other. One small address-formatting issue was found, not related to clans.
+- **Result:**
+  - **Two clans, one home in the middle:** 13 of 13 pass. Only that home sees all three; the other two never see
+    each other.
+  - **All three homes in one clan:** a chain works, but linking every pair (a triangle) multiplies everyone to about
+    100 entries per home, and deleting the clan then crashed. Two fixes before release, see
+    [Also tested](#also-tested-all-three-homes-in-one-clan).
+  - One small address-formatting issue, not related to clans.
 
 ## Setup
 
@@ -106,11 +111,56 @@ Pass.
 Ben and Hank show "Home" next to "25 mph" in Dan's view, because their last report was the end of a drive, still
 moving. Same as the "No signal" speed fix in 0.9.9b2: consider hiding speed once someone is at a place.
 
-### Not tested
+## Also tested: all three homes in one clan
 
-- **One clan across all three homes:** each home passes people on to its other links in the same clan. In a
-  triangle (every pair linked) the same person could reach a home by two ways, under two ids, and show twice or keep
-  coming back. Not tested here, since that isn't the intended setup; worth a look if it's allowed.
+Same three homes and six people, with one clan ("Road Trip") instead of two. 6 of 10 tests pass: the chain works, but
+the triangle breaks.
+
+### A chain works (A–B–C)
+
+Alice invites Dan; Dan invites Gina. Homes A and C have no link, and hear of each other through B ("a home passes people
+on to its other links in the same clan").
+
+| Test | Outcome |
+|---|---|
+| One clan, the same id in all three homes; links: A 1, B 2, C 1 | Pass |
+| Every login sees the other homes' 4 people, once, and it stays that way for 60 s | Pass |
+| Home A's clan lists Dan, Eve, Gina and Hank, all through its one link to B | Pass |
+| Hank drives in Amherst; Alice follows him through B, with his trip points | Pass |
+| Hank leaves; he's gone from A and B and stays gone; he joins again and shows up again | Pass |
+
+### Finding A: a triangle multiplies everyone (fix before release)
+
+- **What happens:** Alice also invites Gina, so every pair of homes is linked. This is allowed: joining a clan the
+  home is already in adds another link. Within about 2 minutes, each home held about **100 entries for 6 people**:
+  - Home A held 19–20 copies each of Dan, Eve and Gina, and **19 copies of its own Alice and Ben**.
+  - Every login saw everyone about 17–20 times, including people from its own home.
+  - Hank left, and 1–3 copies of him stayed in every home.
+  - It stops only at the cap of 50 people per link (`MAX_REMOTE`), with 2 links per home.
+- **Why:** a home gives someone from another home a new id on every link (`remote_id(lid, rid)`), and passes them on
+  under that id. Around a loop, each hop makes a new id. `_take_sync` only drops ids that are exactly its own
+  (`clan_rids`) or that it already has, so the copies keep coming back as "new" people.
+- **Suggestions, in order:**
+  1. **Now:** refuse to join a clan this home is already in (in `async_join`, when `cid` is already in
+     `self.clans`), with a clear message, like "Your home is already in this clan through another home". Clans then
+     stay a tree, which works (the chain above). One check, no change to ids or privacy.
+  2. **Recommend separate clans** with one home in the middle (the main test above) for families who shouldn't all
+     see each other.
+  3. **Later, if every home should be able to link to every other:** give each person one id that stays the same
+     everywhere (for example `home_uuid:person_uuid`, set by their own home). A home then shows each id once and
+     drops its own people coming back. To keep what per-link ids protect against (one home taking over another's
+     ids), keep per-link ids for storage and history, use the global id only to show each person once, and prefer
+     the direct link to the person's own home (or have that home sign the id).
+
+### Finding B: deleting a clan can fail with `unknown_error` (fix before release)
+
+- **What happens:** deleting the clan at home C during the triangle failed:
+  `KeyError: 'clan_9c84a4776045'` in `_drop_people` (from `async_delete` → `async_end_link`).
+- **Why:** `_drop_people` lists the people to drop, then awaits a database delete for each. While it waits, a sync
+  coming in can drop the same person, and the next `self.people.pop(pid)` raises.
+- **Suggestion:** `self.people.pop(pid, None)` (and skip the database delete if it was already gone). The triangle
+  made the window wide, but two homes can hit it too when a sync arrives during a delete.
+- Deleting again a moment later worked; all three test homes were cleaned up.
 
 ## Files
 
