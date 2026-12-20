@@ -57,6 +57,9 @@ turns out to be our bug, add a line here in the same pull request, with a test t
 - **A crash alert to an iPhone could be refused for someone with a very long name (0.9.8.1 and older, found through #142).** Apple
   doesn't accept a notification tag over 64 bytes. *Check:* build tags about a person with `notice_tag` in `const.py`, and test
   notifications with a 60-letter name.
+- **The Christmas greeting lost its layout, with Turn off right against the text (0.9.8.1).** Its new colour class was `xmas`,
+  which is also the map lights' class, and the lights' rule won. *Check:* a class added for styling isn't one the card already
+  styles elsewhere. `tests/test_v082.py` fails if the greeting's is.
 - **Instructions were written from memory and named the wrong folder.** *Check:* follow the steps yourself on a test system
   before giving them to anyone.
 

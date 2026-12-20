@@ -60,3 +60,25 @@ PREF = {holiday: true};
 console.log(JSON.stringify([on.slice(0, 3), off, new C(false)._holiday(), new C('off')._holiday()]));""")
     assert r == [["newyear", "valentine", "xmas"], [None] * 5, None, None]
     assert re.search(r"toggle\('holiday', this\._holiday\(\) === 'xmas'\)", CARD)  # the lights are Christmas only
+
+
+def test_the_greeting_keeps_its_own_layout():
+    """The greeting above the People list gets a class per holiday for its colours. In 0.9.8.1 Christmas's was `xmas`, which
+    is also the map lights' class: `.wrap.holiday .xmas{display:block}` beat the greeting's own flex layout, and Turn off
+    sat right against the text. Every class the greeting wears must only be styled together with `.xmasline`."""
+    at = CARD.index("        const greet = hol ? `")
+    line = CARD[at:CARD.index("\n", at)].strip()
+    html = _run("""
+const tr = (s) => s;
+console.log(JSON.stringify(HOLIDAYS.map((hol) => { """ + line + """ return [hol, greet]; })));""")
+    css = CARD[CARD.index("  const PM_CSS = `"):CARD.index("`;", CARD.index("  const PM_CSS = `"))]
+    selectors = [s.strip() for rule in re.findall(r"([^{}]+)\{[^{}]*\}", css) for s in rule.split(",")]
+    assert "xmas" in [hol for hol, _ in html]  # every holiday the card knows, a new one too
+    for hol, h in html:
+        classes = re.search(r'<div class="([^"]+)">', h).group(1).split()
+        assert classes == ["xmasline", f"hol-{hol}"] and "Turn off" in h
+        if hol != "xmas":  # Christmas has the greeting's own colours; the others their own
+            assert any(s == f".xmasline.hol-{hol}" for s in selectors), f"no colours for {hol}"
+        for c in classes[1:]:
+            clash = [s for s in selectors if re.search(r"\." + re.escape(c) + r"(?![\w-])", s) and ".xmasline" not in s]
+            assert not clash, f"the greeting's class {c!r} is also styled by {clash}"
