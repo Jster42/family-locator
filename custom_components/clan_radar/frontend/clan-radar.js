@@ -1121,8 +1121,8 @@
   .pm .pav .sleigh{width:32px;height:32px}
   .pm .hat{position:absolute;left:20px;top:-15px;width:28px;height:21px;transform:rotate(20deg);pointer-events:none;z-index:2}
   .xmasline{margin:4px 0 10px;padding:10px 12px;border-radius:12px;background:linear-gradient(90deg,rgba(179,18,46,.25),rgba(22,128,60,.25));border:1px solid rgba(255,255,255,.12);font-size:13px;display:flex;align-items:center;gap:8px}
-  .xmasline.newyear{background:linear-gradient(90deg,rgba(255,210,63,.22),rgba(79,209,255,.2))}
-  .xmasline.valentine{background:linear-gradient(90deg,rgba(255,47,94,.3),rgba(255,122,217,.2))}
+  .xmasline.hol-newyear{background:linear-gradient(90deg,rgba(255,210,63,.22),rgba(79,209,255,.2))}
+  .xmasline.hol-valentine{background:linear-gradient(90deg,rgba(255,47,94,.3),rgba(255,122,217,.2))}
   .pm .band{position:absolute;left:50%;top:-36px;width:62px;height:46.500px;margin-left:-31px;pointer-events:none;z-index:2;overflow:visible}
   .pm.grp .band{width:50px;height:37.5px;margin-left:-25px;top:-28px}
   .pm .bop{animation:flbop 1.6s ease-in-out infinite alternate}
@@ -4646,7 +4646,7 @@
         const admin = this._isAdmin();
         if (this._flash && !this._flashT) this._flashT = setTimeout(() => { this._flash = null; this._flashT = null; this._sig = ''; this._update(); }, 10000);
         const hol = this._holiday();
-        const greet = hol ? `<div class="xmasline ${hol}">${hol === 'newyear' ? '🎉' : hol === 'valentine' ? '💘' : '🎄'} <span>${hol === 'newyear' ? tr('Happy New Year from Clan Radar!') : hol === 'valentine' ? tr("Happy Valentine's Day from Clan Radar!") : tr('Happy Holidays from Clan Radar!')}</span><button class="lnk" data-act="holiday-off">${tr('Turn off')}</button></div>` : '';
+        const greet = hol ? `<div class="xmasline hol-${hol}">${hol === 'newyear' ? '🎉' : hol === 'valentine' ? '💘' : '🎄'} <span>${hol === 'newyear' ? tr('Happy New Year from Clan Radar!') : hol === 'valentine' ? tr("Happy Valentine's Day from Clan Radar!") : tr('Happy Holidays from Clan Radar!')}</span><button class="lnk" data-act="holiday-off">${tr('Turn off')}</button></div>` : '';
         side.innerHTML = this._downBanner() + this._updateBanner() + greet + this._ciButtonHtml() + `<div class="sec people-heading">${tr('People')}</div>${this._peopleHtml()}${admin ? this._hiddenHtml() : ''}`
           + (this._flash ? `<div class="msg flashmsg">${esc(this._flash)}</div>` : '')
           + (admin ? this._foldHtml('openAlerts', tr('Alerts'), this._alertsSum(), () => {
