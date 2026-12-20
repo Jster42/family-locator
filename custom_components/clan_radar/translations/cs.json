@@ -73,6 +73,20 @@
           "description": "ID člena Clan Radar"
         }
       }
+    },
+    "check_in": {
+      "name": "Ohlásit se",
+      "description": "Dejte rodině vědět, kde jste. Ohlásí toho, kdo akci spustí ze svého účtu, a pošle to všem, kdo mají zapnuto Dostávat ohlášení a smí vás vidět.",
+      "fields": {
+        "place": {
+          "name": "Místo",
+          "description": "Kde jste, tak jak se to má zobrazit (například „U babičky“). Nechte prázdné, pokud se má použít uložené místo, kde vás ukazuje mapa, nebo se jen ohlásit."
+        },
+        "member": {
+          "name": "Člen",
+          "description": "Potřeba jen tehdy, když je váš účet propojený s více než jednou osobou v Clan Radaru."
+        }
+      }
     }
   },
   "issues": {

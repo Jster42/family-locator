@@ -57,7 +57,7 @@ REFRESH = "Clan Radar was updated. Refresh this page (Ctrl + Shift + R), or clos
 
 
 @callback
-def tell_old_cards(hass: HomeAssistant, card_version: str) -> None:
+def tell_old_cards(hass: HomeAssistant, card_version: str, just_moved: bool = False) -> None:
     """Pages still showing a card from before the rename ask under the old id. Answer just one question, with the
     version that's installed now and nothing else, so cards from 0.9.1 on refresh themselves (`_freshCard`). Older ones
     can't: whatever they try says to refresh the page, instead of "Unknown command"."""
@@ -76,9 +76,14 @@ def tell_old_cards(hass: HomeAssistant, card_version: str) -> None:
     any_fields = vol.Schema({vol.Required("id"): int, vol.Required("type"): str}, extra=vol.ALLOW_EXTRA)
     for command in OLD_COMMANDS:
         websocket_api.async_register_command(hass, f"{OLD_DOMAIN}/{command}", refresh, any_fields)
-    # The old card only asks while it sees its integration running.
-    hass.config.components.add(OLD_DOMAIN)
-    hass.bus.async_fire(EVENT_COMPONENT_LOADED, {"component": OLD_DOMAIN})
+    # The old card only asks while it sees its integration running. Only on the start that brings the family over, when
+    # such pages are open. It must not stay in top_level_components: Home Assistant loads icons and translations for
+    # everything in there, and one integration it can't find leaves every default icon empty (#138, #143).
+    top_level = getattr(hass.config, "top_level_components", None)
+    if just_moved and top_level is not None:
+        hass.config.components.add(OLD_DOMAIN)
+        top_level.discard(OLD_DOMAIN)
+        hass.bus.async_fire(EVENT_COMPONENT_LOADED, {"component": OLD_DOMAIN})
 
 
 def old_entries(hass: HomeAssistant) -> list[ConfigEntry]:

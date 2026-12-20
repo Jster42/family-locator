@@ -73,6 +73,20 @@
           "description": "Identyfikator członka Clan Radar"
         }
       }
+    },
+    "check_in": {
+      "name": "Zamelduj się",
+      "description": "Powiedz rodzinie, gdzie jesteś. Melduje osobę, która to uruchamia na swoim koncie, i wysyła do wszystkich, którzy włączyli Otrzymuj meldunki i mogą Cię widzieć.",
+      "fields": {
+        "place": {
+          "name": "Miejsce",
+          "description": "Gdzie jesteś, tak jak ma być pokazane (na przykład „U babci”). Zostaw puste, aby użyć zapisanego miejsca, w którym pokazuje Cię mapa, albo tylko się zameldować."
+        },
+        "member": {
+          "name": "Członek",
+          "description": "Potrzebne tylko wtedy, gdy Twoje konto jest połączone z więcej niż jedną osobą w Clan Radar."
+        }
+      }
     }
   },
   "issues": {

@@ -73,6 +73,20 @@
           "description": "ID de miembro de Clan Radar"
         }
       }
+    },
+    "check_in": {
+      "name": "Estoy aquí",
+      "description": "Avisa a la familia de dónde estás. Registra a quien lo ejecuta con su propio usuario y lo envía a quienes hayan activado Recibir avisos de llegada y puedan verte.",
+      "fields": {
+        "place": {
+          "name": "Lugar",
+          "description": "Dónde estás, tal como debe mostrarse (por ejemplo, \"Casa de la abuela\"). Déjalo vacío para usar el lugar guardado donde te sitúa el mapa, o para avisar sin lugar si no estás en ninguno."
+        },
+        "member": {
+          "name": "Miembro",
+          "description": "Solo hace falta si tu usuario está vinculado a más de una persona en Clan Radar."
+        }
+      }
     }
   },
   "issues": {

@@ -73,6 +73,20 @@
           "description": "Clan Radar-lid-ID"
         }
       }
+    },
+    "check_in": {
+      "name": "Inchecken",
+      "description": "Laat het gezin weten waar je bent. Checkt degene in die dit met de eigen login uitvoert, en stuurt het naar iedereen die Check-ins ontvangen heeft aangezet en jou mag zien.",
+      "fields": {
+        "place": {
+          "name": "Plek",
+          "description": "Waar je bent, zoals het getoond moet worden (bijvoorbeeld \"Oma\"). Laat leeg om de opgeslagen plek te gebruiken waar de kaart je toont, of om alleen te melden dat je hebt ingecheckt."
+        },
+        "member": {
+          "name": "Lid",
+          "description": "Alleen nodig als je login aan meer dan één persoon in Clan Radar is gekoppeld."
+        }
+      }
     }
   },
   "issues": {

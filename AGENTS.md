@@ -21,6 +21,36 @@ ChatGPT/Codex, Grok or another), so work can pass from one to the next. The owne
 7. Don't give yourself access to Jonathan's Home Assistant, accounts or anyone's Apple sign-in. The code
    doesn't need them.
 
+## Lessons (read before you change code)
+
+Mistakes that reached people, and the check that would have caught each one. When Jonathan corrects something, or an issue
+turns out to be our bug, add a line here in the same pull request, with a test that fails without the fix.
+
+- **Icons vanished all over Home Assistant (0.9.2 to 0.9.7, #138, #143).** Our old name was added to Home Assistant's list of
+  running integrations. *Check:* anything that touches Home Assistant itself, and not just Clan Radar, gets tested from the
+  outside: after a restart, default icons and translations load and the log has no new errors or warnings.
+- **Bringing a family over stopped partway on Home Assistant 2026.12 (0.9.3).** *Check:* test on the newest Home Assistant and
+  on the oldest one we support. Moving data is all or nothing, and the family must always load.
+- **An update was refused because the integration's id had changed (0.9.1 to 0.9.3).** *Check:* before changing an id, file name
+  or stored format, try the real update from the version people have now, the way they install it.
+- **The map stayed basic if opened while Home Assistant was starting (0.9.5).** *Check:* open the card during a restart, not
+  only after it.
+- **Pages left open kept running the old card: "Unknown command" (0.9.7).** *Check:* an old page against the new version.
+- **Speed colors and trips appeared without anyone asking (0.9.5).** *Check:* something new on the map or a new notification
+  starts off. The map opens on everyone, and shows a trip only when one is tapped.
+- **A phone that fell behind never got the settings that would help it (0.9.6, #123).** *Check:* when a rule holds something
+  back, ask what happens to the phone that needs it most.
+- **Kid could be set when adding someone but not changed afterwards (#140).** *Check:* whatever can be set can be seen,
+  changed and undone later, also for someone without a login.
+- **Phones were missing from a list without a word about why (#140).** *Check:* a list that leaves something out says why, and
+  what to do about it.
+- **The rename left the old name in places (0.8.11 to 0.8.21).** *Check:* search everything people see, in every language: titles,
+  menus, dashboards, notifications, setup pages.
+- **An alert showed its old settings after saving (0.9.8).** *Check:* after every save, look at the same screen again without
+  reloading.
+- **Instructions were written from memory and named the wrong folder.** *Check:* follow the steps yourself on a test system
+  before giving them to anyone.
+
 ## What this is
 
 Clan Radar is a Home Assistant custom integration: private family location sharing (a Life360
@@ -92,6 +122,9 @@ of the buttons as they appear in the card.
 
 ## Handoff log
 
+- 2026-12-20: 0.9.8 on branch v0.9.8: check-ins (#141, the contributor's own commit), Any place alerts (`ANY_PLACE`, written
+  from #142's description), admins picking other people's phones for an alert (`family_phones`, `_alertSubs`), and fixes for #138, #140 and #143. The old id may only be in `hass.config.components` on the start
+  that moves a family, and never in `top_level_components`: that empties every default icon in Home Assistant.
 - 2026-12-19: 0.9.7 also has Full map (`_isFull`, `_applyFull`, pref `fullMap`): wide screens only, per login.
 - 2026-12-19: 0.9.7 on branch v0.9.7: pages from before the rename get "refresh this page" for every old command (`OLD_COMMANDS` in
   migrate.py) instead of "Unknown command". Includes 0.9.6, which stayed a pre-release (FarmerJack69 confirmed it on an iPhone, #123).

@@ -74,6 +74,20 @@
           "description": "Kişinin Clan Radar takip cihazı (device_tracker.clan_radar_…). Yalnızca üye kimliği de çalışır."
         }
       }
+    },
+    "check_in": {
+      "name": "Buradayım",
+      "description": "Aileye nerede olduğunuzu bildirin. Bunu kendi hesabıyla çalıştıran kişiyi bildirir ve Buradayım bildirimlerini al seçeneğini açmış ve sizi görebilen herkese gönderir.",
+      "fields": {
+        "place": {
+          "name": "Yer",
+          "description": "Bulunduğunuz yer, gösterileceği gibi (örneğin \"Anneannem\"). Haritanın sizi gösterdiği kayıtlı yeri kullanmak veya yalnızca bildirim göndermek için boş bırakın."
+        },
+        "member": {
+          "name": "Üye",
+          "description": "Yalnızca hesabınız Clan Radar'da birden fazla kişiye bağlıysa gerekir."
+        }
+      }
     }
   },
   "issues": {

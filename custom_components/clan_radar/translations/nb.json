@@ -73,6 +73,20 @@
           "description": "ID for Clan Radar-medlem"
         }
       }
+    },
+    "check_in": {
+      "name": "Sjekk inn",
+      "description": "Fortell familien hvor du er. Sjekker inn den som kjører det med sin egen innlogging, og sender det til alle som har slått på Få innsjekkinger og kan se deg.",
+      "fields": {
+        "place": {
+          "name": "Sted",
+          "description": "Hvor du er, slik det skal vises (for eksempel \"Mormor\"). La det stå tomt for å bruke det lagrede stedet der kartet viser deg, eller for bare å sjekke inn."
+        },
+        "member": {
+          "name": "Medlem",
+          "description": "Trengs bare hvis innloggingen din er knyttet til mer enn én person i Clan Radar."
+        }
+      }
     }
   },
   "issues": {

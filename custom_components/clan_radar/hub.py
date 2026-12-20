@@ -148,7 +148,7 @@ class ClanRadar:
         "last", "_recent", "_pending", "_behind", "_cfg_at", "watch_until", "_rechecked",
         "_unreachable", "drive", "_driving_q",
         "_ot_seen", "held", "_app_active", "_app_pinged", "_ev_last", "week_stats", "_stats_at", "_stats_dirty",
-        "_stays", "_stays_dirty", "_zone_sync",
+        "_stays", "_stays_dirty", "_zone_sync", "checkin_last",
     )
 
     def __init__(self, hass: HomeAssistant, entry: ConfigEntry) -> None:
@@ -157,7 +157,8 @@ class ClanRadar:
         self.db = PointDB(hass.config.path(DB_DIR, DB_FILE))
         self.addresses = AddressBook(hass.config.path(DB_DIR, "addresses.db"), self._fetch_map)  # house numbers, kept at home
         self._store: Store = Store(hass, STORAGE_VERSION, STORAGE_KEY)
-        self.data: dict[str, Any] = {"members": {}, "invites": {}, "access": {}, "hidden": []}
+        self.data: dict[str, Any] = {"members": {}, "invites": {}, "access": {}, "hidden": [], "checkin_subs": {}}
+        self.checkin_last: dict[str, int] = {}  # newest check-in id per member (see checkin.py)
         self.last: dict[str, dict[str, Any]] = {}
         self._recent: dict[str, deque] = {}
         self._pending: dict[str, list[dict[str, Any]]] = {}
@@ -357,6 +358,7 @@ class ClanRadar:
             elif latest and latest.get("trig") not in ("findmy", "tracker"):
                 self._ot_seen[mid] = latest
         await self._refresh_stays()
+        self.checkin_last = self._checkin_ids_of_members(await self.hass.async_add_executor_job(self.db.latest_checkin_ids))
         now = time.time()
         self._stats_dirty = set(self.members)  # sensors get this week's totals on the first tick
         for token, inv in list(self.data["invites"].items()):
@@ -758,8 +760,19 @@ class ClanRadar:
                 self._stats_dirty.add(mid)
         return {"found": len(rows), "added": added}
 
+    def _checkin_ids_of_members(self, latest: dict[str, int]) -> dict[str, int]:
+        """Only people on the map: not someone removed with their history kept, or being removed right now."""
+        return {mid: cid for mid, cid in latest.items() if mid in self.members and mid not in self._removing}
+
     async def async_prune(self) -> None:
+        before = dict(self.checkin_last)
         removed = await self.hass.async_add_executor_job(self.db.prune, self.retention_days)
+        latest = await self.hass.async_add_executor_job(self.db.latest_checkin_ids)
+        # A check-in made while that ran isn't lost: it's newer than anything read before it was saved.
+        for mid, cid in self.checkin_last.items():
+            if before.get(mid) != cid:
+                latest[mid] = max(cid, latest.get(mid, 0))
+        self.checkin_last = self._checkin_ids_of_members(latest)
         if removed:
             _LOGGER.debug("Pruned %s old points", removed)
 

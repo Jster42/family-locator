@@ -19,7 +19,7 @@ from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.service import async_register_admin_service
 
-from . import i18n
+from . import checkin, i18n
 from .const import DOMAIN, NAME, OLD_NAME, WATCH_DEFAULT_MINUTES
 from .hub import ClanRadar
 from .migrate import (
@@ -35,7 +35,7 @@ CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 # The map card ships inside the integration and loads on every dashboard by itself:
 # no manual dashboard resource needed. Bump CARD_VERSION when the card changes so browsers reload it.
 CARD_URL = "/clan_radar_static/clan-radar.js"
-CARD_VERSION = "2.29.7"
+CARD_VERSION = "2.29.8"
 # The map library (MapLibre GL 4.7.1, BSD-3 licence) ships with the integration instead of coming from a CDN.
 # The card asks for it with its version in the URL, so browsers may cache these files for a long time.
 FRONTEND = Path(__file__).parent / "frontend"
@@ -97,6 +97,21 @@ async def async_setup(hass: HomeAssistant, config: dict) -> bool:
         except RecorderError as err:
             raise HomeAssistantError(str(err)) from err
 
+    async def _check_in(call: ServiceCall) -> None:
+        """Check in whoever pressed the button (their own login decides who that is)."""
+        fl: ClanRadar | None = hass.data.get(DOMAIN)
+        if not fl:
+            raise ServiceValidationError("Clan Radar isn't set up yet.")
+        user = await checkin.async_active_user(hass, call.context.user_id)
+        member = call.data.get("member")
+        place = checkin.clean_place(call.data.get("place"))  # blank or spaces: "where the map has me", as described
+        await checkin.async_check_in(fl, user, checkin.member_from_action(fl, member) if member else None, place)
+
+    # Anyone can call it, but only for themselves (see checkin.py).
+    hass.services.async_register(
+        DOMAIN, "check_in", _check_in,
+        schema=vol.Schema({vol.Optional("member"): cv.string, vol.Optional("place"): cv.string}),
+    )
     # Admin-only when a person calls them (automations and scripts still can).
     hass.services.async_register(
         DOMAIN, "import_owntracks", _import, supports_response=SupportsResponse.OPTIONAL,
@@ -127,7 +142,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     if entry.title == OLD_NAME:
         hass.config_entries.async_update_entry(entry, title=NAME)
     # A home set up before the internal rename: its people, history, entities and alerts move into this one.
-    await async_bring_over(hass, entry)
+    moved = await async_bring_over(hass, entry)
     # Or one whose setup was deleted first, as the Marketplace asks. Only when an admin chose to.
     choice = hass.data.pop(BRING_BACK, None)
     brought_back = bool(choice) and await async_bring_back(hass)
@@ -135,7 +150,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     await fl.async_load()
     hass.data[DOMAIN] = fl
     entry.runtime_data = fl
-    tell_old_cards(hass, CARD_VERSION)
+    tell_old_cards(hass, CARD_VERSION, just_moved=moved or brought_back)
 
     async def _minute(_now) -> None:
         await fl.async_housekeeping()
