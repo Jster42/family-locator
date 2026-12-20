@@ -2,8 +2,42 @@
   "config": {
     "step": {
       "user": {
+        "title": "Bienvenue dans Clan Radar",
+        "description": "Créez un foyer pour connecter automatiquement les téléphones de la famille, ou utilisez votre accès à distance existant à Home Assistant. La configuration automatique utilise un service de connexion hébergé facultatif ; aucune ouverture de port n'est nécessaire.",
+        "menu_options": {
+          "relay_new": "Créer un foyer (recommandé)",
+          "relay_existing": "Connecter un foyer existant",
+          "direct": "Utiliser mon propre accès à distance"
+        }
+      },
+      "public_url": {
+        "title": "Votre adresse publique Home Assistant",
+        "description": "Les téléphones en données mobiles ont besoin d'une adresse qui atteint ce Home Assistant depuis l'extérieur, et Home Assistant n'en connaît pas encore.\n\nSi vous utilisez déjà un Cloudflare Tunnel, un proxy inverse ou une autre adresse distante, saisissez-la ici, par exemple {example}. (Vous pouvez aussi la définir dans Home Assistant sous Paramètres → Système → Réseau → URL de Home Assistant → Internet.)\n\nPas encore d'accès à distance ? Activez Home Assistant Cloud (Nabu Casa), ou configurez un Cloudflare Tunnel ou Tailscale : {guide_url}",
+        "data": {
+          "public_url": "Adresse publique (commence par https)"
+        }
+      },
+      "direct": {
         "title": "Clan Radar",
         "description": "Les téléphones de la famille enverront leur position à ce Home Assistant via : {via}.\n\nAprès la configuration, ajoutez des personnes depuis la carte Clan Radar et envoyez à chacune son lien de configuration."
+      },
+      "relay_new": {
+        "title": "Créez votre foyer",
+        "description": "Saisissez les informations de votre foyer. Clan Radar configure la connexion automatiquement. Le mot de passe de votre compte n'est pas enregistré dans Home Assistant. L'accès web montre les positions actuelles, via le service hébergé, à toute personne connectée au compte de votre foyer. Activez-le seulement avec l'accord des membres ; l'historique des trajets est une option à part.",
+        "data": {
+          "household_name": "Nom du foyer",
+          "household_email": "Adresse e-mail",
+          "household_password": "Mot de passe (au moins 12 caractères)",
+          "web_view_all_members": "Afficher la position actuelle de tous les membres de la famille sur le portail web du foyer, une fois connecté (avec leur accord)"
+        }
+      },
+      "relay_existing": {
+        "title": "Connecter un foyer existant",
+        "description": "Laissez le code vide pour reconnecter cette installation. Pour connecter une nouvelle installation, connectez-vous au [compte de votre foyer]({portal}), choisissez « Connect Home Assistant » et saisissez le code à usage unique. L'accès web montre les positions actuelles, via le service hébergé, à toute personne connectée au compte de votre foyer. Activez-le seulement avec l'accord des membres ; l'historique des trajets est une option à part.",
+        "data": {
+          "relay_pairing_code": "Code de connexion du foyer (facultatif pour reconnecter)",
+          "web_view_all_members": "Afficher la position actuelle de tous les membres de la famille sur le portail web du foyer, une fois connecté (avec leur accord)"
+        }
       },
       "bring_over": {
         "title": "Faites venir votre famille",
@@ -22,7 +56,7 @@
       },
       "bring_back": {
         "title": "Récupérez votre famille",
-        "description": "⚠️ **STOP : faites d'abord une sauvegarde de Home Assistant.** Allez dans **Paramètres → Système → Sauvegardes → Sauvegarder maintenant**, attendez la fin, puis revenez ici.\n\nCela ramène **{names}** : liens des téléphones, historique des positions, connexions Find My, adresses des lieux enregistrés, autorisations et alertes créées sur la carte.\n\n**Choisissez ensuite le même type de connexion qu'avant.** Ainsi, personne n'a à reconfigurer son téléphone.\n- Nabu Casa, Cloudflare, Tailscale → **Use my own remote access**\n- clanradar.net → **Connect an existing household**\n\nVos choix dans Configurer, comme le mode privé et la durée de conservation de l'historique, ont été perdus avec l'ancienne configuration. Vérifiez-les ensuite.",
+        "description": "⚠️ **STOP : faites d'abord une sauvegarde de Home Assistant.** Allez dans **Paramètres → Système → Sauvegardes → Sauvegarder maintenant**, attendez la fin, puis revenez ici.\n\nCela ramène **{names}** : liens des téléphones, historique des positions, connexions Find My, adresses des lieux enregistrés, autorisations et alertes créées sur la carte.\n\n**Choisissez ensuite le même type de connexion qu'avant.** Ainsi, personne n'a à reconfigurer son téléphone.\n- Nabu Casa, Cloudflare, Tailscale → **Utiliser mon propre accès à distance**\n- clanradar.net → **Connecter un foyer existant**\n\nVos choix dans Configurer, comme le mode privé et la durée de conservation de l'historique, ont été perdus avec l'ancienne configuration. Vérifiez-les ensuite.",
         "data": {
           "backup": "J'ai fait une sauvegarde et elle est terminée"
         }
@@ -33,6 +67,9 @@
       "no_remote_access": "Clan Radar a besoin que votre Home Assistant soit accessible depuis l'extérieur de votre domicile, pour que les téléphones en données mobiles puissent envoyer leur position.\n\nLe plus simple : activez l'accès à distance de Home Assistant Cloud (Nabu Casa). Alternatives gratuites : un tunnel Cloudflare avec votre propre domaine, ou Tailscale. Consultez le guide de configuration : {guide_url}\n\nPuis ajoutez à nouveau Clan Radar."
     },
     "error": {
+      "bad_url": "Utilisez l'adresse https complète que les téléphones atteignent depuis l'extérieur, comme {example} (pas une adresse IP ni un nom en .local).",
+      "bad_pairing": "Impossible de connecter votre foyer. Vérifiez votre connexion internet ou demandez un nouveau code de connexion.",
+      "bad_registration": "Impossible de créer votre foyer. Vérifiez l'e-mail, le mot de passe (12–128 caractères) et la connexion internet. Si vous avez déjà un compte, connectez votre foyer existant.",
       "backup_first": "Faites d'abord une sauvegarde, puis cochez la case. Rien n'a encore été modifié."
     }
   },
@@ -40,13 +77,67 @@
     "step": {
       "init": {
         "title": "Options de Clan Radar",
+        "description": "Gérez votre foyer, la connexion et les réglages de suivi.",
+        "menu_options": {
+          "relay_setup": "Configurer un foyer",
+          "relay_recover": "Reconnecter un foyer existant",
+          "direct_access": "Utiliser mon propre accès à distance",
+          "settings": "Réglages de suivi"
+        }
+      },
+      "settings": {
+        "title": "Options de Clan Radar",
         "data": {
           "retention_days": "Conserver l'historique des positions pendant (jours)",
           "move_speed_mph": "Passer les téléphones en suivi en direct au-dessus de cette vitesse (mph ; 15 mph font environ 24 km/h)",
+          "speeding_mph": "Compter comme excès de vitesse à partir de cette vitesse (mph ; 80 mph font environ 129 km/h)",
           "crash_check": "Vérification d'accident (demande « Tout va bien ? » après un possible accident, puis alerte la famille)",
+          "public_url": "Adresse HTTPS personnalisée de Home Assistant (facultatif ; sert aussi à configurer Localiser d'Apple)",
+          "geocoder_url": "Votre propre serveur d'adresses (Nominatim ou Photon, p. ex. http://192.168.1.10:2322 ; vide = OpenStreetMap public)",
+          "web_view_members": "Accès web : membres choisis quand tout le monde n'est pas partagé (vide = désactivé)",
+          "web_view_history": "Permettre de voir sur le web l'historique des trajets et les rapports de conduite des membres choisis (avec leur accord)",
+          "web_view_all_members": "Accès web : montrer tous les membres de la famille, actuels et futurs (avec leur accord ; passe avant la liste ci-dessous)",
+          "geocoder_backend": "Type de votre propre serveur d'adresses",
+          "valhalla_urls": "Votre propre serveur routier (Valhalla, p. ex. http://192.168.1.10:8002). Aucun recours à un service public. Séparez plusieurs adresses par des virgules.",
+          "owntracks_recorder_url": "Votre propre OwnTracks Recorder, pour importer d'anciennes positions (p. ex. http://192.168.1.10:8083 ; vide = aucun)",
           "zone_sync_unencrypted": "Mettre aussi à jour les lieux sur les téléphones sans chiffrement (anciens liens de configuration)"
+        },
+        "description": "Gérez l'historique des positions, le suivi en direct, les alertes de sécurité et les adresses facultatives de Home Assistant."
+      },
+      "relay_setup": {
+        "title": "Créez votre foyer",
+        "description": "Saisissez les informations de votre foyer. Clan Radar configure la connexion automatiquement. Le mot de passe de votre compte n'est pas enregistré dans Home Assistant. L'accès web montre les positions actuelles, via le service hébergé, à toute personne connectée au compte de votre foyer. Activez-le seulement avec l'accord des membres ; l'historique des trajets est une option à part.",
+        "data": {
+          "household_name": "Nom du foyer",
+          "household_email": "Adresse e-mail",
+          "household_password": "Mot de passe (au moins 12 caractères)",
+          "web_view_all_members": "Afficher la position actuelle de tous les membres de la famille sur le portail web du foyer, une fois connecté (avec leur accord)"
+        }
+      },
+      "relay_recover": {
+        "title": "Connecter un foyer existant",
+        "description": "Laissez le code vide pour reconnecter cette installation. Pour connecter une nouvelle installation, connectez-vous au [compte de votre foyer]({portal}), choisissez « Connect Home Assistant » et saisissez le code à usage unique. L'accès web montre les positions actuelles, via le service hébergé, à toute personne connectée au compte de votre foyer. Activez-le seulement avec l'accord des membres ; l'historique des trajets est une option à part.",
+        "data": {
+          "relay_pairing_code": "Code de connexion du foyer (facultatif pour reconnecter)",
+          "web_view_all_members": "Afficher la position actuelle de tous les membres de la famille sur le portail web du foyer, une fois connecté (avec leur accord)"
+        }
+      },
+      "direct_access": {
+        "title": "Utiliser votre propre accès à distance",
+        "description": "Utilisez votre accès à distance existant à Home Assistant, ou saisissez votre propre adresse HTTPS (par exemple {example}). Les informations de connexion de votre foyer sont conservées si vous revenez en arrière. Les téléphones peuvent avoir besoin de nouveaux liens de configuration après le changement.",
+        "data": {
+          "public_url": "Adresse HTTPS de Home Assistant (facultatif)"
         }
       }
+    },
+    "error": {
+      "bad_url": "Utilisez l'adresse https complète que les téléphones atteignent depuis l'extérieur, comme {example} (pas une adresse IP ni un nom en .local).",
+      "bad_geocoder": "Utilisez l'adresse web de votre serveur, comme http://192.168.1.10:8080.",
+      "bad_pairing": "Impossible de connecter votre foyer. Vérifiez votre connexion internet ou demandez un nouveau code de connexion.",
+      "already_linked": "Ce Home Assistant a déjà des informations de connexion enregistrées. Laissez le code vide pour le reconnecter.",
+      "bad_registration": "Impossible de créer votre foyer. Vérifiez l'e-mail, le mot de passe (12–128 caractères) et la connexion internet. Si vous avez déjà un compte, connectez votre foyer existant.",
+      "no_connection": "Home Assistant a besoin d'une adresse accessible de l'extérieur. Configurez l'accès à distance ou saisissez votre adresse HTTPS.",
+      "not_home": "Utilisez une adresse de votre réseau local, comme http://192.168.1.10:8002."
     }
   },
   "services": {
@@ -71,6 +162,24 @@
         "member": {
           "name": "Membre",
           "description": "Identifiant du membre Clan Radar"
+        }
+      }
+    },
+    "import_owntracks": {
+      "name": "Importer depuis OwnTracks Recorder",
+      "description": "Copie d'anciennes positions depuis votre propre OwnTracks Recorder. Configurez d'abord son serveur. Relancer l'import n'ajoute rien en double.",
+      "fields": {
+        "member": {
+          "name": "Membre",
+          "description": "Traceur Clan Radar ou identifiant du membre."
+        },
+        "user": {
+          "name": "Utilisateur Recorder",
+          "description": "Nom d'utilisateur dans Recorder ; par défaut, la personne Home Assistant ou l'identifiant du membre."
+        },
+        "days": {
+          "name": "Jours",
+          "description": "Nombre de jours à importer, dans la limite de votre réglage de conservation de l'historique."
         }
       }
     },

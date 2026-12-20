@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.9.8.1
+> [!CAUTION]
+> **🛑 Make a Home Assistant backup before you update:** Settings → System → Backups → Back up now. Coming from 0.9.1 or older?
+> Follow the [update steps](https://github.com/hurrell87/Clan-Radar/blob/main/docs/updating.md) and don't uninstall first.
+
+A small update for anyone using Home Assistant in a language other than English. Nothing changes for your phones or your map.
+
+- **Fixed: an error in the log at every start.** The first setup screen had the wrong text in every language except English.
+  Thanks to @GAFrank for finding the exact cause. (#145)
+- **The setup and Configure screens are now translated** into all 14 languages. Most of them were still in English. If something
+  reads oddly in your language, please tell us.
+
 ## 0.9.8
 > [!CAUTION]
 > **🛑 Make a Home Assistant backup before you update:** Settings → System → Backups → Back up now. Coming from 0.9.1 or older?

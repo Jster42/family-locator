@@ -2,8 +2,42 @@
   "config": {
     "step": {
       "user": {
+        "title": "Velkommen til Clan Radar",
+        "description": "Opprett en husstand for å koble til familiens telefoner automatisk, eller bruk den eksterne tilgangen du allerede har til Home Assistant. Det automatiske oppsettet bruker en valgfri driftet tilkoblingstjeneste; du trenger ikke å åpne porter.",
+        "menu_options": {
+          "relay_new": "Opprett en husstand (anbefales)",
+          "relay_existing": "Koble til en eksisterende husstand",
+          "direct": "Bruk min egen eksterne tilgang"
+        }
+      },
+      "public_url": {
+        "title": "Din offentlige Home Assistant-adresse",
+        "description": "Telefoner på mobildata trenger en adresse som når denne Home Assistant utenfra, og Home Assistant kjenner ikke til noen ennå.\n\nHvis du allerede bruker en Cloudflare Tunnel, en omvendt proxy eller en annen ekstern adresse, skriver du den her, for eksempel {example}. (Du kan også angi den i Home Assistant under Innstillinger → System → Nettverk → Home Assistant-URL → Internett.)\n\nIngen ekstern tilgang ennå? Slå på Home Assistant Cloud (Nabu Casa), eller sett opp en Cloudflare Tunnel eller Tailscale: {guide_url}",
+        "data": {
+          "public_url": "Offentlig adresse (starter med https)"
+        }
+      },
+      "direct": {
         "title": "Clan Radar",
         "description": "Familiens telefoner sender posisjonen sin til denne Home Assistant via: {via}.\n\nEtter oppsettet legger du til personer fra Clan Radar-kartet og sender hver av dem oppsettslenken sin."
+      },
+      "relay_new": {
+        "title": "Opprett husstanden din",
+        "description": "Skriv inn opplysningene om husstanden. Clan Radar setter opp tilkoblingen automatisk. Passordet til kontoen lagres ikke i Home Assistant. Nettilgang viser gjeldende posisjoner, via den driftede tjenesten, til alle som er logget inn på husstandens konto. Slå det bare på med medlemmenes tillatelse; turhistorikk er et eget valg.",
+        "data": {
+          "household_name": "Navn på husstanden",
+          "household_email": "E-postadresse",
+          "household_password": "Passord (minst 12 tegn)",
+          "web_view_all_members": "Vis gjeldende posisjon for alle familiemedlemmer i husstandens nettportal etter innlogging (med deres tillatelse)"
+        }
+      },
+      "relay_existing": {
+        "title": "Koble til en eksisterende husstand",
+        "description": "La koden stå tom for å koble til denne installasjonen igjen. For å koble til en ny installasjon logger du inn på [husstandens konto]({portal}), velger «Connect Home Assistant» og skriver inn engangskoden. Nettilgang viser gjeldende posisjoner, via den driftede tjenesten, til alle som er logget inn på husstandens konto. Slå det bare på med medlemmenes tillatelse; turhistorikk er et eget valg.",
+        "data": {
+          "relay_pairing_code": "Husstandens tilkoblingskode (valgfri ved ny tilkobling)",
+          "web_view_all_members": "Vis gjeldende posisjon for alle familiemedlemmer i husstandens nettportal etter innlogging (med deres tillatelse)"
+        }
       },
       "bring_over": {
         "title": "Ta med familien din",
@@ -22,7 +56,7 @@
       },
       "bring_back": {
         "title": "Hent tilbake familien din",
-        "description": "⚠️ **STOPP: ta først en sikkerhetskopi av Home Assistant.** Gå til **Innstillinger → System → Sikkerhetskopier → Sikkerhetskopier nå**, vent til den er ferdig, og kom så tilbake hit.\n\nDette henter tilbake **{names}**: telefonlenker, posisjonshistorikk, Find My-innlogginger, adresser til lagrede steder, tillatelser og varslene som er laget på kartet.\n\n**Velg deretter samme måte å koble til på som før.** Da trenger ingen å sette opp telefonen på nytt.\n- Nabu Casa, Cloudflare, Tailscale → **Use my own remote access**\n- clanradar.net → **Connect an existing household**\n\nValgene dine under Konfigurer, for eksempel privat modus og hvor lenge historikken lagres, forsvant med det gamle oppsettet. Sjekk dem igjen etterpå.",
+        "description": "⚠️ **STOPP: ta først en sikkerhetskopi av Home Assistant.** Gå til **Innstillinger → System → Sikkerhetskopier → Sikkerhetskopier nå**, vent til den er ferdig, og kom så tilbake hit.\n\nDette henter tilbake **{names}**: telefonlenker, posisjonshistorikk, Find My-innlogginger, adresser til lagrede steder, tillatelser og varslene som er laget på kartet.\n\n**Velg deretter samme måte å koble til på som før.** Da trenger ingen å sette opp telefonen på nytt.\n- Nabu Casa, Cloudflare, Tailscale → **Bruk min egen eksterne tilgang**\n- clanradar.net → **Koble til en eksisterende husstand**\n\nValgene dine under Konfigurer, for eksempel privat modus og hvor lenge historikken lagres, forsvant med det gamle oppsettet. Sjekk dem igjen etterpå.",
         "data": {
           "backup": "Jeg har tatt en sikkerhetskopi, og den er ferdig"
         }
@@ -33,6 +67,9 @@
       "no_remote_access": "Clan Radar trenger at Home Assistant kan nås utenfor hjemmet, slik at telefoner på mobildata kan sende posisjonen sin.\n\nEnklest: slå på fjerntilgang i Home Assistant Cloud (Nabu Casa). Gratis alternativer: en Cloudflare Tunnel med eget domene, eller Tailscale. Se oppsettsveiledningen: {guide_url}\n\nLegg deretter til Clan Radar på nytt."
     },
     "error": {
+      "bad_url": "Bruk hele https-adressen som telefonene når utenfra, for eksempel {example} (ikke en IP-adresse eller et .local-navn).",
+      "bad_pairing": "Kunne ikke koble til husstanden. Sjekk internettforbindelsen, eller be om en ny tilkoblingskode.",
+      "bad_registration": "Kunne ikke opprette husstanden. Sjekk e-post, passord (12–128 tegn) og internettforbindelse. Hvis du allerede har en konto, kobler du til den eksisterende husstanden.",
       "backup_first": "Ta først en sikkerhetskopi, og kryss så av i boksen. Ingenting er endret ennå."
     }
   },
@@ -40,13 +77,67 @@
     "step": {
       "init": {
         "title": "Alternativer for Clan Radar",
+        "description": "Administrer husstanden, tilkoblingen og sporingsinnstillingene.",
+        "menu_options": {
+          "relay_setup": "Sett opp en husstand",
+          "relay_recover": "Koble til en eksisterende husstand igjen",
+          "direct_access": "Bruk min egen eksterne tilgang",
+          "settings": "Sporingsinnstillinger"
+        }
+      },
+      "settings": {
+        "title": "Alternativer for Clan Radar",
         "data": {
           "retention_days": "Behold posisjonshistorikk i (dager)",
           "move_speed_mph": "Bytt telefoner til livesporing over denne hastigheten (mph; 15 mph er omtrent 24 km/t)",
+          "speeding_mph": "Regn det som fartsoverskridelse fra denne farten (mph; 80 mph er omtrent 129 km/t)",
           "crash_check": "Ulykkessjekk (spør «Går det bra?» etter en mulig ulykke og varsler deretter familien)",
+          "public_url": "Egen HTTPS-adresse til Home Assistant (valgfritt; brukes også til å sette opp Finn fra Apple)",
+          "geocoder_url": "Din egen adresseserver (Nominatim eller Photon, f.eks. http://192.168.1.10:2322; tom = offentlig OpenStreetMap)",
+          "web_view_members": "Nettilgang: valgte medlemmer når ikke alle deles (tom = av)",
+          "web_view_history": "Vis også turhistorikk og kjørerapporter på nettet for valgte medlemmer (krever deres tillatelse)",
+          "web_view_all_members": "Nettilgang: vis alle nåværende og fremtidige familiemedlemmer (med deres tillatelse; går foran listen nedenfor)",
+          "geocoder_backend": "Type for din egen adresseserver",
+          "valhalla_urls": "Din egen veiserver (Valhalla, f.eks. http://192.168.1.10:8002). En offentlig brukes aldri i stedet. Skill flere adresser med komma.",
+          "owntracks_recorder_url": "Din egen OwnTracks Recorder, for å importere eldre posisjoner (f.eks. http://192.168.1.10:8083; tom = ingen)",
           "zone_sync_unencrypted": "Oppdater også steder på telefoner uten kryptering (eldre oppsettlenker)"
+        },
+        "description": "Administrer posisjonshistorikk, direktesporing, sikkerhetsvarsler og valgfrie Home Assistant-adresser."
+      },
+      "relay_setup": {
+        "title": "Opprett husstanden din",
+        "description": "Skriv inn opplysningene om husstanden. Clan Radar setter opp tilkoblingen automatisk. Passordet til kontoen lagres ikke i Home Assistant. Nettilgang viser gjeldende posisjoner, via den driftede tjenesten, til alle som er logget inn på husstandens konto. Slå det bare på med medlemmenes tillatelse; turhistorikk er et eget valg.",
+        "data": {
+          "household_name": "Navn på husstanden",
+          "household_email": "E-postadresse",
+          "household_password": "Passord (minst 12 tegn)",
+          "web_view_all_members": "Vis gjeldende posisjon for alle familiemedlemmer i husstandens nettportal etter innlogging (med deres tillatelse)"
+        }
+      },
+      "relay_recover": {
+        "title": "Koble til en eksisterende husstand",
+        "description": "La koden stå tom for å koble til denne installasjonen igjen. For å koble til en ny installasjon logger du inn på [husstandens konto]({portal}), velger «Connect Home Assistant» og skriver inn engangskoden. Nettilgang viser gjeldende posisjoner, via den driftede tjenesten, til alle som er logget inn på husstandens konto. Slå det bare på med medlemmenes tillatelse; turhistorikk er et eget valg.",
+        "data": {
+          "relay_pairing_code": "Husstandens tilkoblingskode (valgfri ved ny tilkobling)",
+          "web_view_all_members": "Vis gjeldende posisjon for alle familiemedlemmer i husstandens nettportal etter innlogging (med deres tillatelse)"
+        }
+      },
+      "direct_access": {
+        "title": "Bruk din egen eksterne tilgang",
+        "description": "Bruk den eksterne tilgangen du allerede har til Home Assistant, eller skriv inn din egen HTTPS-adresse (for eksempel {example}). Husstandens tilkoblingsdetaljer beholdes hvis du vil bytte tilbake. Telefonene kan trenge nye oppsettslenker etter byttet.",
+        "data": {
+          "public_url": "HTTPS-adresse til Home Assistant (valgfritt)"
         }
       }
+    },
+    "error": {
+      "bad_url": "Bruk hele https-adressen som telefonene når utenfra, for eksempel {example} (ikke en IP-adresse eller et .local-navn).",
+      "bad_geocoder": "Bruk nettadressen til serveren din, for eksempel http://192.168.1.10:8080.",
+      "bad_pairing": "Kunne ikke koble til husstanden. Sjekk internettforbindelsen, eller be om en ny tilkoblingskode.",
+      "already_linked": "Denne Home Assistant har allerede lagrede tilkoblingsdetaljer. La koden stå tom for å koble til igjen.",
+      "bad_registration": "Kunne ikke opprette husstanden. Sjekk e-post, passord (12–128 tegn) og internettforbindelse. Hvis du allerede har en konto, kobler du til den eksisterende husstanden.",
+      "no_connection": "Home Assistant trenger en adresse som kan nås utenfra. Sett opp ekstern tilgang, eller skriv inn HTTPS-adressen din.",
+      "not_home": "Bruk en adresse på det lokale nettverket, for eksempel http://192.168.1.10:8002."
     }
   },
   "services": {
@@ -71,6 +162,24 @@
         "member": {
           "name": "Medlem",
           "description": "ID for Clan Radar-medlem"
+        }
+      }
+    },
+    "import_owntracks": {
+      "name": "Importer fra OwnTracks Recorder",
+      "description": "Kopierer eldre posisjoner fra din egen OwnTracks Recorder. Angi serveren først. Om du kjører det igjen, legges ingenting til dobbelt.",
+      "fields": {
+        "member": {
+          "name": "Medlem",
+          "description": "Clan Radar-sporer eller medlems-ID."
+        },
+        "user": {
+          "name": "Recorder-bruker",
+          "description": "Brukernavn i Recorder; ellers brukes personen i Home Assistant eller medlems-ID-en."
+        },
+        "days": {
+          "name": "Dager",
+          "description": "Antall dager som importeres, begrenset av innstillingen for historikk."
         }
       }
     },

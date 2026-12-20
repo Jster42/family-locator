@@ -2,8 +2,42 @@
   "config": {
     "step": {
       "user": {
+        "title": "Welkom bij Clan Radar",
+        "description": "Maak een huishouden aan om de telefoons van je gezin automatisch te verbinden, of gebruik je bestaande externe toegang tot Home Assistant. De automatische installatie gebruikt een optionele gehoste verbindingsdienst; je hoeft geen poorten open te zetten.",
+        "menu_options": {
+          "relay_new": "Een huishouden aanmaken (aanbevolen)",
+          "relay_existing": "Een bestaand huishouden verbinden",
+          "direct": "Mijn eigen externe toegang gebruiken"
+        }
+      },
+      "public_url": {
+        "title": "Je openbare Home Assistant-adres",
+        "description": "Telefoons op mobiele data hebben een adres nodig dat deze Home Assistant van buitenshuis bereikt, en Home Assistant kent er nog geen.\n\nGebruik je al een Cloudflare Tunnel, een reverse proxy of een ander extern adres? Typ het hier, bijvoorbeeld {example}. (Je kunt het ook in Home Assistant instellen onder Instellingen → Systeem → Netwerk → Home Assistant-URL → Internet.)\n\nNog geen externe toegang? Zet Home Assistant Cloud (Nabu Casa) aan, of stel een Cloudflare Tunnel of Tailscale in: {guide_url}",
+        "data": {
+          "public_url": "Openbaar adres (begint met https)"
+        }
+      },
+      "direct": {
         "title": "Clan Radar",
         "description": "De telefoons van het gezin sturen hun locatie naar deze Home Assistant via: {via}.\n\nVoeg na de installatie mensen toe via de Clan Radar-kaart en stuur iedereen zijn eigen installatielink."
+      },
+      "relay_new": {
+        "title": "Maak je huishouden aan",
+        "description": "Vul de gegevens van je huishouden in. Clan Radar stelt de verbinding automatisch in. Het wachtwoord van je account wordt niet in Home Assistant opgeslagen. Met webtoegang ziet iedereen die bij je huishoudaccount is aangemeld via de gehoste dienst de huidige locaties. Zet dit alleen aan met toestemming van de gezinsleden; de ritgeschiedenis is een aparte optie.",
+        "data": {
+          "household_name": "Naam van het huishouden",
+          "household_email": "E-mailadres",
+          "household_password": "Wachtwoord (minstens 12 tekens)",
+          "web_view_all_members": "Huidige locaties van alle gezinsleden tonen in het webportaal van het huishouden, na aanmelden (met hun toestemming)"
+        }
+      },
+      "relay_existing": {
+        "title": "Een bestaand huishouden verbinden",
+        "description": "Laat de code leeg om deze installatie opnieuw te verbinden. Wil je een nieuwe installatie verbinden, meld je dan aan bij je [huishoudaccount]({portal}), kies 'Connect Home Assistant' en vul de eenmalige code in. Met webtoegang ziet iedereen die bij je huishoudaccount is aangemeld via de gehoste dienst de huidige locaties. Zet dit alleen aan met toestemming van de gezinsleden; de ritgeschiedenis is een aparte optie.",
+        "data": {
+          "relay_pairing_code": "Verbindingscode van het huishouden (optioneel bij herstellen)",
+          "web_view_all_members": "Huidige locaties van alle gezinsleden tonen in het webportaal van het huishouden, na aanmelden (met hun toestemming)"
+        }
       },
       "bring_over": {
         "title": "Haal je gezin over",
@@ -22,7 +56,7 @@
       },
       "bring_back": {
         "title": "Haal je gezin terug",
-        "description": "⚠️ **STOP: maak eerst een back-up van Home Assistant.** Ga naar **Instellingen → Systeem → Back-ups → Nu back-up maken**, wacht tot die klaar is en kom dan hier terug.\n\nDit haalt **{names}** terug: telefoonlinks, locatiegeschiedenis, Find My-aanmeldingen, adressen van opgeslagen plaatsen, rechten en de meldingen die op de kaart zijn gemaakt.\n\n**Kies hierna dezelfde manier van verbinden als eerst.** Dan hoeft niemand zijn telefoon opnieuw in te stellen.\n- Nabu Casa, Cloudflare, Tailscale → **Use my own remote access**\n- clanradar.net → **Connect an existing household**\n\nJe keuzes onder Configureren, zoals de privémodus en hoe lang de geschiedenis bewaard blijft, zijn met de oude installatie verloren gegaan. Controleer ze daarna opnieuw.",
+        "description": "⚠️ **STOP: maak eerst een back-up van Home Assistant.** Ga naar **Instellingen → Systeem → Back-ups → Nu back-up maken**, wacht tot die klaar is en kom dan hier terug.\n\nDit haalt **{names}** terug: telefoonlinks, locatiegeschiedenis, Find My-aanmeldingen, adressen van opgeslagen plaatsen, rechten en de meldingen die op de kaart zijn gemaakt.\n\n**Kies hierna dezelfde manier van verbinden als eerst.** Dan hoeft niemand zijn telefoon opnieuw in te stellen.\n- Nabu Casa, Cloudflare, Tailscale → **Mijn eigen externe toegang gebruiken**\n- clanradar.net → **Een bestaand huishouden verbinden**\n\nJe keuzes onder Configureren, zoals de privémodus en hoe lang de geschiedenis bewaard blijft, zijn met de oude installatie verloren gegaan. Controleer ze daarna opnieuw.",
         "data": {
           "backup": "Ik heb een back-up gemaakt en die is klaar"
         }
@@ -33,6 +67,9 @@
       "no_remote_access": "Clan Radar heeft een Home Assistant nodig die van buiten je huis bereikbaar is, zodat telefoons op mobiele data hun locatie kunnen sturen.\n\nHet makkelijkst: zet externe toegang via Home Assistant Cloud (Nabu Casa) aan. Gratis alternatieven: een Cloudflare Tunnel met je eigen domein, of Tailscale. Zie de installatiehandleiding: {guide_url}\n\nVoeg Clan Radar daarna opnieuw toe."
     },
     "error": {
+      "bad_url": "Gebruik het volledige https-adres dat telefoons van buitenshuis bereiken, zoals {example} (geen IP-adres of .local-naam).",
+      "bad_pairing": "Je huishouden kon niet worden verbonden. Controleer je internetverbinding of vraag een nieuwe verbindingscode aan.",
+      "bad_registration": "Je huishouden kon niet worden aangemaakt. Controleer je e-mailadres, wachtwoord (12–128 tekens) en internetverbinding. Heb je al een account, verbind dan je bestaande huishouden.",
       "backup_first": "Maak eerst een back-up en vink dan het vakje aan. Er is nog niets veranderd."
     }
   },
@@ -40,13 +77,67 @@
     "step": {
       "init": {
         "title": "Opties voor Clan Radar",
+        "description": "Beheer je huishouden, de verbinding en de volginstellingen.",
+        "menu_options": {
+          "relay_setup": "Een huishouden instellen",
+          "relay_recover": "Een bestaand huishouden opnieuw verbinden",
+          "direct_access": "Mijn eigen externe toegang gebruiken",
+          "settings": "Volginstellingen"
+        }
+      },
+      "settings": {
+        "title": "Opties voor Clan Radar",
         "data": {
           "retention_days": "Locatiegeschiedenis bewaren (dagen)",
           "move_speed_mph": "Telefoons boven deze snelheid op live volgen zetten (mph; 15 mph is ongeveer 24 km/h)",
+          "speeding_mph": "Vanaf deze snelheid als te hard rijden tellen (mph; 80 mph is ongeveer 129 km/u)",
           "crash_check": "Ongevalscontrole (vraagt \"Gaat het goed?\" na een mogelijk ongeval en waarschuwt daarna de familie)",
+          "public_url": "Eigen HTTPS-adres van Home Assistant (optioneel; ook gebruikt om Zoek mijn van Apple in te stellen)",
+          "geocoder_url": "Je eigen adresserver (Nominatim of Photon, bijv. http://192.168.1.10:2322; leeg = openbare OpenStreetMap)",
+          "web_view_members": "Webtoegang: gekozen leden als niet iedereen wordt gedeeld (leeg = uit)",
+          "web_view_history": "Op het web ook de ritgeschiedenis en rijrapporten van de gekozen leden tonen (met hun toestemming)",
+          "web_view_all_members": "Webtoegang: alle huidige en toekomstige gezinsleden tonen (met hun toestemming; gaat voor de lijst hieronder)",
+          "geocoder_backend": "Soort van je eigen adresserver",
+          "valhalla_urls": "Je eigen wegenserver (Valhalla, bijv. http://192.168.1.10:8002). Er wordt nooit een openbare gebruikt. Scheid meerdere adressen met komma's.",
+          "owntracks_recorder_url": "Je eigen OwnTracks Recorder, om oudere locaties te importeren (bijv. http://192.168.1.10:8083; leeg = geen)",
           "zone_sync_unencrypted": "Plaatsen ook bijwerken op telefoons zonder versleuteling (oudere installatielinks)"
+        },
+        "description": "Beheer de locatiegeschiedenis, live volgen, veiligheidsmeldingen en optionele Home Assistant-adressen."
+      },
+      "relay_setup": {
+        "title": "Maak je huishouden aan",
+        "description": "Vul de gegevens van je huishouden in. Clan Radar stelt de verbinding automatisch in. Het wachtwoord van je account wordt niet in Home Assistant opgeslagen. Met webtoegang ziet iedereen die bij je huishoudaccount is aangemeld via de gehoste dienst de huidige locaties. Zet dit alleen aan met toestemming van de gezinsleden; de ritgeschiedenis is een aparte optie.",
+        "data": {
+          "household_name": "Naam van het huishouden",
+          "household_email": "E-mailadres",
+          "household_password": "Wachtwoord (minstens 12 tekens)",
+          "web_view_all_members": "Huidige locaties van alle gezinsleden tonen in het webportaal van het huishouden, na aanmelden (met hun toestemming)"
+        }
+      },
+      "relay_recover": {
+        "title": "Een bestaand huishouden verbinden",
+        "description": "Laat de code leeg om deze installatie opnieuw te verbinden. Wil je een nieuwe installatie verbinden, meld je dan aan bij je [huishoudaccount]({portal}), kies 'Connect Home Assistant' en vul de eenmalige code in. Met webtoegang ziet iedereen die bij je huishoudaccount is aangemeld via de gehoste dienst de huidige locaties. Zet dit alleen aan met toestemming van de gezinsleden; de ritgeschiedenis is een aparte optie.",
+        "data": {
+          "relay_pairing_code": "Verbindingscode van het huishouden (optioneel bij herstellen)",
+          "web_view_all_members": "Huidige locaties van alle gezinsleden tonen in het webportaal van het huishouden, na aanmelden (met hun toestemming)"
+        }
+      },
+      "direct_access": {
+        "title": "Je eigen externe toegang gebruiken",
+        "description": "Gebruik je bestaande externe toegang tot Home Assistant, of vul je eigen HTTPS-adres in (bijvoorbeeld {example}). De verbindingsgegevens van je huishouden blijven bewaard als je terug wilt. Na het wisselen hebben telefoons misschien nieuwe installatielinks nodig.",
+        "data": {
+          "public_url": "HTTPS-adres van Home Assistant (optioneel)"
         }
       }
+    },
+    "error": {
+      "bad_url": "Gebruik het volledige https-adres dat telefoons van buitenshuis bereiken, zoals {example} (geen IP-adres of .local-naam).",
+      "bad_geocoder": "Gebruik het webadres van je server, zoals http://192.168.1.10:8080.",
+      "bad_pairing": "Je huishouden kon niet worden verbonden. Controleer je internetverbinding of vraag een nieuwe verbindingscode aan.",
+      "already_linked": "Deze Home Assistant heeft al opgeslagen verbindingsgegevens. Laat de code leeg om opnieuw te verbinden.",
+      "bad_registration": "Je huishouden kon niet worden aangemaakt. Controleer je e-mailadres, wachtwoord (12–128 tekens) en internetverbinding. Heb je al een account, verbind dan je bestaande huishouden.",
+      "no_connection": "Home Assistant heeft een adres nodig dat van buiten bereikbaar is. Stel externe toegang in of vul je HTTPS-adres in.",
+      "not_home": "Gebruik een adres in je thuisnetwerk, zoals http://192.168.1.10:8002."
     }
   },
   "services": {
@@ -71,6 +162,24 @@
         "member": {
           "name": "Lid",
           "description": "Clan Radar-lid-ID"
+        }
+      }
+    },
+    "import_owntracks": {
+      "name": "Importeren uit OwnTracks Recorder",
+      "description": "Kopieert oudere locaties uit je eigen OwnTracks Recorder. Stel eerst de server in. Opnieuw uitvoeren voegt niets dubbel toe.",
+      "fields": {
+        "member": {
+          "name": "Gezinslid",
+          "description": "Clan Radar-tracker of lid-ID."
+        },
+        "user": {
+          "name": "Recorder-gebruiker",
+          "description": "Gebruikersnaam in Recorder; standaard de Home Assistant-persoon of het lid-ID."
+        },
+        "days": {
+          "name": "Dagen",
+          "description": "Aantal dagen om te importeren, beperkt door je bewaartermijn."
         }
       }
     },

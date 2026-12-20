@@ -1,8 +1,8 @@
-// Clan Radar card v2.29.8  https://github.com/hurrell87/Clan-Radar
+// Clan Radar card v2.29.9  https://github.com/hurrell87/Clan-Radar
 // custom:people-map-card -> live family map (Map / Satellite / 3D), trips, alerts, saved places, phones
 (() => {
   const ML_VER = '4.7.1';
-  const CARD_VER = '2.29.8';
+  const CARD_VER = '2.29.9';
   const WEB_PORTAL = ['/relay/account','/account'].includes(location.pathname);
   const ASSET_ROOT = WEB_PORTAL ? location.pathname + '/assets' : '/clan_radar_static';
   // Served by the integration itself (no CDN): works without internet access to unpkg and can't be swapped out.
@@ -24,7 +24,7 @@
   const GUIDE_URL = 'https://github.com/hurrell87/Clan-Radar/blob/main/docs/troubleshooting.md';
   const ISSUES_URL = 'https://github.com/hurrell87/Clan-Radar/issues';
   const RELEASES_URL = 'https://github.com/hurrell87/Clan-Radar/releases';
-  const NEW_VERSION = '0.9.8';
+  const NEW_VERSION = '0.9.8.1';
   const NEW_IN = [
     'Check in: tell the family where you are. Turn on Get check-ins in Settings to hear about theirs.',
     'Admins can send an alert to other people in the family too: tick their phone under Send to.',
@@ -88,6 +88,7 @@
     ['Still "not allowed" after turning it on', 'Newer OwnTracks for iPhone (26.2.3 and later) turns Allow external configuration off again after an update. Check it is still on, also turn on Remote configuration if you see it, then open the setup link again.'],
   ];
   const FIXED = [
+    ['0.9.8.1', ['In other languages, most of the setup and Configure screens were in English.']],
     ['0.9.8', ['Icons could go missing all over Home Assistant while Clan Radar was running.', 'Someone marked as a kid when they were added couldn\u2019t be changed afterwards.', 'An alert you had just changed showed its old settings until you reloaded the page.']],
     ['0.9.7', ['A page left open from before the new name said "Unknown command" for everything. It now says to refresh the page.']],
     ['0.9.6', ['iPhones that fell minutes behind while driving stayed behind. They now get settings that let them catch up.']],

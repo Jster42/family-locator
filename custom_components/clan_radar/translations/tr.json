@@ -2,8 +2,42 @@
   "config": {
     "step": {
       "user": {
+        "title": "Clan Radar'a hoş geldiniz",
+        "description": "Ailenizin telefonlarını otomatik bağlamak için bir hane oluşturun veya mevcut Home Assistant uzaktan erişiminizi kullanın. Otomatik kurulum, isteğe bağlı bir barındırılan bağlantı hizmeti kullanır; port yönlendirme gerekmez.",
+        "menu_options": {
+          "relay_new": "Hane oluştur (önerilir)",
+          "relay_existing": "Mevcut bir haneyi bağla",
+          "direct": "Kendi uzaktan erişimimi kullan"
+        }
+      },
+      "public_url": {
+        "title": "Herkese açık Home Assistant adresiniz",
+        "description": "Mobil veri kullanan telefonların bu Home Assistant'a ev dışından ulaşan bir adrese ihtiyacı var ve Home Assistant henüz böyle bir adres bilmiyor.\n\nZaten bir Cloudflare Tunnel, ters proxy veya başka bir uzak adres kullanıyorsanız buraya yazın, örneğin {example}. (Home Assistant'ta Ayarlar → Sistem → Ağ → Home Assistant URL'si → İnternet bölümünden de ayarlayabilirsiniz.)\n\nHenüz uzaktan erişiminiz yok mu? Home Assistant Cloud'u (Nabu Casa) açın veya bir Cloudflare Tunnel ya da Tailscale kurun: {guide_url}",
+        "data": {
+          "public_url": "Herkese açık adres (https ile başlar)"
+        }
+      },
+      "direct": {
         "title": "Clan Radar",
         "description": "Aile telefonları konumlarını bu Home Assistant'a şu yolla gönderecek: {via}.\n\nKurulumdan sonra Clan Radar haritasından kişileri ekle ve her birine kurulum bağlantısını gönder."
+      },
+      "relay_new": {
+        "title": "Hanenizi oluşturun",
+        "description": "Hane bilgilerinizi girin. Clan Radar bağlantıyı otomatik olarak ayarlar. Hesap parolanız Home Assistant'a kaydedilmez. Web erişimi, barındırılan hizmet üzerinden hane hesabınızda oturum açan herkese güncel konumları gösterir. Yalnızca üyelerin izniyle açın; yolculuk geçmişi ayrı bir seçenektir.",
+        "data": {
+          "household_name": "Hane adı",
+          "household_email": "E-posta adresi",
+          "household_password": "Parola (en az 12 karakter)",
+          "web_view_all_members": "Tüm aile üyelerinin güncel konumlarını, oturum açılan hane web portalında göster (izinleriyle)"
+        }
+      },
+      "relay_existing": {
+        "title": "Mevcut bir haneyi bağla",
+        "description": "Bu kurulumu yeniden bağlamak için kodu boş bırakın. Yeni bir kurulum bağlamak için [hane hesabınızda]({portal}) oturum açın, \"Connect Home Assistant\" seçeneğini seçin ve tek kullanımlık kodu girin. Web erişimi, barındırılan hizmet üzerinden hane hesabınızda oturum açan herkese güncel konumları gösterir. Yalnızca üyelerin izniyle açın; yolculuk geçmişi ayrı bir seçenektir.",
+        "data": {
+          "relay_pairing_code": "Hane bağlantı kodu (yeniden bağlanırken isteğe bağlı)",
+          "web_view_all_members": "Tüm aile üyelerinin güncel konumlarını, oturum açılan hane web portalında göster (izinleriyle)"
+        }
       },
       "bring_over": {
         "title": "Aileni buraya taşı",
@@ -22,7 +56,7 @@
       },
       "bring_back": {
         "title": "Aileni geri getir",
-        "description": "⚠️ **DUR: önce Home Assistant yedeği al.** **Ayarlar → Sistem → Yedekler → Şimdi yedekle** bölümüne git, bitmesini bekle, sonra buraya dön.\n\nBu işlem **{names}** için şunları geri getirir: telefon bağlantıları, konum geçmişi, Find My oturumları, kayıtlı yerlerin adresleri, izinler ve haritada oluşturulan uyarılar.\n\n**Sonra, daha önce kullandığın bağlantı yöntemini seç.** Böylece kimsenin telefonunu yeniden ayarlaması gerekmez.\n- Nabu Casa, Cloudflare, Tailscale → **Use my own remote access**\n- clanradar.net → **Connect an existing household**\n\nYapılandır bölümündeki seçimlerin, örneğin gizli mod ve geçmişin ne kadar saklanacağı, eski kurulumla birlikte silindi. Sonra bunları yeniden kontrol et.",
+        "description": "⚠️ **DUR: önce Home Assistant yedeği al.** **Ayarlar → Sistem → Yedekler → Şimdi yedekle** bölümüne git, bitmesini bekle, sonra buraya dön.\n\nBu işlem **{names}** için şunları geri getirir: telefon bağlantıları, konum geçmişi, Find My oturumları, kayıtlı yerlerin adresleri, izinler ve haritada oluşturulan uyarılar.\n\n**Sonra, daha önce kullandığın bağlantı yöntemini seç.** Böylece kimsenin telefonunu yeniden ayarlaması gerekmez.\n- Nabu Casa, Cloudflare, Tailscale → **Kendi uzaktan erişimimi kullan**\n- clanradar.net → **Mevcut bir haneyi bağla**\n\nYapılandır bölümündeki seçimlerin, örneğin gizli mod ve geçmişin ne kadar saklanacağı, eski kurulumla birlikte silindi. Sonra bunları yeniden kontrol et.",
         "data": {
           "backup": "Yedek aldım ve tamamlandı"
         }
@@ -33,6 +67,9 @@
       "no_remote_access": "Clan Radar'ın çalışması için Home Assistant'ının evin dışından erişilebilir olması gerekir; böylece mobil veri kullanan telefonlar konumlarını gönderebilir.\n\nEn kolayı: Home Assistant Cloud (Nabu Casa) uzaktan erişimini aç. Ücretsiz alternatifler: kendi alan adınla bir Cloudflare Tunnel veya Tailscale. Kurulum kılavuzuna bak: {guide_url}\n\nSonra Clan Radar'ı tekrar ekle."
     },
     "error": {
+      "bad_url": "Telefonların ev dışından ulaştığı tam https adresini kullanın, örneğin {example} (IP adresi veya .local adı değil).",
+      "bad_pairing": "Haneniz bağlanamadı. İnternet bağlantınızı kontrol edin veya yeni bir bağlantı kodu isteyin.",
+      "bad_registration": "Haneniz oluşturulamadı. E-posta adresinizi, parolanızı (12–128 karakter) ve internet bağlantınızı kontrol edin. Zaten bir hesabınız varsa mevcut hanenizi bağlayın.",
       "backup_first": "Önce yedek al, sonra kutuyu işaretle. Henüz hiçbir şey değiştirilmedi."
     }
   },
@@ -40,14 +77,67 @@
     "step": {
       "init": {
         "title": "Clan Radar seçenekleri",
+        "description": "Hanenizi, bağlantınızı ve takip ayarlarınızı yönetin.",
+        "menu_options": {
+          "relay_setup": "Hane kur",
+          "relay_recover": "Mevcut bir haneyi yeniden bağla",
+          "direct_access": "Kendi uzaktan erişimimi kullan",
+          "settings": "Takip ayarları"
+        }
+      },
+      "settings": {
+        "title": "Clan Radar seçenekleri",
         "data": {
           "retention_days": "Konum geçmişini sakla (gün)",
           "move_speed_mph": "Bu hızın üzerinde telefonları canlı takibe geçir (mph; 15 mph yaklaşık 24 km/s)",
-          "speeding_mph": "Bu hızda veya üzerinde hız ihlali say (mph)",
+          "speeding_mph": "Bu hızdan itibaren hız aşımı say (mph; 80 mph yaklaşık 129 km/sa)",
           "crash_check": "Kaza kontrolü (olası bir kazadan sonra \"İyi misin?\" diye sor, sonra aileyi uyar)",
+          "public_url": "Özel Home Assistant HTTPS adresi (isteğe bağlı; Apple Bul kurulumunda da kullanılır)",
+          "geocoder_url": "Kendi adres sunucunuz (Nominatim veya Photon, örn. http://192.168.1.10:2322; boş = herkese açık OpenStreetMap)",
+          "web_view_members": "Web erişimi: herkes paylaşılmadığında seçilen üyeler (boş = kapalı)",
+          "web_view_history": "Web'de seçilen üyelerin yolculuk geçmişinin ve sürüş raporlarının görülmesine izin ver (izinleri gerekir)",
+          "web_view_all_members": "Web erişimi: şimdiki ve gelecekteki tüm aile üyelerini göster (izinleriyle; aşağıdaki listeden önceliklidir)",
+          "geocoder_backend": "Kendi adres sunucunuzun türü",
+          "valhalla_urls": "Kendi yol sunucunuz (Valhalla, örn. http://192.168.1.10:8002). Yerine asla herkese açık bir sunucu kullanılmaz. Birden fazla adresi virgülle ayırın.",
+          "owntracks_recorder_url": "Eski konumları içe aktarmak için kendi OwnTracks Recorder'ınız (örn. http://192.168.1.10:8083; boş = yok)",
           "zone_sync_unencrypted": "Şifreleme olmayan telefonlarda da yerleri güncelle (eski kurulum bağlantıları)"
+        },
+        "description": "Konum geçmişini, canlı takibi, güvenlik uyarılarını ve isteğe bağlı Home Assistant adreslerini yönetin."
+      },
+      "relay_setup": {
+        "title": "Hanenizi oluşturun",
+        "description": "Hane bilgilerinizi girin. Clan Radar bağlantıyı otomatik olarak ayarlar. Hesap parolanız Home Assistant'a kaydedilmez. Web erişimi, barındırılan hizmet üzerinden hane hesabınızda oturum açan herkese güncel konumları gösterir. Yalnızca üyelerin izniyle açın; yolculuk geçmişi ayrı bir seçenektir.",
+        "data": {
+          "household_name": "Hane adı",
+          "household_email": "E-posta adresi",
+          "household_password": "Parola (en az 12 karakter)",
+          "web_view_all_members": "Tüm aile üyelerinin güncel konumlarını, oturum açılan hane web portalında göster (izinleriyle)"
+        }
+      },
+      "relay_recover": {
+        "title": "Mevcut bir haneyi bağla",
+        "description": "Bu kurulumu yeniden bağlamak için kodu boş bırakın. Yeni bir kurulum bağlamak için [hane hesabınızda]({portal}) oturum açın, \"Connect Home Assistant\" seçeneğini seçin ve tek kullanımlık kodu girin. Web erişimi, barındırılan hizmet üzerinden hane hesabınızda oturum açan herkese güncel konumları gösterir. Yalnızca üyelerin izniyle açın; yolculuk geçmişi ayrı bir seçenektir.",
+        "data": {
+          "relay_pairing_code": "Hane bağlantı kodu (yeniden bağlanırken isteğe bağlı)",
+          "web_view_all_members": "Tüm aile üyelerinin güncel konumlarını, oturum açılan hane web portalında göster (izinleriyle)"
+        }
+      },
+      "direct_access": {
+        "title": "Kendi uzaktan erişiminizi kullanın",
+        "description": "Mevcut Home Assistant uzaktan erişiminizi kullanın veya kendi HTTPS adresinizi girin (örneğin {example}). Geri dönerseniz diye hane bağlantı bilgileriniz saklanır. Değişiklikten sonra telefonların yeni kurulum bağlantılarına ihtiyacı olabilir.",
+        "data": {
+          "public_url": "Home Assistant HTTPS adresi (isteğe bağlı)"
         }
       }
+    },
+    "error": {
+      "bad_url": "Telefonların ev dışından ulaştığı tam https adresini kullanın, örneğin {example} (IP adresi veya .local adı değil).",
+      "bad_geocoder": "Sunucunuzun web adresini kullanın, örneğin http://192.168.1.10:8080.",
+      "bad_pairing": "Haneniz bağlanamadı. İnternet bağlantınızı kontrol edin veya yeni bir bağlantı kodu isteyin.",
+      "already_linked": "Bu Home Assistant'ta zaten kayıtlı bağlantı bilgileri var. Yeniden bağlamak için kodu boş bırakın.",
+      "bad_registration": "Haneniz oluşturulamadı. E-posta adresinizi, parolanızı (12–128 karakter) ve internet bağlantınızı kontrol edin. Zaten bir hesabınız varsa mevcut hanenizi bağlayın.",
+      "no_connection": "Home Assistant'ın dışarıdan ulaşılabilen bir adrese ihtiyacı var. Uzaktan erişimi ayarlayın veya HTTPS adresinizi girin.",
+      "not_home": "Yerel ağ adresi kullanın, örneğin http://192.168.1.10:8002."
     }
   },
   "services": {
@@ -72,6 +162,24 @@
         "member": {
           "name": "Üye",
           "description": "Kişinin Clan Radar takip cihazı (device_tracker.clan_radar_…). Yalnızca üye kimliği de çalışır."
+        }
+      }
+    },
+    "import_owntracks": {
+      "name": "OwnTracks Recorder'dan içe aktar",
+      "description": "Kendi OwnTracks Recorder'ınızdan eski konumları kopyalar. Önce sunucusunu ayarlayın. Yeniden çalıştırmak hiçbir şeyi iki kez eklemez.",
+      "fields": {
+        "member": {
+          "name": "Üye",
+          "description": "Clan Radar izleyicisi veya üye kimliği."
+        },
+        "user": {
+          "name": "Recorder kullanıcısı",
+          "description": "Recorder kullanıcı adı; belirtilmezse Home Assistant kişisi veya üye kimliği kullanılır."
+        },
+        "days": {
+          "name": "Günler",
+          "description": "İçe aktarılacak gün sayısı; geçmiş saklama ayarınızla sınırlıdır."
         }
       }
     },

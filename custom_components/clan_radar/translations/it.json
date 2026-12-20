@@ -2,8 +2,42 @@
   "config": {
     "step": {
       "user": {
+        "title": "Benvenuto in Clan Radar",
+        "description": "Crea un nucleo familiare per collegare automaticamente i telefoni della famiglia, oppure usa l'accesso remoto a Home Assistant che hai già. La configurazione automatica usa un servizio di connessione ospitato facoltativo; non serve aprire porte.",
+        "menu_options": {
+          "relay_new": "Crea un nucleo familiare (consigliato)",
+          "relay_existing": "Collega un nucleo familiare esistente",
+          "direct": "Usa il mio accesso remoto"
+        }
+      },
+      "public_url": {
+        "title": "Il tuo indirizzo pubblico di Home Assistant",
+        "description": "I telefoni con dati mobili hanno bisogno di un indirizzo che raggiunga questo Home Assistant da fuori casa, e Home Assistant non ne conosce ancora uno.\n\nSe usi già un Cloudflare Tunnel, un reverse proxy o un altro indirizzo remoto, scrivilo qui, ad esempio {example}. (Puoi anche impostarlo in Home Assistant in Impostazioni → Sistema → Rete → URL di Home Assistant → Internet.)\n\nNon hai ancora un accesso remoto? Attiva Home Assistant Cloud (Nabu Casa) oppure configura un Cloudflare Tunnel o Tailscale: {guide_url}",
+        "data": {
+          "public_url": "Indirizzo pubblico (inizia con https)"
+        }
+      },
+      "direct": {
         "title": "Clan Radar",
         "description": "I telefoni della famiglia invieranno la loro posizione a questo Home Assistant tramite: {via}.\n\nDopo la configurazione, aggiungi le persone dalla mappa di Clan Radar e invia a ciascuna il suo link di configurazione."
+      },
+      "relay_new": {
+        "title": "Crea il tuo nucleo familiare",
+        "description": "Inserisci i dati del tuo nucleo familiare. Clan Radar configurerà la connessione automaticamente. La password del tuo account non viene salvata in Home Assistant. L'accesso web mostra le posizioni attuali, tramite il servizio ospitato, a chiunque acceda all'account del nucleo familiare. Attivalo solo con il permesso dei membri; la cronologia dei viaggi è un'opzione separata.",
+        "data": {
+          "household_name": "Nome del nucleo familiare",
+          "household_email": "Indirizzo e-mail",
+          "household_password": "Password (almeno 12 caratteri)",
+          "web_view_all_members": "Mostra le posizioni attuali di tutta la famiglia nel portale web del nucleo familiare, dopo l'accesso (con il loro permesso)"
+        }
+      },
+      "relay_existing": {
+        "title": "Collega un nucleo familiare esistente",
+        "description": "Lascia vuoto il codice per ricollegare questa installazione. Per collegare una nuova installazione, accedi all'[account del nucleo familiare]({portal}), scegli \"Connect Home Assistant\" e inserisci il codice monouso. L'accesso web mostra le posizioni attuali, tramite il servizio ospitato, a chiunque acceda all'account del nucleo familiare. Attivalo solo con il permesso dei membri; la cronologia dei viaggi è un'opzione separata.",
+        "data": {
+          "relay_pairing_code": "Codice di connessione del nucleo familiare (facoltativo per ricollegare)",
+          "web_view_all_members": "Mostra le posizioni attuali di tutta la famiglia nel portale web del nucleo familiare, dopo l'accesso (con il loro permesso)"
+        }
       },
       "bring_over": {
         "title": "Porta qui la tua famiglia",
@@ -22,7 +56,7 @@
       },
       "bring_back": {
         "title": "Recupera la tua famiglia",
-        "description": "⚠️ **FERMATI: fai prima un backup di Home Assistant.** Vai su **Impostazioni → Sistema → Backup → Esegui backup ora**, aspetta che finisca, poi torna qui.\n\nVerranno recuperati **{names}**: link dei telefoni, cronologia delle posizioni, accessi a Find My, indirizzi dei luoghi salvati, permessi e gli avvisi creati sulla mappa.\n\n**Poi scegli lo stesso tipo di connessione che usavi prima.** Così nessuno deve riconfigurare il telefono.\n- Nabu Casa, Cloudflare, Tailscale → **Use my own remote access**\n- clanradar.net → **Connect an existing household**\n\nLe tue scelte in Configura, come la modalità privata e per quanto conservare la cronologia, sono andate perse con la vecchia configurazione. Ricontrollale dopo.",
+        "description": "⚠️ **FERMATI: fai prima un backup di Home Assistant.** Vai su **Impostazioni → Sistema → Backup → Esegui backup ora**, aspetta che finisca, poi torna qui.\n\nVerranno recuperati **{names}**: link dei telefoni, cronologia delle posizioni, accessi a Find My, indirizzi dei luoghi salvati, permessi e gli avvisi creati sulla mappa.\n\n**Poi scegli lo stesso tipo di connessione che usavi prima.** Così nessuno deve riconfigurare il telefono.\n- Nabu Casa, Cloudflare, Tailscale → **Usa il mio accesso remoto**\n- clanradar.net → **Collega un nucleo familiare esistente**\n\nLe tue scelte in Configura, come la modalità privata e per quanto conservare la cronologia, sono andate perse con la vecchia configurazione. Ricontrollale dopo.",
         "data": {
           "backup": "Ho fatto un backup ed è terminato"
         }
@@ -33,6 +67,9 @@
       "no_remote_access": "Clan Radar ha bisogno che il tuo Home Assistant sia raggiungibile da fuori casa, così i telefoni con dati mobili possono inviare la loro posizione.\n\nLa soluzione più semplice: attiva l'accesso remoto di Home Assistant Cloud (Nabu Casa). Alternative gratuite: un Cloudflare Tunnel con un tuo dominio, oppure Tailscale. Consulta la guida di configurazione: {guide_url}\n\nPoi aggiungi di nuovo Clan Radar."
     },
     "error": {
+      "bad_url": "Usa l'indirizzo https completo che i telefoni raggiungono da fuori casa, come {example} (non un indirizzo IP né un nome .local).",
+      "bad_pairing": "Impossibile collegare il nucleo familiare. Controlla la connessione a internet o richiedi un nuovo codice di connessione.",
+      "bad_registration": "Impossibile creare il nucleo familiare. Controlla e-mail, password (12–128 caratteri) e connessione a internet. Se hai già un account, collega il nucleo familiare esistente.",
       "backup_first": "Fai prima un backup, poi spunta la casella. Non è ancora stato cambiato nulla."
     }
   },
@@ -40,13 +77,67 @@
     "step": {
       "init": {
         "title": "Opzioni di Clan Radar",
+        "description": "Gestisci il nucleo familiare, la connessione e le impostazioni di localizzazione.",
+        "menu_options": {
+          "relay_setup": "Configura un nucleo familiare",
+          "relay_recover": "Ricollega un nucleo familiare esistente",
+          "direct_access": "Usa il mio accesso remoto",
+          "settings": "Impostazioni di localizzazione"
+        }
+      },
+      "settings": {
+        "title": "Opzioni di Clan Radar",
         "data": {
           "retention_days": "Conserva la cronologia delle posizioni per (giorni)",
           "move_speed_mph": "Passa i telefoni al monitoraggio in tempo reale sopra questa velocità (mph; 15 mph sono circa 24 km/h)",
+          "speeding_mph": "Considera eccesso di velocità da questa velocità in su (mph; 80 mph sono circa 129 km/h)",
           "crash_check": "Controllo incidente (chiede \"Stai bene?\" dopo un possibile incidente, poi avvisa la famiglia)",
+          "public_url": "Indirizzo HTTPS personalizzato di Home Assistant (facoltativo; usato anche per configurare Dov'è di Apple)",
+          "geocoder_url": "Il tuo server di indirizzi (Nominatim o Photon, ad es. http://192.168.1.10:2322; vuoto = OpenStreetMap pubblico)",
+          "web_view_members": "Accesso web: membri scelti quando non si condividono tutti (vuoto = disattivato)",
+          "web_view_history": "Consenti di vedere sul web la cronologia dei viaggi e i rapporti di guida dei membri scelti (serve il loro permesso)",
+          "web_view_all_members": "Accesso web: mostra tutti i membri della famiglia, attuali e futuri (con il loro permesso; ha la precedenza sull'elenco qui sotto)",
+          "geocoder_backend": "Tipo del tuo server di indirizzi",
+          "valhalla_urls": "Il tuo server stradale (Valhalla, ad es. http://192.168.1.10:8002). Non si ricorre mai a uno pubblico. Separa più indirizzi con una virgola.",
+          "owntracks_recorder_url": "Il tuo OwnTracks Recorder, per importare posizioni meno recenti (ad es. http://192.168.1.10:8083; vuoto = nessuno)",
           "zone_sync_unencrypted": "Aggiorna i luoghi anche sui telefoni senza crittografia (link di configurazione precedenti)"
+        },
+        "description": "Gestisci la cronologia delle posizioni, la localizzazione dal vivo, gli avvisi di sicurezza e gli indirizzi facoltativi di Home Assistant."
+      },
+      "relay_setup": {
+        "title": "Crea il tuo nucleo familiare",
+        "description": "Inserisci i dati del tuo nucleo familiare. Clan Radar configurerà la connessione automaticamente. La password del tuo account non viene salvata in Home Assistant. L'accesso web mostra le posizioni attuali, tramite il servizio ospitato, a chiunque acceda all'account del nucleo familiare. Attivalo solo con il permesso dei membri; la cronologia dei viaggi è un'opzione separata.",
+        "data": {
+          "household_name": "Nome del nucleo familiare",
+          "household_email": "Indirizzo e-mail",
+          "household_password": "Password (almeno 12 caratteri)",
+          "web_view_all_members": "Mostra le posizioni attuali di tutta la famiglia nel portale web del nucleo familiare, dopo l'accesso (con il loro permesso)"
+        }
+      },
+      "relay_recover": {
+        "title": "Collega un nucleo familiare esistente",
+        "description": "Lascia vuoto il codice per ricollegare questa installazione. Per collegare una nuova installazione, accedi all'[account del nucleo familiare]({portal}), scegli \"Connect Home Assistant\" e inserisci il codice monouso. L'accesso web mostra le posizioni attuali, tramite il servizio ospitato, a chiunque acceda all'account del nucleo familiare. Attivalo solo con il permesso dei membri; la cronologia dei viaggi è un'opzione separata.",
+        "data": {
+          "relay_pairing_code": "Codice di connessione del nucleo familiare (facoltativo per ricollegare)",
+          "web_view_all_members": "Mostra le posizioni attuali di tutta la famiglia nel portale web del nucleo familiare, dopo l'accesso (con il loro permesso)"
+        }
+      },
+      "direct_access": {
+        "title": "Usa il tuo accesso remoto",
+        "description": "Usa l'accesso remoto a Home Assistant che hai già, oppure inserisci il tuo indirizzo HTTPS (ad esempio {example}). I dati di connessione del nucleo familiare restano salvati se torni indietro. Dopo il cambio i telefoni potrebbero aver bisogno di nuovi link di configurazione.",
+        "data": {
+          "public_url": "Indirizzo HTTPS di Home Assistant (facoltativo)"
         }
       }
+    },
+    "error": {
+      "bad_url": "Usa l'indirizzo https completo che i telefoni raggiungono da fuori casa, come {example} (non un indirizzo IP né un nome .local).",
+      "bad_geocoder": "Usa l'indirizzo web del tuo server, come http://192.168.1.10:8080.",
+      "bad_pairing": "Impossibile collegare il nucleo familiare. Controlla la connessione a internet o richiedi un nuovo codice di connessione.",
+      "already_linked": "Questo Home Assistant ha già dei dati di connessione salvati. Lascia vuoto il codice per ricollegarlo.",
+      "bad_registration": "Impossibile creare il nucleo familiare. Controlla e-mail, password (12–128 caratteri) e connessione a internet. Se hai già un account, collega il nucleo familiare esistente.",
+      "no_connection": "Home Assistant ha bisogno di un indirizzo raggiungibile da fuori. Configura l'accesso remoto o inserisci il tuo indirizzo HTTPS.",
+      "not_home": "Usa un indirizzo della rete locale, come http://192.168.1.10:8002."
     }
   },
   "services": {
@@ -71,6 +162,24 @@
         "member": {
           "name": "Membro",
           "description": "ID del membro di Clan Radar"
+        }
+      }
+    },
+    "import_owntracks": {
+      "name": "Importa da OwnTracks Recorder",
+      "description": "Copia le posizioni meno recenti dal tuo OwnTracks Recorder. Configura prima il suo server. Se lo esegui di nuovo, non aggiunge nulla due volte.",
+      "fields": {
+        "member": {
+          "name": "Membro",
+          "description": "Tracker di Clan Radar o ID del membro."
+        },
+        "user": {
+          "name": "Utente di Recorder",
+          "description": "Nome utente in Recorder; se non indicato, si usa la persona di Home Assistant o l'ID del membro."
+        },
+        "days": {
+          "name": "Giorni",
+          "description": "Giorni da importare, entro il limite impostato per la cronologia."
         }
       }
     },

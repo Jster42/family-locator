@@ -2,8 +2,42 @@
   "config": {
     "step": {
       "user": {
+        "title": "Välkommen till Clan Radar",
+        "description": "Skapa ett hushåll för att ansluta familjens telefoner automatiskt, eller använd din befintliga fjärråtkomst till Home Assistant. Den automatiska konfigurationen använder en valfri värdbaserad anslutningstjänst; du behöver inte öppna några portar.",
+        "menu_options": {
+          "relay_new": "Skapa ett hushåll (rekommenderas)",
+          "relay_existing": "Anslut ett befintligt hushåll",
+          "direct": "Använd min egen fjärråtkomst"
+        }
+      },
+      "public_url": {
+        "title": "Din publika Home Assistant-adress",
+        "description": "Telefoner på mobildata behöver en adress som når den här Home Assistant utifrån, och Home Assistant känner inte till någon än.\n\nOm du redan använder en Cloudflare Tunnel, en omvänd proxy eller en annan fjärradress skriver du den här, till exempel {example}. (Du kan också ange den i Home Assistant under Inställningar → System → Nätverk → Home Assistant-URL → Internet.)\n\nIngen fjärråtkomst än? Slå på Home Assistant Cloud (Nabu Casa), eller konfigurera en Cloudflare Tunnel eller Tailscale: {guide_url}",
+        "data": {
+          "public_url": "Publik adress (börjar med https)"
+        }
+      },
+      "direct": {
         "title": "Clan Radar",
         "description": "Familjens telefoner skickar sin plats till den här Home Assistant via: {via}.\n\nEfter installationen lägger du till personer från Clan Radar-kartan och skickar var och en sin installationslänk."
+      },
+      "relay_new": {
+        "title": "Skapa ditt hushåll",
+        "description": "Ange hushållets uppgifter. Clan Radar ställer in anslutningen automatiskt. Kontots lösenord sparas inte i Home Assistant. Webbåtkomst visar aktuella positioner, via den värdbaserade tjänsten, för alla som är inloggade på hushållets konto. Slå bara på det med medlemmarnas tillåtelse; resehistorik är ett separat val.",
+        "data": {
+          "household_name": "Hushållets namn",
+          "household_email": "E-postadress",
+          "household_password": "Lösenord (minst 12 tecken)",
+          "web_view_all_members": "Visa alla familjemedlemmars aktuella positioner i hushållets webbportal efter inloggning (med deras tillåtelse)"
+        }
+      },
+      "relay_existing": {
+        "title": "Anslut ett befintligt hushåll",
+        "description": "Lämna koden tom för att återansluta den här installationen. För att ansluta en ny installation loggar du in på [hushållets konto]({portal}), väljer ”Connect Home Assistant” och anger engångskoden. Webbåtkomst visar aktuella positioner, via den värdbaserade tjänsten, för alla som är inloggade på hushållets konto. Slå bara på det med medlemmarnas tillåtelse; resehistorik är ett separat val.",
+        "data": {
+          "relay_pairing_code": "Hushållets anslutningskod (valfri vid återanslutning)",
+          "web_view_all_members": "Visa alla familjemedlemmars aktuella positioner i hushållets webbportal efter inloggning (med deras tillåtelse)"
+        }
       },
       "bring_over": {
         "title": "Ta med din familj",
@@ -22,7 +56,7 @@
       },
       "bring_back": {
         "title": "Hämta tillbaka din familj",
-        "description": "⚠️ **STOPP: gör först en säkerhetskopia av Home Assistant.** Gå till **Inställningar → System → Säkerhetskopior → Säkerhetskopiera nu**, vänta tills den är klar och kom sedan tillbaka hit.\n\nDet här hämtar tillbaka **{names}**: telefonlänkar, platshistorik, Find My-inloggningar, adresser till sparade platser, behörigheter och varningarna som skapats på kartan.\n\n**Välj sedan samma sätt att ansluta som du använde förut.** Då behöver ingen ställa in sin telefon igen.\n- Nabu Casa, Cloudflare, Tailscale → **Use my own remote access**\n- clanradar.net → **Connect an existing household**\n\nDina val under Konfigurera, till exempel privat läge och hur länge historiken sparas, försvann med den gamla installationen. Kontrollera dem igen efteråt.",
+        "description": "⚠️ **STOPP: gör först en säkerhetskopia av Home Assistant.** Gå till **Inställningar → System → Säkerhetskopior → Säkerhetskopiera nu**, vänta tills den är klar och kom sedan tillbaka hit.\n\nDet här hämtar tillbaka **{names}**: telefonlänkar, platshistorik, Find My-inloggningar, adresser till sparade platser, behörigheter och varningarna som skapats på kartan.\n\n**Välj sedan samma sätt att ansluta som du använde förut.** Då behöver ingen ställa in sin telefon igen.\n- Nabu Casa, Cloudflare, Tailscale → **Använd min egen fjärråtkomst**\n- clanradar.net → **Anslut ett befintligt hushåll**\n\nDina val under Konfigurera, till exempel privat läge och hur länge historiken sparas, försvann med den gamla installationen. Kontrollera dem igen efteråt.",
         "data": {
           "backup": "Jag har gjort en säkerhetskopia och den är klar"
         }
@@ -33,6 +67,9 @@
       "no_remote_access": "Clan Radar behöver att din Home Assistant går att nå utanför hemmet, så att telefoner på mobildata kan skicka sin plats.\n\nEnklast: slå på fjärråtkomst i Home Assistant Cloud (Nabu Casa). Gratis alternativ: en Cloudflare Tunnel med en egen domän, eller Tailscale. Se installationsguiden: {guide_url}\n\nLägg sedan till Clan Radar igen."
     },
     "error": {
+      "bad_url": "Använd den fullständiga https-adress som telefonerna når utifrån, till exempel {example} (inte en IP-adress eller ett .local-namn).",
+      "bad_pairing": "Det gick inte att ansluta hushållet. Kontrollera internetanslutningen eller begär en ny anslutningskod.",
+      "bad_registration": "Det gick inte att skapa hushållet. Kontrollera e-postadressen, lösenordet (12–128 tecken) och internetanslutningen. Om du redan har ett konto ansluter du ditt befintliga hushåll.",
       "backup_first": "Gör först en säkerhetskopia och kryssa sedan i rutan. Inget har ändrats ännu."
     }
   },
@@ -40,13 +77,67 @@
     "step": {
       "init": {
         "title": "Alternativ för Clan Radar",
+        "description": "Hantera hushållet, anslutningen och spårningsinställningarna.",
+        "menu_options": {
+          "relay_setup": "Konfigurera ett hushåll",
+          "relay_recover": "Återanslut ett befintligt hushåll",
+          "direct_access": "Använd min egen fjärråtkomst",
+          "settings": "Spårningsinställningar"
+        }
+      },
+      "settings": {
+        "title": "Alternativ för Clan Radar",
         "data": {
           "retention_days": "Spara platshistorik i (dagar)",
           "move_speed_mph": "Växla telefoner till livespårning över denna hastighet (mph; 15 mph är cirka 24 km/h)",
+          "speeding_mph": "Räkna som fortkörning från den här hastigheten (mph; 80 mph är cirka 129 km/h)",
           "crash_check": "Olyckskontroll (frågar ”Är du okej?” efter en möjlig olycka och larmar sedan familjen)",
+          "public_url": "Egen HTTPS-adress till Home Assistant (valfritt; används också för att ställa in Apples Hitta)",
+          "geocoder_url": "Din egen adresserver (Nominatim eller Photon, t.ex. http://192.168.1.10:2322; tomt = publika OpenStreetMap)",
+          "web_view_members": "Webbåtkomst: valda medlemmar när inte alla delas (tomt = av)",
+          "web_view_history": "Visa även resehistorik och körrapporter på webben för valda medlemmar (kräver deras tillåtelse)",
+          "web_view_all_members": "Webbåtkomst: visa alla nuvarande och framtida familjemedlemmar (med deras tillåtelse; gäller före listan nedan)",
+          "geocoder_backend": "Typ av egen adresserver",
+          "valhalla_urls": "Din egen vägserver (Valhalla, t.ex. http://192.168.1.10:8002). En publik används aldrig i stället. Skilj flera adresser åt med kommatecken.",
+          "owntracks_recorder_url": "Din egen OwnTracks Recorder, för att importera äldre positioner (t.ex. http://192.168.1.10:8083; tomt = ingen)",
           "zone_sync_unencrypted": "Uppdatera även platser på telefoner utan kryptering (äldre inställningslänkar)"
+        },
+        "description": "Hantera positionshistorik, spårning i realtid, säkerhetsaviseringar och valfria Home Assistant-adresser."
+      },
+      "relay_setup": {
+        "title": "Skapa ditt hushåll",
+        "description": "Ange hushållets uppgifter. Clan Radar ställer in anslutningen automatiskt. Kontots lösenord sparas inte i Home Assistant. Webbåtkomst visar aktuella positioner, via den värdbaserade tjänsten, för alla som är inloggade på hushållets konto. Slå bara på det med medlemmarnas tillåtelse; resehistorik är ett separat val.",
+        "data": {
+          "household_name": "Hushållets namn",
+          "household_email": "E-postadress",
+          "household_password": "Lösenord (minst 12 tecken)",
+          "web_view_all_members": "Visa alla familjemedlemmars aktuella positioner i hushållets webbportal efter inloggning (med deras tillåtelse)"
+        }
+      },
+      "relay_recover": {
+        "title": "Anslut ett befintligt hushåll",
+        "description": "Lämna koden tom för att återansluta den här installationen. För att ansluta en ny installation loggar du in på [hushållets konto]({portal}), väljer ”Connect Home Assistant” och anger engångskoden. Webbåtkomst visar aktuella positioner, via den värdbaserade tjänsten, för alla som är inloggade på hushållets konto. Slå bara på det med medlemmarnas tillåtelse; resehistorik är ett separat val.",
+        "data": {
+          "relay_pairing_code": "Hushållets anslutningskod (valfri vid återanslutning)",
+          "web_view_all_members": "Visa alla familjemedlemmars aktuella positioner i hushållets webbportal efter inloggning (med deras tillåtelse)"
+        }
+      },
+      "direct_access": {
+        "title": "Använd din egen fjärråtkomst",
+        "description": "Använd din befintliga fjärråtkomst till Home Assistant, eller ange din egen HTTPS-adress (till exempel {example}). Hushållets anslutningsuppgifter sparas om du vill byta tillbaka. Telefonerna kan behöva nya konfigurationslänkar efter bytet.",
+        "data": {
+          "public_url": "HTTPS-adress till Home Assistant (valfritt)"
         }
       }
+    },
+    "error": {
+      "bad_url": "Använd den fullständiga https-adress som telefonerna når utifrån, till exempel {example} (inte en IP-adress eller ett .local-namn).",
+      "bad_geocoder": "Använd serverns webbadress, till exempel http://192.168.1.10:8080.",
+      "bad_pairing": "Det gick inte att ansluta hushållet. Kontrollera internetanslutningen eller begär en ny anslutningskod.",
+      "already_linked": "Den här Home Assistant har redan sparade anslutningsuppgifter. Lämna koden tom för att återansluta.",
+      "bad_registration": "Det gick inte att skapa hushållet. Kontrollera e-postadressen, lösenordet (12–128 tecken) och internetanslutningen. Om du redan har ett konto ansluter du ditt befintliga hushåll.",
+      "no_connection": "Home Assistant behöver en adress som går att nå utifrån. Konfigurera fjärråtkomst eller ange din HTTPS-adress.",
+      "not_home": "Använd en adress i ditt lokala nätverk, till exempel http://192.168.1.10:8002."
     }
   },
   "services": {
@@ -71,6 +162,24 @@
         "member": {
           "name": "Medlem",
           "description": "Clan Radar-medlemmens id"
+        }
+      }
+    },
+    "import_owntracks": {
+      "name": "Importera från OwnTracks Recorder",
+      "description": "Kopierar äldre positioner från din egen OwnTracks Recorder. Ange dess server först. Om du kör det igen läggs inget till dubbelt.",
+      "fields": {
+        "member": {
+          "name": "Medlem",
+          "description": "Clan Radar-spårare eller medlems-ID."
+        },
+        "user": {
+          "name": "Recorder-användare",
+          "description": "Användarnamn i Recorder; annars används personen i Home Assistant eller medlems-ID."
+        },
+        "days": {
+          "name": "Dagar",
+          "description": "Antal dagar att importera, begränsat av din inställning för historik."
         }
       }
     },
