@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.9.8.3
+> [!CAUTION]
+> **🛑 Make a Home Assistant backup before you update:** Settings → System → Backups → Back up now. Coming from 0.9.1 or older?
+> Follow the [update steps](https://github.com/hurrell87/Clan-Radar/blob/main/docs/updating.md) and don't uninstall first.
+
+- **Fixed: Turn off in the Christmas greeting** sat right against the text since 0.9.8.1. It's back at the right edge. Found and
+  fixed by @neilbrencode. (#149, #150)
+
 ## 0.9.8.2
 > [!CAUTION]
 > **🛑 Make a Home Assistant backup before you update:** Settings → System → Backups → Back up now. Coming from 0.9.1 or older?
