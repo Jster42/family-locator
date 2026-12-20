@@ -12,7 +12,7 @@ import time
 from custom_components.clan_radar import spots
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 
-from custom_components.clan_radar.const import SIGNAL_MEMBER_UPDATED
+from custom_components.clan_radar.const import DOMAIN, SIGNAL_MEMBER_UPDATED
 
 from .test_end_drive import _setup
 
@@ -115,3 +115,38 @@ def test_the_clanradar_net_view_shows_the_same_pin():
     p = shown_point(Fl(), "sam")
     assert p["lat"] == LAT and p["acc"] == 10.0 and p["batt"] == 80 and p["tst"] == 5000
     assert shown_point(Fl(), "nobody") == {}
+
+
+def _stored(tst, north_m, east_m=0.0, acc=10, vel=None):
+    return {"tst": tst, "lat": LAT + north_m * M, "lon": LON + east_m * M / 0.766, "acc": acc, "vel": vel, "alt": None,
+            "cog": None, "batt": 90, "bs": 1, "conn": "m", "trig": None, "received": tst, "backfilled": 0}
+
+
+async def test_hours_old_readings_still_hold_the_pin_after_a_restart(hass):
+    """The real case (Dec 20): parked all night, two rough readings at 9:25 and 9:27, Home Assistant restarted an hour
+    later. Only the last 15 minutes of readings come back on a restart, so 0.9.8.4 showed the rough one."""
+    fl = await _setup(hass)
+    hass.states.async_set("zone.home", "0", {"latitude": LAT, "longitude": LON, "radius": 100, "passive": False})
+    now = int(time.time())
+    rows = [_stored(now - 16 * 3600 + i * 2, 25 + (i % 5) - 2, acc=10 if i % 9 else 90) for i in range(150)]   # evening
+    rows += [_stored(now - 3 * 3600 + i * 2, 25 + (i % 3) - 1, acc=10 + i % 6) for i in range(200)]               # morning
+    rows += [_stored(now - 3600 - 120, -25, -47, acc=47), _stored(now - 3600, 2, 50, acc=59)]                      # waking up
+    for r in rows:
+        await hass.async_add_executor_job(fl.db.add, "sam", r)
+    assert await hass.config_entries.async_reload(fl.entry.entry_id)
+    await hass.async_block_till_done()
+    fl = hass.data[DOMAIN]
+    assert fl.last["sam"]["acc"] == 59 and not fl._recent.get("sam")   # nothing from the last 15 minutes
+    st = hass.states.get("device_tracker.clan_radar_sam")
+    assert abs((st.attributes["latitude"] - LAT) / M - 25) < 4, st.attributes
+    assert st.attributes["gps_accuracy"] <= 15 and st.state == "home"
+
+
+async def test_late_sure_readings_count_for_the_pin(hass):
+    fl = await _setup(hass)
+    now = int(time.time())
+    for p in at_home(now - 900, step=30):          # sent after a while with no signal: all late
+        await fl._add_point("sam", p)
+    await fl._add_point("sam", pt(44, acc=59, tst=now - 5))
+    await fl._refresh_stays()
+    assert abs(off_by(fl.pin("sam"))) < 5
