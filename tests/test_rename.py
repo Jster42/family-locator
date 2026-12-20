@@ -15,6 +15,7 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from homeassistant import config_entries, data_entry_flow
 from homeassistant.helpers import device_registry as dr, entity_registry as er
+from homeassistant.helpers.icon import async_get_icons
 from homeassistant.setup import async_setup_component
 
 from custom_components.clan_radar.const import DOMAIN, STORAGE_KEY
@@ -66,6 +67,8 @@ async def test_old_home_is_brought_over(hass, tmp_path, hass_storage, person_dat
     if person_data == "dataclass":
         hass.data["person"] = PersonData(person_entities, people, yaml_people)
     assert await async_setup_component(hass, "persistent_notification", {})
+    loaded = []
+    hass.bus.async_listen("component_loaded", lambda e: loaded.append(e.data["component"]))
     cfg = hass.config.config_dir
     os.makedirs(os.path.join(cfg, ".storage", f"{OLD_DOMAIN}_findmy"), exist_ok=True)
     os.makedirs(os.path.join(cfg, OLD_DOMAIN), exist_ok=True)
@@ -99,6 +102,10 @@ async def test_old_home_is_brought_over(hass, tmp_path, hass_storage, person_dat
     await hass.async_block_till_done()
     entry = hass.config_entries.async_entries(DOMAIN)[0]
     assert entry.title == "Our family"
+    # Pages open from before the rename see their integration, so they ask; icons and translations still load (#138).
+    assert OLD_DOMAIN in hass.config.components and OLD_DOMAIN in loaded
+    assert OLD_DOMAIN not in hass.config.top_level_components
+    await async_get_icons(hass, "entity_component")
     assert entry.data == {"public_url": "https://ha.example.com"} and entry.options == {"retention_days": 90}
 
     # The old setup is gone; its entities, device and files now belong to clan_radar.
@@ -201,14 +208,12 @@ async def test_a_card_from_before_the_rename_hears_about_the_new_version(hass, h
     from custom_components.clan_radar import CARD_VERSION
 
     assert await async_setup_component(hass, "http", {})
-    loaded = []
-    hass.bus.async_listen("component_loaded", lambda e: loaded.append(e.data["component"]))
     entry = MockConfigEntry(domain=DOMAIN, data={})
     entry.add_to_hass(hass)
     assert await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
     await hass.data[DOMAIN].async_add_member("Sam")
-    assert OLD_DOMAIN in hass.config.components and OLD_DOMAIN in loaded  # the old card sees its integration, so it asks
+    assert OLD_DOMAIN not in hass.config.components  # nothing moved on this start: Home Assistant never hears the old name
     ws = await hass_ws_client(hass, hass_read_only_access_token)
     await ws.send_json_auto_id({"type": f"{OLD_DOMAIN}/members", "page": "/mobile-dashboard/home"})
     assert (await ws.receive_json())["result"] == {"card": CARD_VERSION, "members": []}  # nothing about the family

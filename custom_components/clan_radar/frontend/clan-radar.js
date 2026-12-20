@@ -1,8 +1,8 @@
-// Clan Radar card v2.29.7  https://github.com/hurrell87/Clan-Radar
+// Clan Radar card v2.29.8  https://github.com/hurrell87/Clan-Radar
 // custom:people-map-card -> live family map (Map / Satellite / 3D), trips, alerts, saved places, phones
 (() => {
   const ML_VER = '4.7.1';
-  const CARD_VER = '2.29.7';
+  const CARD_VER = '2.29.8';
   const WEB_PORTAL = ['/relay/account','/account'].includes(location.pathname);
   const ASSET_ROOT = WEB_PORTAL ? location.pathname + '/assets' : '/clan_radar_static';
   // Served by the integration itself (no CDN): works without internet access to unpkg and can't be swapped out.
@@ -24,8 +24,11 @@
   const GUIDE_URL = 'https://github.com/hurrell87/Clan-Radar/blob/main/docs/troubleshooting.md';
   const ISSUES_URL = 'https://github.com/hurrell87/Clan-Radar/issues';
   const RELEASES_URL = 'https://github.com/hurrell87/Clan-Radar/releases';
-  const NEW_VERSION = '0.9.7';
+  const NEW_VERSION = '0.9.8';
   const NEW_IN = [
+    'Check in: tell the family where you are. Turn on Get check-ins in Settings to hear about theirs.',
+    'Admins can send an alert to other people in the family too: tick their phone under Send to.',
+    'Alerts can be for Any place: one alert for every saved place, also ones you add later.',
     'On a computer, tap Full map to put the list away and see only the map. Make it your default in Settings.',
     'Better house numbers, anywhere in the world, found by your own Home Assistant.',
     'House number wrong? Tap the person, then Wrong address? and type the right one. It stays, for everyone.',
@@ -85,6 +88,7 @@
     ['Still "not allowed" after turning it on', 'Newer OwnTracks for iPhone (26.2.3 and later) turns Allow external configuration off again after an update. Check it is still on, also turn on Remote configuration if you see it, then open the setup link again.'],
   ];
   const FIXED = [
+    ['0.9.8', ['Icons could go missing all over Home Assistant while Clan Radar was running.', 'Someone marked as a kid when they were added couldn\u2019t be changed afterwards.', 'An alert you had just changed showed its old settings until you reloaded the page.']],
     ['0.9.7', ['A page left open from before the new name said "Unknown command" for everything. It now says to refresh the page.']],
     ['0.9.6', ['iPhones that fell minutes behind while driving stayed behind. They now get settings that let them catch up.']],
     ['0.9.5', ['Right after an update, the map could stay basic: no satellite or 3D, no holiday lights, and trips drawn for everyone. The full map now loads by itself.']],
@@ -815,6 +819,10 @@
     if (res.code !== 'Ok' || !res.routes || !res.routes.length) throw new Error('no route');
     return { mi: res.routes[0].distance / 1609.34, min: res.routes[0].duration / 60 };
   }
+
+  // An alert for every saved place instead of one.
+  const ANY_PLACE = 'any';
+  const ANY_TYPES = ['arrive', 'leave', 'arrive_leave'];
 
   /* ---------- check-ins: pure helpers (tests/test_checkin_card.py runs these in node) ---------- */
   const CHECKIN_FRESH_MS = 900e3;   // older than 15 minutes: the box says how old it is
@@ -2546,7 +2554,7 @@
       const revision = this._flRevision || 0;
       // Admins: tell Clan Radar which page the card is on, so tapped notifications open it.
       const page = h.user && h.user.is_admin ? (location.pathname || '').split('?')[0] : '';
-      h.callWS(page.length > 1 ? { type: 'clan_radar/members', page } : { type: 'clan_radar/members' }).then((r) => { if (revision !== (this._flRevision || 0)) return; setGeo(r.own_geocoder, r.own_roads, r.private_mode, (m) => this._hass.callWS(m)); if (privateMode && !ownRoads) this._drive = {}; if (!WEB_PORTAL) setDown(r.down); else setDown([]); this._personHomes = WEB_PORTAL ? {} : r.person_homes || {}; this._fl = r.members || []; setFlHeld(this._fl); this._flOk = true; this._me = r.me || null; this._hidden = r.hidden || []; this._colors = r.colors || {}; this._things = r.things || []; this._settings = r.settings || this._settings || null; this._ownPhones = r.my_phones || []; this._places = r.places || {}; setGeoFixes(r.address_fixes); this._keepAddresses(); this._flOwners(); this._ciGot(r); this._freshCard(r.card); })
+      h.callWS(page.length > 1 ? { type: 'clan_radar/members', page } : { type: 'clan_radar/members' }).then((r) => { if (revision !== (this._flRevision || 0)) return; setGeo(r.own_geocoder, r.own_roads, r.private_mode, (m) => this._hass.callWS(m)); if (privateMode && !ownRoads) this._drive = {}; if (!WEB_PORTAL) setDown(r.down); else setDown([]); this._personHomes = WEB_PORTAL ? {} : r.person_homes || {}; this._fl = r.members || []; setFlHeld(this._fl); this._flOk = true; this._me = r.me || null; this._hidden = r.hidden || []; this._colors = r.colors || {}; this._things = r.things || []; this._settings = r.settings || this._settings || null; this._ownPhones = r.my_phones || []; this._famPhones = WEB_PORTAL ? [] : r.family_phones || []; this._places = r.places || {}; setGeoFixes(r.address_fixes); this._keepAddresses(); this._flOwners(); this._ciGot(r); this._freshCard(r.card); })
         .catch(() => { this._flOk = false; failed = true; privateMode = true; ownRoads = false; setDown([]); this._personHomes = {}; })
         .finally(() => { this._flBusy = false; this._meReady = true; this._flAt = revision === (this._flRevision || 0) ? Date.now() : 0;
           // Home Assistant is still starting: ask again in a few seconds, not in half a minute.
@@ -3239,7 +3247,7 @@
         note.classList.toggle('show', !located.length);
       }
       this._drawLive();
-      const sig = persons.map((id) => { const s = h.states[id]; return id + s.state + s.last_updated + (this._isKidPerson(id) ? 'k' : ''); }).join('|') + (this._flash || '')
+      const sig = persons.map((id) => { const s = h.states[id]; return id + s.state + s.last_updated + (this._isKid(id) ? 'k' : ''); }).join('|') + (this._flash || '')
         + '#' + JSON.stringify(PREF) + this._panel + this._person + this._trip + this._hours + this._follow + this._followTrail + JSON.stringify(this._me) + this._hidden.join(',') + I18N.lang
         + (this._follow && this._person ? '#' + ((h.states[this._trk(this._person)] || {}).last_updated || '') : '')
         + '#' + Object.values(this._hist).map((r) => r.fetched + (r.loading ? 'l' : '')).join(',') + '#' + this._ciSig()
@@ -3350,7 +3358,7 @@
 
     _first(pid) { return String((this._hass.states[pid] && this._hass.states[pid].attributes.friendly_name) || pid).split(' ')[0]; }
 
-    _zoneName(z) { return z === 'zone.home' ? tr('Home') : (this._hass.states[z] && this._hass.states[z].attributes.friendly_name) || z; }
+    _zoneName(z) { return z === ANY_PLACE ? tr('Any place') : z === 'zone.home' ? tr('Home') : (this._hass.states[z] && this._hass.states[z].attributes.friendly_name) || z; }
 
     // The stored zone behind a zone entity, matched by its id only. The entity registry knows the id even if the
     // entity was renamed. Zones from configuration.yaml aren't in it and can't be changed here: null.
@@ -3467,6 +3475,23 @@
       return out;
     }
 
+    // Other people's phones an admin can add to an alert (#140): never picked by themselves.
+    _familyPhones() {
+      const mine = new Set(this._myPhones().map((p) => p.svc));
+      return (this._famPhones || []).filter((p) => !mine.has(p.svc));
+    }
+
+    // Who gets an alert, per login: each picked phone goes under the login it belongs to. One that isn't listed right
+    // now (its app is signed out, say) stays with whoever had it.
+    _alertSubs(notify, before) {
+      const me = this._hass.user.id, owner = {}, subs = {};
+      for (const [uid, svcs] of Object.entries(before || {})) for (const s of svcs) owner[s] = uid;
+      for (const p of this._familyPhones()) owner[p.svc] = p.user;
+      for (const p of this._myPhones()) owner[p.svc] = me;
+      for (const s of notify) (subs[owner[s] || me] = subs[owner[s] || me] || []).push(s);
+      return subs;
+    }
+
     _whoText(m) {
       const names = peopleOf(m).map((p) => this._first(p));
       return names.length > 2 ? names.slice(0, -1).join(', ') + ' & ' + names[names.length - 1] : names.join(' & ');
@@ -3556,6 +3581,12 @@
       return labels.includes('kid') || (!!this._kidId && labels.includes(this._kidId));
     }
 
+    // Marked as a kid: with the Kid label on their person, or when they were added to Clan Radar (#140).
+    _isKid(pid) {
+      const m = (this._fl || []).find((x) => x.id === this._flMemberOf(pid));
+      return this._isKidPerson(pid) || !!(m && m.kid);
+    }
+
     // Which logins are Home Assistant administrators (read only). A kid's login that is one can still see and change
     // everything: the card says so, and leaves changing it to Settings → People.
     async _loadAdmins() {
@@ -3616,7 +3647,8 @@
       const who = one ? this._first(people[0]) : trigWho;
       let triggers, msg, perPerson = null;
       const conditions = [];
-      let mode = 'single';
+      let mode = 'single', tag = id;
+      const vars = { cr_rule: r };
       if (r.type === 'speeding') {
         // Fired by Clan Radar once per speeding stretch (see "How speeding is checked" in ⋮ → Settings).
         triggers = [{ trigger: 'event', event_type: 'clan_radar_driving_event', event_data: { kind: 'speeding' } }];
@@ -3627,6 +3659,27 @@
         const evWho = one ? who : "{{ ((" + EVD + ".get('name') or '').split(' ')[0]) or " + JSON.stringify(fallbackWho) + ' }}';
         msg = tr('{who} is speeding: {speed} (speeding is {limit} or faster)', { who: evWho, speed: sp('peak_mph'), limit: sp('threshold_mph') });
         mode = 'queued';
+      } else if (r.zone === ANY_PLACE) {
+        // Goes by the place Home Assistant shows for them (a place's name, home or not_home), so it needs no changes
+        // when places come, go or get a new name. Anything else a tracker shows (like "charging") isn't a place.
+        triggers = [{ trigger: 'state', entity_id: one ? people[0] : people, not_from: ['unknown', 'unavailable'], not_to: ['unknown', 'unavailable'] }];
+        const state = (k) => `(trigger.get('${k}').state if trigger.get('${k}') else '')`;
+        const named = (k) => `{% set s = ${state(k)} %}{{ ${JSON.stringify(tr('Home'))} if s == 'home' else s if s in cr_places else '' }}`;
+        Object.assign(vars, {
+          cr_places: "{{ states.zone | rejectattr('attributes.passive', 'eq', true) | map(attribute='name') | list }}",
+          cr_from: named('from_state'),
+          cr_to: named('to_state'),
+        });
+        const known = (k) => `${state(k)} in cr_places + ['home', 'not_home']`;
+        conditions.push({ condition: 'template', value_template: `{{ ${known('from_state')} and ${known('to_state')} }}` });
+        if (r.type !== 'arrive_leave') conditions.push({ condition: 'template', value_template: `{{ ${r.type === 'arrive' ? 'cr_to' : 'cr_from'} != '' }}` });
+        const at = (k) => `{{ ${k} or ${JSON.stringify(place)} }}`;  // a manual test run has no place
+        const arrived = tr('{who} arrived at {place}', { who, place: at('cr_to') }), left = tr('{who} left {place}', { who, place: at('cr_from') });
+        msg = r.type === 'arrive' ? arrived : r.type === 'leave' ? left
+          : "{% if cr_from != '' and cr_to != '' %}" + tr('{who} left {from} and arrived at {to}', { who, from: at('cr_from'), to: at('cr_to') }) + "{% elif cr_from != '' %}" + left + '{% else %}' + arrived + '{% endif %}';
+        // Two people moving at once: each gets their own message, and the second doesn't replace the first.
+        mode = 'queued';
+        if (!one) tag = id + "_{{ trigger.get('entity_id') or '' }}";
       } else if (r.type === 'arrive') {
         triggers = [{ trigger: 'zone', entity_id: one ? people[0] : people, zone: r.zone, event: 'enter' }];
         msg = tr('{who} arrived at {place}', { who, place });
@@ -3656,7 +3709,7 @@
       const open = r.open || (location.pathname || '/').split('?')[0] || '/';
       const send = (message) => phones.map((svc) => ({
         action: 'notify.' + svc,
-        data: { title: 'Clan Radar', message, data: { tag: id, clickAction: open, url: open, priority: 'high', ttl: 0, channel: 'Clan Radar alerts' } },
+        data: { title: 'Clan Radar', message, data: { tag, clickAction: open, url: open, priority: 'high', ttl: 0, channel: 'Clan Radar alerts' } },
       }));
       const actions = perPerson
         ? [{ repeat: { for_each: people, sequence: [{ condition: 'template', value_template: perPerson.there }, ...send(perPerson.msg)] } }]
@@ -3666,7 +3719,7 @@
         alias: 'Family Alert: ' + this._ruleText(r),
         description: 'Made on the Clan Radar page. Only notifies the phones picked by the person who set it up.',
         mode,
-        variables: { cr_rule: r },
+        variables: vars,
         triggers,
         conditions,
         actions,
@@ -3695,6 +3748,12 @@
       const types = [['not_left', tr("Hasn't left a place by a certain time")], ['not_arrived', tr("Hasn't arrived at a place by a certain time")], ['arrive', tr('Arrives at a place')], ['leave', tr('Leaves a place')], ['arrive_leave', tr('Arrives at or leaves a place')], ['speeding', tr('Is speeding')]];
       const zones = this._zones();
       const spdg = f.type === 'speeding';
+      const family = this._familyPhones();
+      const box = (p, label) => `<label class="chk"><input type="checkbox" name="notify" value="${esc(p.svc)}" ${f.notify.includes(p.svc) ? 'checked' : ''}>${esc(label)}</label>`;
+      // One alert for every place. Not for "hasn't left by": that needs one place to look at.
+      const anyOk = ANY_TYPES.includes(f.type);
+      if (f.zone === ANY_PLACE && !anyOk && !spdg) f.zone = (zones.find((z) => z.id !== 'zone.home') || zones[0] || { id: 'zone.home' }).id;
+      if (anyOk) zones.unshift({ id: ANY_PLACE, name: tr('Any place') });
       if (f.zone && !zones.find((z) => z.id === f.zone)) zones.push({ id: f.zone, name: f.zoneLabel || tr('New place') });
       const timed = f.type === 'not_left' || f.type === 'not_arrived';
       return `<div class="form">
@@ -3707,13 +3766,17 @@
         ${spdg ? `<div class="hint">${tr('You get this when they drive at {speed} or faster for 10 seconds or more, once per stretch of speeding. That speed is set for the whole family in ⋮ → Settings.', { speed: this._speedingText() })}</div>` : ''}
         <label class="f" ${spdg ? 'style="display:none"' : ''}>${tr('Place')}</label>
         <div class="row" ${spdg ? 'style="display:none"' : ''}><select class="in" name="zone">${zones.map((z) => `<option value="${esc(z.id)}" ${f.zone === z.id ? 'selected' : ''}>${esc(z.name)}</option>`).join('')}</select><button class="btn small ghost" data-act="new-place">${tr('+ New place')}</button></div>
+        ${anyOk && f.zone === ANY_PLACE ? `<div class="hint">${tr('One alert for every saved place, also ones you add later.')}</div>` : ''}
         ${timed ? `<label class="f">${tr('By this time')}</label><input class="in" type="time" name="time" value="${esc(f.time)}">` : ''}
         <label class="f">${tr('On these days')}</label>
         <div class="days">${DAYS.map((d) => `<button class="day ${f.days.includes(d) ? 'on' : ''}" data-act="day" data-day="${d}">${DAY_NAME[d]}</button>`).join('')}</div>
         ${timed ? `<div class="hint">${tr("It only alerts if they're actually at that place at that time, so weeks they're somewhere else are skipped on their own.")}</div>` : ''}
         <label class="f">${tr('Send to')}</label>
-        ${phones.length ? phones.map((p) => `<label class="chk"><input type="checkbox" name="notify" value="${esc(p.svc)}" ${f.notify.includes(p.svc) ? 'checked' : ''}>${esc(p.name)}</label>`).join('') : `<div class="msg">${tr("Your account has no phone with the Home Assistant app signed in, so there's nowhere to send this alert.")}</div>`}
+        ${phones.map((p) => box(p, p.name)).join('')}
+        ${family.length ? `<div class="hint">${tr("Other people's phones. They get the alert too, and only an admin can change that.")}</div>${family.map((p) => box(p, String(p.who || '').split(' ')[0] + ' · ' + p.name)).join('')}` : ''}
+        ${phones.length || family.length ? '' : `<div class="msg">${tr("Your account has no phone with the Home Assistant app signed in, so there's nowhere to send this alert.")}</div>`}
         <div class="hint">${tr('Only the phones you pick here get this alert. Nobody else is notified.')}</div>
+        <div class="hint">${tr("Someone's phone not listed? They need the Home Assistant app, signed in with the login connected to them under Settings → People.")}</div>
         ${f.err ? `<div class="msg">${esc(f.err)}</div>` : ''}
         <div class="row"><button class="btn ghost" data-act="cancel">${tr('Cancel')}</button><button class="btn" data-act="save-alert">${f.saving ? tr('Saving…') : f.editId ? tr('Save changes') : tr('Save alert')}</button></div>
       </div>`;
@@ -3954,11 +4017,31 @@
         if (!m) return;
         const subs = subsOf(m);
         this._form = { kind: 'alert', editId: r.id, owner: m.owner, open: m.open, subs, people: peopleOf(m).slice(), type: m.type, zone: m.zone || 'zone.home',
-          time: m.time || '07:30', days: (m.days || []).slice(), notify: (subs[h.user.id] || []).slice() };
+          time: m.time || '07:30', days: (m.days || []).slice(), notify: [...new Set(Object.values(subs).flat())] };
         return this._showForm();
       }
       if (act === 'acc-open') return this._openAccess(el.dataset.uid, el.dataset.pid, f && f.kind === 'acclist' ? f : null);
       if (act === 'acc-others') return this._openAccList();
+      if (act === 'login-connect') {
+        const pid = el.dataset.pid, uid = el.dataset.uid;
+        if (this._confirm !== 'login:' + uid) {
+          this._confirm = 'login:' + uid;
+          clearTimeout(this._confirmT);
+          this._confirmT = setTimeout(() => { this._confirm = null; if (this._form && this._form.kind === 'acclist') this._showForm(); }, 4000);
+          return this._showForm();
+        }
+        this._confirm = null;
+        let err = null;
+        try {
+          const p = ((await h.callWS({ type: 'person/list' })).storage || []).find((x) => 'person.' + x.id === pid);
+          if (!p) throw new Error(tr("this person was set up in Home Assistant's files, so it can't be changed here"));
+          if (p.user_id) throw new Error(tr('they already have a login'));
+          await h.callWS({ type: 'person/update', person_id: p.id, name: p.name, user_id: uid, device_trackers: p.device_trackers || [], picture: p.picture || null });
+        } catch (e) { err = tr("Couldn't change that: {err}", { err: errText(e) }); }
+        await this._openAccList();
+        if (err && this._form && this._form.kind === 'acclist') { this._form.note = err; this._showForm(); }
+        return;
+      }
       if (act === 'hide-person' || act === 'unhide-person') {
         const pid = el.dataset.id, hide = act === 'hide-person';
         if (hide && this._confirm !== 'hide:' + pid) {
@@ -4278,13 +4361,15 @@
         f.saving = true;
         this._showForm();
         // Editing keeps the alert's id (so pausing and other parents' "Get these too" carry on), its owner,
-        // and everyone else who gets it (#71).
+        // and everyone else who gets it, whose phones are ticked in the form too (#71).
         const id = f.editId || 'cr_' + Date.now();
         const ppl = this._persons.filter((p) => f.people.includes(p)).concat(f.people.filter((p) => !this._persons.includes(p)));
-        const subs = f.editId ? { ...(f.subs || {}), [h.user.id]: f.notify } : { [h.user.id]: f.notify };
+        const subs = this._alertSubs(f.notify, f.subs);
         const rule = { owner: f.editId ? f.owner : h.user.id, person: ppl[0], people: ppl, open: f.editId && f.open ? f.open : (location.pathname || '/').split('?')[0], type: f.type, zone: f.type === 'speeding' ? null : f.zone, time: timed ? f.time : null, days: DAYS.filter((d) => f.days.includes(d)), subs };
         try {
-          await h.callApi('POST', 'config/automation/config/' + id, this._ruleAutomation(id, rule));
+          const cfg = this._ruleAutomation(id, rule);
+          await h.callApi('POST', 'config/automation/config/' + id, cfg);
+          for (const r of Object.values(this._rules || {})) if (r.id === id) r.cfg = cfg;  // or Edit shows it as it was
           this._form = null;
           this._rulesSig = '';
           this._showForm();
@@ -4412,20 +4497,31 @@
       }
       if (act === 'kid-toggle') {
         const pid = el.dataset.id;
-        const makeKid = !this._isKidPerson(pid);
+        const makeKid = !this._isKid(pid);
+        const member = (this._fl || []).find((x) => x.id === this._flMemberOf(pid));
+        const ent = h.entities && h.entities[pid];
         try {
-          let kidId = this._kidId || 'kid';
-          const labels = await h.callWS({ type: 'config/label_registry/list' });
-          const found = labels.find((l) => l.label_id === 'kid' || String(l.name).toLowerCase() === 'kid');
-          if (found) kidId = found.label_id;
-          else if (makeKid) kidId = (await h.callWS({ type: 'config/label_registry/create', name: 'Kid', icon: 'mdi:human-child', color: 'amber' })).label_id;
-          this._kidId = kidId;
-          const ent = h.entities && h.entities[pid];
-          const cur = (ent && ent.labels) || [];
-          const next = makeKid ? [...new Set([...cur, kidId])] : cur.filter((x) => x !== kidId && x !== 'kid');
-          await h.callWS({ type: 'config/entity_registry/update', entity_id: pid, labels: next });
+          // The label goes on their person. Without one that can carry it, or to undo what was ticked when they were
+          // added, it's kept with their phone in Clan Radar.
+          const onPerson = pid.startsWith('person.') && !!ent;
+          if (member && (makeKid ? !onPerson : member.kid)) {
+            await h.callWS({ type: 'clan_radar/update', member: member.id, kid: makeKid });
+            member.kid = makeKid;
+          }
+          if (onPerson && (makeKid || this._isKidPerson(pid))) {
+            let kidId = this._kidId || 'kid';
+            const labels = await h.callWS({ type: 'config/label_registry/list' });
+            const found = labels.find((l) => l.label_id === 'kid' || String(l.name).toLowerCase() === 'kid');
+            if (found) kidId = found.label_id;
+            else if (makeKid) kidId = (await h.callWS({ type: 'config/label_registry/create', name: 'Kid', icon: 'mdi:human-child', color: 'amber' })).label_id;
+            this._kidId = kidId;
+            const cur = ent.labels || [];
+            const next = makeKid ? [...new Set([...cur, kidId])] : cur.filter((x) => x !== kidId && x !== 'kid');
+            await h.callWS({ type: 'config/entity_registry/update', entity_id: pid, labels: next });
+          }
           if (makeKid) await this._loadAdmins();
-          this._flash = makeKid ? this._kidIsAdmin(pid) ? this._kidAdminText(pid) : tr("{name} is now marked as a kid. Their login can't change settings or alerts.", { name: this._first(pid) }) : tr('{name} is no longer marked as a kid. To let them manage alerts too, turn on Administrator for their login in Settings → People.', { name: this._first(pid) });
+          this._flash = !(h.states[pid] && h.states[pid].attributes.user_id) ? (makeKid ? tr('{name} is now marked as a kid.', { name: this._first(pid) }) : tr('{name} is no longer marked as a kid.', { name: this._first(pid) }))
+            : makeKid ? this._kidIsAdmin(pid) ? this._kidAdminText(pid) : tr("{name} is now marked as a kid. Their login can't change settings or alerts.", { name: this._first(pid) }) : tr('{name} is no longer marked as a kid. To let them manage alerts too, turn on Administrator for their login in Settings → People.', { name: this._first(pid) });
         } catch (e) {
           this._flash = tr("Couldn't change that: {err}", { err: ((e && e.message) || e) });
         }
@@ -4760,14 +4856,33 @@
       if (this._form === f) this._showForm();
     }
 
+    // Why someone who is on the map can still be under Other logins (#140): their login isn't connected to their
+    // person, or that person has no phone.
+    _loginPerson(u) {
+      if ((u.persons || []).length) return null;
+      const first = (s) => String(s || '').trim().split(/\s+/)[0].toLocaleLowerCase();
+      const st = this._hass.states, name = first(u.name);
+      const same = name ? Object.keys(st).filter((p) => p.startsWith('person.') && !st[p].attributes.user_id && first(st[p].attributes.friendly_name) === name) : [];
+      return same.length === 1 ? same[0] : null;  // two people with that name: don't guess
+    }
+
+    _loginNote(u) {
+      if ((u.persons || []).length) return '<br>' + esc(tr('Connected to {name}, who has no phone picked under Settings → People.', { name: this._first(u.persons[0]) }));
+      const pid = this._loginPerson(u);
+      if (!pid) return '';
+      return '<br>' + esc(tr("{name} is on the map, but isn't connected to this login.", { name: this._first(pid) }))
+        + `<br><button class="btn small ghost" style="margin-top:6px" data-act="login-connect" data-uid="${esc(u.id)}" data-pid="${esc(pid)}">${this._confirm === 'login:' + u.id ? tr('Tap again to connect') : tr('Connect to {name}', { name: esc(this._first(pid)) })}</button>`;
+    }
+
     _accListHtml() {
       const f = this._form;
       const done = `<div class="row"><button class="btn ghost" data-act="cancel">${tr('Done')}</button></div>`;
       if (f.loading) return `<div class="form"><div class="fh">${tr('Other logins')}</div><div class="sub">${tr('Loading…')}</div></div>`;
-      const rows = (f.logins || []).filter((u) => !u.phone && !u.admin).map((u) => `<div class="place"><ha-icon icon="mdi:tablet-dashboard"></ha-icon><div class="pn">${esc(u.name || tr('Unnamed login'))}</div><div class="pw">${esc(this._permSummary(u.perms))}</div>
+      const rows = (f.logins || []).filter((u) => !u.phone && !u.admin).map((u) => `<div class="place"><ha-icon icon="mdi:tablet-dashboard"></ha-icon><div class="pn">${esc(u.name || tr('Unnamed login'))}</div><div class="pw">${esc(this._permSummary(u.perms))}${this._loginNote(u)}</div>
           <button class="btn small ghost" data-act="acc-open" data-uid="${esc(u.id)}">${tr('Change')}</button></div>`).join('');
       return `<div class="form"><div class="fh">${tr('Other logins')}</div>
         <div class="sub">${tr("Logins without a phone, like a wall display, a kitchen tablet or a login for MQTT. They aren't on the map, and they see everything by default so a family screen just works. Tap Change to limit one. People with a phone are changed from their page: tap them, then Permissions.")}</div>
+        ${f.note ? `<div class="msg">${esc(f.note)}</div>` : ''}
         ${f.err ? `<div class="msg">${esc(f.err)}</div>` : rows || `<div class="empty">${tr("No logins without a phone. Administrators always see everything, so they aren't listed.")}</div>`}
         ${done}</div>`;
     }
@@ -5052,7 +5167,7 @@
         + this._ciButtonHtml(pid)
         + (this._flMemberOf(pid) && this._canHist(pid) ? `<div class="row"><button class="btn small" data-act="drv-open" data-id="${esc(this._flMemberOf(pid))}" data-back="${esc(pid)}"><ha-icon icon="mdi:steering"></ha-icon>${tr('Driving report')}</button></div>` : '')
         + this._homeBoxHtml(pid)
-        + (this._isAdmin() ? `<div class="row acts"><button class="btn small ghost" data-act="new-alert" data-for="${esc(pid)}">${tr('+ New alert for {name}', { name: esc(first) })}</button>${WEB_PORTAL || a.latitude == null ? '' : `<button class="btn small ghost" data-act="addr-fix" data-id="${esc(pid)}"><ha-icon icon="mdi:map-marker-question-outline"></ha-icon>${tr('Wrong address?')}</button>`}${WEB_PORTAL ? '' : `<button class="btn small ghost" data-act="color-open" data-id="${esc(pid)}"><span class="swdot" style="background:${this._color(pid)}"></span>${tr('Color')}</button>`}${a.user_id && a.user_id !== this._hass.user.id ? `<button class="btn small ghost" data-act="kid-toggle" data-id="${esc(pid)}">${this._isKidPerson(pid) ? tr('Kid ✓ (tap to undo)') : tr('Mark as kid')}</button><button class="btn small ghost" data-act="acc-open" data-uid="${esc(a.user_id)}" data-pid="${esc(pid)}"><ha-icon icon="mdi:account-lock-outline"></ha-icon>${tr('Permissions')}</button>` : ''}${!this._isOwn(pid) && this._flOk ? `<button class="btn small ghost" data-act="hide-person" data-id="${esc(pid)}"><ha-icon icon="mdi:eye-off-outline"></ha-icon>${this._confirm === 'hide:' + pid ? tr('Tap again to hide') : tr('Hide from map')}</button>` : ''}</div>` : '');
+        + (this._isAdmin() ? `<div class="row acts"><button class="btn small ghost" data-act="new-alert" data-for="${esc(pid)}">${tr('+ New alert for {name}', { name: esc(first) })}</button>${WEB_PORTAL || a.latitude == null ? '' : `<button class="btn small ghost" data-act="addr-fix" data-id="${esc(pid)}"><ha-icon icon="mdi:map-marker-question-outline"></ha-icon>${tr('Wrong address?')}</button>`}${WEB_PORTAL ? '' : `<button class="btn small ghost" data-act="color-open" data-id="${esc(pid)}"><span class="swdot" style="background:${this._color(pid)}"></span>${tr('Color')}</button>`}${!this._isOwn(pid) && (pid.startsWith('person.') || this._flMemberOf(pid)) ? `<button class="btn small ghost" data-act="kid-toggle" data-id="${esc(pid)}">${this._isKid(pid) ? tr('Kid ✓ (tap to undo)') : tr('Mark as kid')}</button>` : ''}${a.user_id && a.user_id !== this._hass.user.id ? `<button class="btn small ghost" data-act="acc-open" data-uid="${esc(a.user_id)}" data-pid="${esc(pid)}"><ha-icon icon="mdi:account-lock-outline"></ha-icon>${tr('Permissions')}</button>` : ''}${!this._isOwn(pid) && this._flOk ? `<button class="btn small ghost" data-act="hide-person" data-id="${esc(pid)}"><ha-icon icon="mdi:eye-off-outline"></ha-icon>${this._confirm === 'hide:' + pid ? tr('Tap again to hide') : tr('Hide from map')}</button>` : ''}</div>` : '');
       if (this._isAdmin() && this._isKidPerson(pid) && this._kidIsAdmin(pid)) html += `<div class="warn"><div class="wi"><ha-icon icon="mdi:information-outline" style="color:#ffb020"></ha-icon><span>${esc(this._kidAdminText(pid))}</span></div></div>`;
       if (a.fl_thing) html += `<div class="hint">${tr('Tags only update when a phone with their app passes nearby, so they can be minutes or hours behind. Great for “where did I leave it”, not for following live.')}</div>`;
       if (!this._canHist(pid)) return html + `<div class="empty">${tr('Trip history for {name} is turned off for your login. An admin can change this under Permissions.', { name: esc(first) })}</div>`;

@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.9.8
+> [!CAUTION]
+> **🛑 Make a Home Assistant backup before you update:** Settings → System → Backups → Back up now. Coming from 0.9.1 or older?
+> Follow the [update steps](https://github.com/hurrell87/Clan-Radar/blob/main/docs/updating.md) and don't uninstall first.
+
+- **Fixed: icons missing all over Home Assistant.** From 0.9.2 on, Clan Radar could make Home Assistant lose its default
+  icons everywhere: battery sensors, area cards and more. They come back after this update. Thanks to @skurv, @GAFrank and
+  @SkinnyT81 for the reports. (#138, #143)
+- **New: check-ins.** Tap **Check in** to tell the family where you are: "Sam checked in at Grandma's". It's off until
+  someone turns on **Get check-ins** in **⋮ → Settings**, and you can only check yourself in. Made by @neilbrencode.
+  [How it works](https://github.com/hurrell87/Clan-Radar/blob/main/docs/check-ins.md) (#90, #141)
+- **New: alerts for Any place.** One alert for every saved place, also ones you add later: "Sam left Grandma's and arrived at
+  School". Pick **Any place** at the top of **Place**. The alerts you already have don't change. Idea by @neilbrencode. (#142)
+- **Mark as kid now works for everyone.** It's on each person's page, also without a login, and it can undo the Kid box ticked
+  when someone was added. (#140)
+- **Other logins** now says why someone who is on the map is listed there, and can connect their login to them. (#140)
+- **Admins can send alerts to other people.** Under **Send to**, tick anyone's phone that has the Home Assistant app. Nobody gets
+  an alert until an admin picks their phone. (#140)
+- **Fixed:** after changing an alert, the list and **Edit** showed the old one until you reloaded the page.
+
 ## 0.9.7
 > [!CAUTION]
 > **🛑 Make a Home Assistant backup before you update:** Settings → System → Backups → Back up now. Coming from 0.9.1 or older?

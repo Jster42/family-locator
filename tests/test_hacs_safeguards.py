@@ -22,7 +22,11 @@ def test_drawing_the_map_never_changes_a_person():
     # Only explicit add/remove actions may link a tracker.
     assert CARD.count("this._flLinkPerson(") == 2
     assert CARD.count("this._flAttach(") == 3
-    assert CARD.count("'person/update'") == 1
+    # And only an admin's second tap on "Connect to ..." gives a person their login (#140).
+    assert CARD.count("'person/update'") == 2
+    connect = CARD[CARD.index("if (act === 'login-connect')"):CARD.index("if (act === 'hide-person'")]
+    assert connect.index("if (this._confirm !== 'login:' + uid)") < connect.index("'person/update'")
+    assert "if (p.user_id) throw" in connect  # someone who has a login keeps it
 
 
 def test_logins_are_never_changed():

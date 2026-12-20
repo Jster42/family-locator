@@ -92,6 +92,9 @@ of the buttons as they appear in the card.
 
 ## Handoff log
 
+- 2026-12-20: 0.9.8 on branch v0.9.8: check-ins (#141, the contributor's own commit), Any place alerts (`ANY_PLACE`, written
+  from #142's description), admins picking other people's phones for an alert (`family_phones`, `_alertSubs`), and fixes for #138, #140 and #143. The old id may only be in `hass.config.components` on the start
+  that moves a family, and never in `top_level_components`: that empties every default icon in Home Assistant.
 - 2026-12-19: 0.9.7 also has Full map (`_isFull`, `_applyFull`, pref `fullMap`): wide screens only, per login.
 - 2026-12-19: 0.9.7 on branch v0.9.7: pages from before the rename get "refresh this page" for every old command (`OLD_COMMANDS` in
   migrate.py) instead of "Unknown command". Includes 0.9.6, which stayed a pre-release (FarmerJack69 confirmed it on an iPhone, #123).

@@ -73,6 +73,20 @@
           "description": "Clan Radar-medlemmens id"
         }
       }
+    },
+    "check_in": {
+      "name": "Checka in",
+      "description": "Berätta för familjen var du är. Checkar in den som kör det med sitt eget konto och skickar till alla som har slagit på Få incheckningar och får se dig.",
+      "fields": {
+        "place": {
+          "name": "Plats",
+          "description": "Var du är, så som det ska visas (till exempel \"Mormor\"). Lämna tomt för att använda den sparade plats där kartan visar dig, eller för att bara checka in."
+        },
+        "member": {
+          "name": "Medlem",
+          "description": "Behövs bara om ditt konto är kopplat till mer än en person i Clan Radar."
+        }
+      }
     }
   },
   "issues": {

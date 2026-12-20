@@ -97,6 +97,8 @@ def ws_members(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
         "down": fl.down_now() if user and user.is_admin else [],
         "person_homes": {p: fl.home_info(p) for p in fl.data.get("person_homes", {}) if (st := fl.hass.states.get(p)) and user and (user.is_admin or user.id == st.attributes.get("user_id") or see == "all" or p in see)},
         "my_phones": fl.notify_services_for(connection.user.id if connection.user else None),
+        # Whose phones an admin can send an alert to, besides their own (#140).
+        "family_phones": checkin.family_phones(fl, user.id) if user and user.is_admin else [],
         **_checkin_info(fl, user),
     })
 

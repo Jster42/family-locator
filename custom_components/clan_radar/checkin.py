@@ -180,6 +180,21 @@ def owned_phones(fl: ClanRadar, user_id: str | None, by_hook: dict[str, str] | N
     return out
 
 
+def family_phones(fl: ClanRadar, me: str) -> list[dict[str, str]]:
+    """Everyone else's Home Assistant apps that can get notifications, with whose they are. For admins only: they pick
+    who else an alert goes to. Only logins that belong to a person, so a wall tablet's isn't mixed in."""
+    by_hook = _phones_by_hook(fl)
+    out: list[dict[str, str]] = []
+    for st in fl.hass.states.async_all("person"):
+        uid = st.attributes.get("user_id")
+        if not uid or uid == me:
+            continue
+        for phone in owned_phones(fl, uid, by_hook):
+            if all(o["svc"] != phone["svc"] for o in out):
+                out.append({**phone, "user": uid, "who": st.name})
+    return sorted(out, key=lambda p: (p["who"].lower(), p["name"].lower()))
+
+
 # ---------- checking in ----------
 async def async_check_in(
     fl: ClanRadar,

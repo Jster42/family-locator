@@ -35,7 +35,7 @@ CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 # The map card ships inside the integration and loads on every dashboard by itself:
 # no manual dashboard resource needed. Bump CARD_VERSION when the card changes so browsers reload it.
 CARD_URL = "/clan_radar_static/clan-radar.js"
-CARD_VERSION = "2.29.7"
+CARD_VERSION = "2.29.8"
 # The map library (MapLibre GL 4.7.1, BSD-3 licence) ships with the integration instead of coming from a CDN.
 # The card asks for it with its version in the URL, so browsers may cache these files for a long time.
 FRONTEND = Path(__file__).parent / "frontend"
@@ -142,7 +142,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     if entry.title == OLD_NAME:
         hass.config_entries.async_update_entry(entry, title=NAME)
     # A home set up before the internal rename: its people, history, entities and alerts move into this one.
-    await async_bring_over(hass, entry)
+    moved = await async_bring_over(hass, entry)
     # Or one whose setup was deleted first, as the Marketplace asks. Only when an admin chose to.
     choice = hass.data.pop(BRING_BACK, None)
     brought_back = bool(choice) and await async_bring_back(hass)
@@ -150,7 +150,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     await fl.async_load()
     hass.data[DOMAIN] = fl
     entry.runtime_data = fl
-    tell_old_cards(hass, CARD_VERSION)
+    tell_old_cards(hass, CARD_VERSION, just_moved=moved or brought_back)
 
     async def _minute(_now) -> None:
         await fl.async_housekeeping()

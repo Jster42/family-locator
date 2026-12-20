@@ -73,6 +73,20 @@
           "description": "Clan Radar-Mitglieds-ID"
         }
       }
+    },
+    "check_in": {
+      "name": "Einchecken",
+      "description": "Teile der Familie mit, wo du bist. Checkt die Person ein, die es mit ihrem eigenen Login ausführt, und sendet es an alle, die Check-ins erhalten eingeschaltet haben und dich sehen dürfen.",
+      "fields": {
+        "place": {
+          "name": "Ort",
+          "description": "Wo du bist, so wie es angezeigt werden soll (zum Beispiel „Oma“). Leer lassen, um den gespeicherten Ort zu verwenden, an dem die Karte dich zeigt, oder um nur mitzuteilen, dass du eingecheckt hast."
+        },
+        "member": {
+          "name": "Mitglied",
+          "description": "Nur nötig, wenn dein Login mit mehr als einer Person in Clan Radar verbunden ist."
+        }
+      }
     }
   },
   "issues": {

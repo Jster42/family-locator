@@ -73,6 +73,20 @@
           "description": "Clan Radar -jäsenen tunnus"
         }
       }
+    },
+    "check_in": {
+      "name": "Ilmoittaudu",
+      "description": "Kerro perheelle, missä olet. Ilmoittaa sen, joka suorittaa tämän omalla tunnuksellaan, ja lähettää tiedon kaikille, jotka ovat ottaneet käyttöön kohdan Vastaanota ilmoittautumiset ja saavat nähdä sinut.",
+      "fields": {
+        "place": {
+          "name": "Paikka",
+          "description": "Missä olet, sellaisena kuin se näytetään (esimerkiksi ”Mummola”). Jätä tyhjäksi, niin käytetään tallennettua paikkaa, jossa kartta näyttää sinut, tai ilmoittaudutaan ilman paikkaa."
+        },
+        "member": {
+          "name": "Jäsen",
+          "description": "Tarvitaan vain, jos tunnuksesi on liitetty useampaan kuin yhteen henkilöön Clan Radarissa."
+        }
+      }
     }
   },
   "issues": {

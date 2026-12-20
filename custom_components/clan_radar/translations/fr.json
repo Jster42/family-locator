@@ -73,6 +73,20 @@
           "description": "Identifiant du membre Clan Radar"
         }
       }
+    },
+    "check_in": {
+      "name": "Je suis là",
+      "description": "Dites à la famille où vous êtes. Signale la personne qui l'exécute avec son propre compte, et l'envoie à tous ceux qui ont activé Recevoir les signalements et peuvent vous voir.",
+      "fields": {
+        "place": {
+          "name": "Lieu",
+          "description": "Où vous êtes, tel que cela doit s'afficher (par exemple « Chez Mamie »). Laissez vide pour utiliser le lieu enregistré où la carte vous situe, ou pour simplement signaler votre arrivée."
+        },
+        "member": {
+          "name": "Membre",
+          "description": "Nécessaire seulement si votre compte est relié à plusieurs personnes dans Clan Radar."
+        }
+      }
     }
   },
   "issues": {
