@@ -182,6 +182,20 @@
           "description": "Days to import, limited by your history retention setting."
         }
       }
+    },
+    "check_in": {
+      "name": "Check in",
+      "description": "Tell the family where you are. Checks in whoever runs it, from their own login, and sends it to everyone who turned on Get check-ins and can see you.",
+      "fields": {
+        "place": {
+          "name": "Place",
+          "description": "Where you are, as it should be shown (like \"Grandma's\"). Leave empty to use the saved place where the map has you, or to just say you checked in if you aren't at one."
+        },
+        "member": {
+          "name": "Member",
+          "description": "Only needed if your login is linked to more than one person in Clan Radar."
+        }
+      }
     }
   },
   "issues": {

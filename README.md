@@ -254,6 +254,7 @@ Both are under the People list. Tap **Alerts** or **Saved places** to open them.
 - **A place's own address:** in the place's form, fill in **Address to show**. While someone is there, the map shows that address instead of the one looked up from the map, which can be off by a house or two.
 - **Place changes reach phones on their own.** When a place is added, moved, resized, renamed or deleted later, encrypted OwnTracks phones are updated on their next check-in, no new setup link needed. Only the places Clan Radar put on the phone are changed; regions you created yourself in OwnTracks are left alone. Phones set up without encryption (older setup links) are included once you turn on **Also update places on phones without encryption** in the integration's options. On Android, OwnTracks can't remove a single place remotely, so a deleted place stays on the phone until it's removed there by hand; new and changed places do arrive.
 - **Alerts:** tap **New alert**. Choose who, what (arrives at, leaves, or hasn't left or arrived by a time), the place, the days, and which phones get notified. Alerts are saved as normal Home Assistant automations, so you can pause, edit or delete them from the map.
+- **Check-ins:** tap **Check in** to tell the family where you are ("Sam checked in at Grandma's"). People who turn on **Get check-ins** in Settings get a notification that opens the map on that person. See **[docs/check-ins.md](docs/check-ins.md)**, including a Check in button for your dashboard.
 
 ## Crash check
 

@@ -11,7 +11,7 @@ from homeassistant.components import websocket_api
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 
-from . import access, spots, geocoder, valhalla
+from . import access, checkin, spots, geocoder, valhalla
 from .addresses import NotReachable
 from .const import (
     CONF_PRIVATE_MODE, CONF_SPEEDING_MPH, DOMAIN, INVITE_HOURS, SIGNAL_MEMBER_UPDATED, SOURCE_FINDMY, SOURCE_OWNTRACKS,
@@ -29,7 +29,7 @@ def async_register_websocket(hass: HomeAssistant) -> None:
         ws_members, ws_track, ws_driving, ws_add, ws_update, ws_remove, ws_invite, ws_revoke, ws_watch,
         ws_access_list, ws_access_set, ws_hidden_set, ws_color_set, ws_things_set, ws_sources, ws_set_source, ws_set_app_backup, ws_findmy_link, ws_findmy_stop,
         ws_settings_set, ws_places_set, ws_address_set, ws_geocode, ws_roads_match, ws_roads_home,
-        ws_home_set, ws_travel_set, ws_travel_end,
+        ws_home_set, ws_travel_set, ws_travel_end, ws_checkin, ws_checkins, ws_checkin_subs,
     ):
         websocket_api.async_register_command(hass, cmd)
 
@@ -97,7 +97,98 @@ def ws_members(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
         "down": fl.down_now() if user and user.is_admin else [],
         "person_homes": {p: fl.home_info(p) for p in fl.data.get("person_homes", {}) if (st := fl.hass.states.get(p)) and user and (user.is_admin or user.id == st.attributes.get("user_id") or see == "all" or p in see)},
         "my_phones": fl.notify_services_for(connection.user.id if connection.user else None),
+        **_checkin_info(fl, user),
     })
+
+
+def _checkin_info(fl, user) -> dict[str, Any]:
+    """What the card needs for check-ins: who this login can check in, its "Get check-ins" choice and
+    phones, and the newest check-in of each person whose history it may see (to know when to refresh)."""
+    uid = user.id if user else None
+    return {
+        "checkin_members": checkin.owned_members(fl, user),
+        "checkin_sub": fl.data.get("checkin_subs", {}).get(uid) if uid else None,
+        "checkin_phones": checkin.owned_phones(fl, uid),
+        "checkin_last": {
+            mid: cid for mid, cid in fl.checkin_last.items()
+            if mid in fl.members and access.can_history(fl, user, mid)
+        },
+    }
+
+
+def _refused(connection, msg, err: checkin.Refused) -> None:
+    connection.send_error(msg["id"], err.code, str(err))
+
+
+def _active(connection) -> bool:
+    return connection.user is not None and connection.user.is_active
+
+
+@websocket_api.websocket_command({
+    vol.Required("type"): "clan_radar/checkin",
+    vol.Optional("member"): str,
+    vol.Optional("place"): vol.Any(None, str),
+})
+@websocket_api.async_response
+async def ws_checkin(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
+    fl = _fl(hass)
+    if fl is None:
+        return _not_ready(connection, msg)
+    if not _active(connection):
+        return _not_allowed(connection, msg)
+    try:
+        result = await checkin.async_check_in(fl, connection.user, msg.get("member"), msg.get("place"))
+    except checkin.Refused as err:
+        return _refused(connection, msg, err)
+    connection.send_result(msg["id"], result)
+
+
+@websocket_api.websocket_command({
+    vol.Required("type"): "clan_radar/checkins",
+    vol.Required("member"): str,
+    vol.Required("start"): vol.Coerce(int),
+    vol.Optional("end"): vol.Coerce(int),
+    vol.Optional("after"): vol.All([vol.Coerce(int)], vol.Length(min=2, max=2)),
+})
+@websocket_api.async_response
+async def ws_checkins(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
+    """A person's check-ins, oldest first, a page at a time (same permission as their trips)."""
+    fl = _fl(hass)
+    if fl is None or msg["member"] not in fl.members:
+        return connection.send_error(msg["id"], "not_found", "Unknown member")
+    if not _active(connection) or not access.can_history(fl, connection.user, msg["member"]):
+        return _not_allowed(connection, msg)
+    end = msg.get("end") or int(time.time()) + 60
+    after = tuple(msg["after"]) if msg.get("after") else None
+    rows = await hass.async_add_executor_job(
+        fl.db.checkins_page, msg["member"], msg["start"], end, after, checkin.PAGE + 1
+    )
+    more = len(rows) > checkin.PAGE
+    rows = rows[:checkin.PAGE]
+    connection.send_result(msg["id"], {
+        "items": rows,
+        "next": [rows[-1]["tst"], rows[-1]["id"]] if more else None,
+    })
+
+
+@websocket_api.websocket_command({
+    vol.Required("type"): "clan_radar/checkin_subs",
+    vol.Required("phones"): [str],
+    vol.Optional("page", default=""): str,
+})
+@websocket_api.async_response
+async def ws_checkin_subs(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
+    """Turn "Get check-ins" on for some of this login's phones, or off with an empty list."""
+    fl = _fl(hass)
+    if fl is None:
+        return _not_ready(connection, msg)
+    if not _active(connection):
+        return _not_allowed(connection, msg)
+    try:
+        sub = await checkin.async_set_subscription(fl, connection.user, msg["phones"], msg["page"])
+    except checkin.Refused as err:
+        return _refused(connection, msg, err)
+    connection.send_result(msg["id"], sub)
 
 
 @websocket_api.websocket_command({
