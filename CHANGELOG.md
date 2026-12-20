@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.9.8.2
+> [!CAUTION]
+> **🛑 Make a Home Assistant backup before you update:** Settings → System → Backups → Back up now. Coming from 0.9.1 or older?
+> Follow the [update steps](https://github.com/hurrell87/Clan-Radar/blob/main/docs/updating.md) and don't uninstall first.
+
+A small safety fix. Nothing changes on your phones or your map.
+
+- **Fixed: crash alerts for someone with a very long name** (about 50 letters or more) might not have reached an iPhone. Apple
+  refuses a notification when a hidden label on it is too long, and ours was made from the person's name. It's now always short
+  enough. The same goes for the Find My notices. Found thanks to a report by @neilbrencode. (#142)
+
 ## 0.9.8.1
 > [!CAUTION]
 > **🛑 Make a Home Assistant backup before you update:** Settings → System → Backups → Back up now. Coming from 0.9.1 or older?
