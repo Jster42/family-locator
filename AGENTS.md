@@ -54,6 +54,9 @@ turns out to be our bug, add a line here in the same pull request, with a test t
 - **Holiday headbands were cut off at the top of the map and covered names when people stood together (caught before 0.9.8.1 went
   out).** *Check:* anything that makes a pin bigger is looked at on the real map: someone at the top edge, several people in one
   place, a phone and a computer.
+- **A crash alert to an iPhone could be refused for someone with a very long name (0.9.8.1 and older, found through #142).** Apple
+  doesn't accept a notification tag over 64 bytes. *Check:* build tags about a person with `notice_tag` in `const.py`, and test
+  notifications with a 60-letter name.
 - **Instructions were written from memory and named the wrong folder.** *Check:* follow the steps yourself on a test system
   before giving them to anyone.
 
@@ -128,6 +131,9 @@ of the buttons as they appear in the card.
 
 ## Handoff log
 
+- 2026-12-20: 0.9.8.2 on branch crash-alert-fix (a branch name ending in "tags" makes the HACS check fail): crash check and Find My
+  notices keep their tag within Apple's 64 bytes. Any place tags and a save during `_loadRules` (#142) are left for the contributor's
+  own pull request. Circles are on hold.
 - 2026-12-20: 0.9.8.1 on branch v0.9.8.1: every setup, Configure and action text in all languages (#145), and the New Year's and Valentine's looks
   (`HOLIDAY`, `holidayPin`; try one any day with `holiday: newyear` or `holiday: valentine` on a card). Many of the card's own texts
   (`frontend/i18n`) are still English only in other languages.
