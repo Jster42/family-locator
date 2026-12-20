@@ -2,8 +2,11 @@
 
 - **Status:** proposal, not built. From the three-home tests of 0.9.9b2 and 0.9.9b3
   (`docs/test-reports/0.9.9b2-three-homes/`).
+- **Decided:** clans don't go into a release until this design is built. The 0.9.9b clan builds stay test builds,
+  so v2 is the only clan format a release ever has: no 0.9.9 homes to stay compatible with, and no clan data to
+  migrate.
 - **Asks of the maintainer:** the decisions under [Open questions](#open-questions), then build in the
-  [phases](#rollout-in-phases) below.
+  [phases](#build-in-phases) below.
 
 ## The problem
 
@@ -30,7 +33,7 @@ Measured in 0.9.9b2, with three homes in one clan and every pair linked:
 4. A home that's gone for good is forgotten, even when two other homes could keep repeating it to each other.
 5. Any home may link to any other in the same clan: no loops to avoid, no refusals.
 6. A home in the middle can pass other homes' people on, but can't invent, change or hide anyone without it showing.
-7. Nothing new for users to set up, and no history lost on update.
+7. Nothing new for users to set up. Updating from a 0.9.9b test build keeps a home's own people and their history.
 
 Not a goal: hiding a clan's people from a home in the middle. As today, a home that passes people on sees them.
 
@@ -125,7 +128,7 @@ for each point batch P:
 - **Joining:**
   - Any home may join a clan through any home that's in it, also when it's already in the clan through another
     one. The second link only adds a way.
-  - `already_in` goes away for v2 links (but see [compatibility](#compatibility-with-099-homes)).
+  - `already_in` goes away.
   - A home that's cut off simply joins again.
 - **A person leaves:** their home raises its version without them. Everyone has it within a sync or two.
 - **A home leaves a clan** (its last person leaves, or the clan is deleted there): it sends a final signed list with
@@ -145,7 +148,7 @@ inside it.
 
 ## Wire v2
 
-`hello` and `welcome` say which versions each side speaks: `"v": [1, 2]`. A link uses 2 when both sides have it.
+`hello` and `welcome` carry `"v": 2` (see [Test builds before v2](#test-builds-before-v2)).
 
 ```json
 {"t": "sync", "v": 2, "cid": "…", "name": "Road Trip", "named_at": 1766264400,
@@ -168,28 +171,16 @@ inside it.
 - **Cleaning:** everything is still cleaned on arrival (`clean_person`, `clean_point`, `clean_snap`), after the
   signature check and before storing.
 
-## Compatibility with 0.9.9 homes
+## Test builds before v2
 
-- A link to a home that only speaks v1 stays v1: a flat list, per-link ids, as today.
-- **While a clan has any v1 link, keep the 0.9.9b3 rule** (a home joins a clan only once, with the rejoin fix below),
-  because v1 copies can still loop.
-- People arriving over a v1 link have no home id, so they show as today ("Another home") and aren't passed on to v2
-  links as homes. They keep being passed on as today.
-- Alternatively, since clans are still a test build: **require v2 for clans** and refuse v1 links (`update_needed`).
-  That cuts this section and a few days of work. See [Open questions](#open-questions).
-
-## Migration
-
-On first start with v2:
-1. Make the home key, and set version 1 for each clan this home is in.
-2. Keep every remote person and their history under their current storage id until a v2 list for their home
-   arrives.
-3. Then match each one by (link, rid) to (home id, person id). Move their history to the new storage id with a
-   database update (no copying), and drop the old entry.
-4. Anyone not matched after 7 days is forgotten, as any stale home.
-
-**Backup and restore:** the key is in `.storage`, so a restored home keeps its id. A home that loses its key comes
-back as a new home: its people show up again once, and the old home turns stale and is forgotten.
+- **Message versions:** `hello` and `welcome` carry `"v": 2`. A home on a 0.9.9b clan build that gets a v2 invite, or
+  the other way round, is refused with `update_needed`: "The other home needs to update Clan Radar". There are no
+  mixed clans.
+- **No migration:** on the first start of a v2 build, clans from 0.9.9b test builds (their links, people from other
+  homes and those people's history) are deleted. The changelog says to make the clan again. A home's own people and
+  their history aren't touched.
+- **Backup and restore:** the home key is in `.storage`, so a restored home keeps its id. A home that loses its key
+  comes back as a new home: its people show up again once, and the old home turns stale and is forgotten.
 
 ## Card
 
@@ -213,7 +204,7 @@ Unit tests (`tests/test_clans.py`):
 - Liveness: stale after `FAILING_AFTER_S` with no newer version, forgotten after 7 days, and two homes repeating a
   third that can't keep it alive.
 - Concurrency: a sync arriving during delete or end link, with no `KeyError`.
-- Migration: v1 people matched to their home, with their history kept.
+- First start of a v2 build: 0.9.9b clans are deleted, and the home's own people and history are kept.
 
 Live tests, with three test HAs (`bin/clans-test --three` in the private harness, `tests/clans3`):
 - Chain A–B–C: everyone once; drives and history through B.
@@ -222,7 +213,7 @@ Live tests, with three test HAs (`bin/clans-test --three` in the private harness
 - B ends its link to C while A–C remains: still everyone once.
 - C cut off completely: stale, then joins again with a new invite.
 - B offline (container stopped) in a triangle: A and C still see each other directly.
-- A mixed clan of a 0.9.9b3 home and v2 homes (if v1 is kept).
+- A 0.9.9b home and a v2 home: the join is refused with `update_needed`, and nothing is half-linked.
 - Two clans with one home in the middle: the 13 existing tests still pass.
 
 ## Acceptance
@@ -230,27 +221,26 @@ Live tests, with three test HAs (`bin/clans-test --three` in the private harness
 - All test plan items pass, with the 0.9.9b2 numbers turned around: at most one entry per person per home, at any
   time.
 - No `unknown_error` from clan actions under sync load.
-- No history lost across the update on a home that had clans.
+- No loss of a home's own people or history when a 0.9.9b clan build updates to v2.
 
-## Rollout in phases
+## Build in phases
 
 | Phase | What | Effort |
 |---|---|---|
-| 0.9.9b4 (stopgap) | Join when the clan here has no links left (`if cid in self.clans and self.clans[cid]["links"]`); `pop(pid, None)` in `_drop_people`; the per-clan lock | about 1 day |
-| v2 core | Home key, home lists with versions and liveness, merge rules, storage ids by (home, person), `left`, joining any way. No signatures yet | 5–7 days |
+| 0.9.9b4 (test build, optional) | For testers until v2: join when the clan here has no links left (`if cid in self.clans and self.clans[cid]["links"]`); `pop(pid, None)` in `_drop_people`; the per-clan lock | about 1 day |
+| v2 core | Home key, home lists with versions and liveness, merge rules, storage ids by (home, person), `left`, joining any way, the per-clan lock | 5–7 days |
 | v2 trust | Signed lists and point batches, checks on arrival, diagnostics | 2–3 days |
-| v2 compatibility and migration | v1 links in mixed clans, moving history to the new storage ids | 3–4 days, or 1–2 if v2 is required |
+| v2 start | `"v": 2`, `update_needed`, deleting 0.9.9b clans on first start | about 1 day |
 | Card | Home labels, "can't be reached", translations | 1–2 days |
 | Tests | Unit and live, as above | 2–3 days |
 
-The total is about 2–3 weeks, or about 1–1.5 weeks if v2 is required for clans and the card change waits.
+The total is about 1.5–2.5 weeks before clans go into a release.
 
 ## Open questions
 
-1. **Keep 0.9.9 homes working in a v2 clan, or require the update?** Requiring it saves a few days, and clans are
-   still a test build.
-2. **Signatures in the first v2 release, or the one after?** Without them, a home in the middle could fake people,
-   the same as today.
-3. **Home label:** HA's `location_name`, or a name set in Clans (and can a home change it)?
-4. **Stale and forget times:** 30 minutes and 7 days, as proposed?
-5. **Limits:** 20 homes per clan and 50 people per home?
+1. **Signatures in the first release?** Recommended, since nothing ships before v2 anyway. Without them, a home in
+   the middle could fake people, as in the 0.9.9b builds.
+2. **Home label:** HA's `location_name`, or a name set in Clans (and can a home change it)?
+3. **Stale and forget times:** 30 minutes and 7 days, as proposed?
+4. **Limits:** 20 homes per clan and 50 people per home?
+5. **0.9.9b4:** worth a test build with the stopgap for testers, or go straight to v2?
