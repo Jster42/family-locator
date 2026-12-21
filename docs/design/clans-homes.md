@@ -1,6 +1,7 @@
 # Design: homes as the top level of a clan
 
-- **Status:** proposal, not built. From the three-home tests of 0.9.9b2 and 0.9.9b3
+- **Status:** built in [#162](https://github.com/hurrell87/Clan-Radar/pull/162) (0.9.9b6, branch `clans-v2-homes`). See
+  [As built](#as-built-099b6) for where it differs from this proposal. From the three-home tests of 0.9.9b2 and 0.9.9b3
   (`docs/test-reports/0.9.9b2-three-homes/`).
 - **Decided:** clans don't go into a release until this design is built. The 0.9.9b clan builds stay test builds,
   so v2 is the only clan format a release ever has: no 0.9.9 homes to stay compatible with, and no clan data to
@@ -248,3 +249,19 @@ The total is about 2–4 days to a v2 test build that passes the plan above, the
 3. **Stale and forget times:** 30 minutes and 7 days, as proposed?
 4. **Limits:** 20 homes per clan and 50 people per home?
 5. **0.9.9b4:** worth a test build with the stopgap for testers, or go straight to v2?
+
+## As built (0.9.9b6)
+
+Built in [#162](https://github.com/hurrell87/Clan-Radar/pull/162). Where it differs from the proposal above:
+
+- **History points aren't signed.** The signed list carries each person's newest reading. Older points passed on through
+  a home in the middle could be changed, but not who is in the clan or where they are now.
+- **Homes aren't named back on the link they're heard by.** Without this, two homes kept a cut-off home alive for each
+  other until it went stale. Found live on three homes.
+- **A home dropped because no link names it is remembered** with its version, so an old copy still going round can't bring
+  it back. A new link in the clan clears that and re-signs our own list, so a home that joins again with an unchanged list
+  isn't taken for an old copy.
+- **Versions are seconds** (or one more than the last), so a home that left and joined again still counts up.
+- **Unchanged lists go as `{home, ver}`.** The other side answers `need` when it doesn't hold that version.
+- **The card doesn't group people by home yet.** It gets `fl_home` and `fl_unreachable` on each person from another home.
+- **"Stop seeing" someone from another home** still ends the link they come by.
